@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPickups, getActivePrs, startPickup, isReadyForMiniHub, isPickupDone, isPrsNotificationSeen, markPrsNotificationSeen, PICKUP_STATUS } from '../data/prs'
+import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone, isPrsNotificationSeen, markPrsNotificationSeen, PICKUP_STATUS } from '../data/prs'
 import { getPartner } from '../data/session'
 import { useDrawer } from '../context/DrawerContext'
 import BottomNav from '../components/BottomNav'
-import StatusBadge from '../components/StatusBadge'
 import HeaderActions from '../components/HelpCentre'
 import Icon from '../components/Icon'
-import { Avatar, Button, Card, EmptyState, Hero, HeroStat, InfoCallout, LinkButton, PrototypeTag, RibbonCard, SectionTitle, Tabs } from '../components/ui'
+import { Avatar, PrototypeTag } from '../components/ui'
+
+// Driver home — plain words, big tiles, one obvious next action.
+// No "PRS / docket / run sheet" jargon here: "Pickup List" and "My Pickups".
 
 function greeting() {
   const hour = new Date().getHours()
@@ -16,18 +18,30 @@ function greeting() {
   return 'Good evening'
 }
 
+// Parcel count is often unknown at booking and weight is only an estimate, so
+// neither is a headline number: weight shows as "~120 kg", parcels only when known.
+const today = () => new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' })
+const parcels = (p) => p.packagesCount ?? p.packagesEstimate
+const parcelWord = (n) => (n === 1 ? 'parcel' : 'parcels')
+const weightText = (p) => (p.estWeightKg ? `~${p.estWeightKg} kg` : null)
+const loadText = (p) => [parcels(p) ? `${parcels(p)} ${parcelWord(parcels(p))}` : null, weightText(p)].filter(Boolean).join(' · ')
 
-function ribbonTone(p) {
-  if (p.exception) return 'danger'
-  return p.status === PICKUP_STATUS.PENDING ? 'neutral' : 'progress'
-}
-
-function ribbonLabel(p, total) {
-  if (p.exception) return 'Issue reported'
-  return p.status === PICKUP_STATUS.PENDING ? `Not started · Stop ${p.sequence} of ${total}` : `In progress · Stop ${p.sequence} of ${total}`
+// Plain-language state for a pickup: label, dot colour, pill colour.
+function plainStatus(p) {
+  if (p.exception) return { label: 'Problem reported', dot: 'bg-red-500', pill: 'bg-red-50 text-red-700' }
+  switch (p.status) {
+    case PICKUP_STATUS.PENDING: return { label: 'Not started', dot: 'bg-slate-400', pill: 'bg-slate-100 text-slate-600' }
+    case PICKUP_STATUS.DETAILS_PENDING: return { label: 'Add parcel details', dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700' }
+    case PICKUP_STATUS.LABEL_PENDING: return { label: 'Print stickers', dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700' }
+    case PICKUP_STATUS.SCANNING: return { label: `Scanning ${p.scannedCount} of ${p.packagesCount}`, dot: 'bg-brand-orange', pill: 'bg-orange-50 text-orange-700' }
+    case PICKUP_STATUS.PICKED_UP: return { label: 'Done', dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700' }
+    case PICKUP_STATUS.REACHED_MINI_HUB: return { label: 'Dropped at hub', dot: 'bg-emerald-500', pill: 'bg-emerald-50 text-emerald-700' }
+    default: return { label: 'Not started', dot: 'bg-slate-400', pill: 'bg-slate-100 text-slate-600' }
+  }
 }
 
 function nextRouteFor(p) {
+  if (p.status === PICKUP_STATUS.PENDING) return `/pickup/${p.id}/start`
   if (p.status === PICKUP_STATUS.DETAILS_PENDING) return `/pickup/${p.id}/details`
   if (p.status === PICKUP_STATUS.LABEL_PENDING) return `/pickup/${p.id}/print-labels`
   if (p.status === PICKUP_STATUS.SCANNING) return `/pickup/${p.id}/scan`
@@ -35,11 +49,18 @@ function nextRouteFor(p) {
 }
 
 function ctaLabel(p) {
-  if (p.status === PICKUP_STATUS.PENDING) return 'Start pickup'
-  if (p.status === PICKUP_STATUS.DETAILS_PENDING) return 'Create docket'
-  if (p.status === PICKUP_STATUS.LABEL_PENDING) return 'Print labels'
-  if (p.status === PICKUP_STATUS.SCANNING) return `Continue scanning (${p.scannedCount}/${p.packagesCount})`
-  return 'View pickup'
+  if (p.status === PICKUP_STATUS.PENDING) return 'Arrived at Pickup'
+  if (p.status === PICKUP_STATUS.DETAILS_PENDING) return 'Add Parcel Details'
+  if (p.status === PICKUP_STATUS.LABEL_PENDING) return 'Print Stickers'
+  if (p.status === PICKUP_STATUS.SCANNING) return `Scan Parcels (${p.scannedCount}/${p.packagesCount})`
+  return 'View Pickup'
+}
+
+function BigAction({ icon, children, href, onClick, ...rest }) {
+  const cls = 'flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-slate-100 text-[16px] font-semibold text-slate-800 active:bg-slate-200'
+  return href
+    ? <a href={href} className={cls} {...rest}><Icon name={icon} className="h-5 w-5" />{children}</a>
+    : <button onClick={onClick} className={cls}><Icon name={icon} className="h-5 w-5" />{children}</button>
 }
 
 export default function Home() {
@@ -48,19 +69,19 @@ export default function Home() {
   const partner = getPartner()
   const prs = getActivePrs()
   const pickups = getPickups()
-  const [filter, setFilter] = useState('all')
+  const [tab, setTab] = useState('todo')
   const [bannerDismissed, setBannerDismissed] = useState(isPrsNotificationSeen())
 
-  const greetingRow = (issueTo) => (
-    <div className="flex items-center justify-between">
-      <button onClick={() => drawer?.open()} className="flex min-w-0 items-center gap-3 text-left">
-        <span className="rounded-full ring-2 ring-white/30"><Avatar name={partner?.name} size="w-11 h-11" /></span>
+  const topRow = (issueTo) => (
+    <div className="flex items-center justify-between px-5 pt-2">
+      <button onClick={() => drawer?.open()} className="flex min-w-0 items-center gap-3 text-left" aria-label="Open menu">
+        <Avatar name={partner?.name} size="w-12 h-12" />
         <span className="min-w-0">
-          <span className="block text-[13px] text-white/65">{greeting()}<PrototypeTag role="Driver" /></span>
-          <span className="block truncate text-lg font-semibold leading-tight text-white">{partner?.name?.split(' ')[0] || 'Driver'}</span>
+          <span className="block text-[14px] text-slate-500">{greeting()}<PrototypeTag role="Driver" /></span>
+          <span className="block truncate text-[18px] font-semibold leading-tight text-slate-900">{partner?.name?.split(' ')[0] || 'Driver'}</span>
         </span>
       </button>
-      <HeaderActions issueTo={issueTo} dark />
+      <HeaderActions issueTo={issueTo} />
     </div>
   )
 
@@ -68,11 +89,12 @@ export default function Home() {
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex-1 overflow-y-auto">
-          <Hero className="rounded-b-[28px] px-4 pb-7 pt-5">{greetingRow(null)}</Hero>
-          <div className="mt-5 px-4">
-            <Card>
-              <EmptyState icon="list" title="No run sheet assigned yet" body="Your primary account will assign a run sheet to you. It will show up here as soon as it's ready." />
-            </Card>
+          {topRow(null)}
+          <h1 className="px-5 pt-5 text-[34px] font-bold leading-tight tracking-tight text-slate-900">My Pickups</h1>
+          <div className="mx-5 mt-5 flex flex-col items-center rounded-3xl bg-white px-6 py-12 text-center shadow-card">
+            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Icon name="box" className="h-10 w-10" /></span>
+            <p className="mt-5 text-[20px] font-semibold text-slate-900">No pickups yet</p>
+            <p className="mt-2 text-[16px] leading-snug text-slate-500">Your pickups will show up here as soon as they are given to you.</p>
           </div>
         </div>
         <BottomNav />
@@ -80,128 +102,166 @@ export default function Home() {
     )
   }
 
+  const total = pickups.length
   const doneCount = pickups.filter(isPickupDone).length
-  const awbTarget = pickups.reduce((s, p) => s + (p.packagesCount ?? p.packagesEstimate), 0)
-  const awbScanned = pickups.reduce((s, p) => s + p.scannedCount, 0)
-  const weightLeft = pickups.filter((p) => !isPickupDone(p)).reduce((s, p) => s + p.estWeightKg, 0)
-  const pct = pickups.length ? Math.round((doneCount / pickups.length) * 100) : 0
+  const left = total - doneCount
+  const problems = pickups.filter((p) => p.exception).length
+  const pct = total ? Math.round((doneCount / total) * 100) : 0
 
-  const currentStop = pickups.find((p) => !isPickupDone(p))
-  const queue = pickups.filter((p) => p.id !== currentStop?.id)
-  const shown = queue.filter((p) => (filter === 'pending' ? !isPickupDone(p) : filter === 'done' ? isPickupDone(p) : true))
+  const current = pickups.find((p) => !isPickupDone(p))
+  const rest = pickups.filter((p) => p.id !== current?.id)
+  const todo = rest.filter((p) => !isPickupDone(p))
+  const done = rest.filter(isPickupDone)
+  const shown = tab === 'todo' ? todo : done
   const readyForMiniHub = isReadyForMiniHub()
-  const FILTERS = [
-    { key: 'all', label: 'All', count: queue.length },
-    { key: 'pending', label: 'Pending', count: queue.filter((p) => !isPickupDone(p)).length },
-    { key: 'done', label: 'Done', count: queue.filter(isPickupDone).length },
-  ]
-
-  function handleCta() {
-    if (currentStop.status === PICKUP_STATUS.PENDING) {
-      navigate(`/pickup/${currentStop.id}/start`)
-    } else {
-      navigate(nextRouteFor(currentStop))
-    }
-  }
+  const curStatus = current ? plainStatus(current) : null
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto pb-6">
-        <Hero className="rounded-b-[28px] px-4 pb-6 pt-5">
-          {greetingRow(currentStop ? `/pickup/${currentStop.id}/exception` : null)}
-          <button onClick={() => navigate('/route')} className="mt-5 flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.06] px-3.5 py-3 text-left active:bg-white/10">
-            <span className="min-w-0">
-              <span className="block text-[11px] font-medium text-amber-300">Active run sheet</span>
-              <span className="block truncate text-[15px] font-semibold text-white">{prs.id} · {prs.hubName}</span>
-            </span>
-            <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-white/65" />
-          </button>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <HeroStat label="Pickups done" value={doneCount} sub={`/ ${pickups.length}`} />
-            <HeroStat label="Packages scanned" value={awbScanned} sub={`/ ${awbTarget}`} />
-            <HeroStat label="Weight left" value={weightLeft} sub="kg" />
+      <div className="flex-1 overflow-y-auto pb-8">
+        {topRow(current ? `/pickup/${current.id}/exception` : null)}
+
+        {/* My Pickups — title + today's progress in one card */}
+        <div className="mx-5 mt-5 rounded-3xl bg-white p-5 shadow-card">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="text-[28px] font-bold leading-none tracking-tight text-slate-900">My Pickups</h1>
+              <p className="mt-1.5 text-[15px] text-slate-500">{today()}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="whitespace-nowrap text-[28px] font-bold leading-none tracking-tight text-slate-900">{doneCount}<span className="text-[18px] font-semibold text-slate-400"> / {total}</span></p>
+              <p className="mt-1.5 text-[15px] font-medium text-emerald-600">done</p>
+            </div>
           </div>
-          <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-            <div className="h-full rounded-full bg-brand-orange transition-all" style={{ width: `${pct}%` }} />
+          <div className="mt-5 h-3 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${pct}%` }} />
           </div>
-        </Hero>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-2xl bg-slate-50 px-4 py-3">
+              <p className="text-[13px] text-slate-500">Pickups left</p>
+              <p className="mt-0.5 text-[20px] font-semibold text-slate-900">{left}</p>
+            </div>
+            <div className={`rounded-2xl px-4 py-3 ${problems ? 'bg-red-50' : 'bg-slate-50'}`}>
+              <p className="text-[13px] text-slate-500">{problems ? 'Problems reported' : 'Next pickup at'}</p>
+              <p className={`mt-0.5 text-[20px] font-semibold ${problems ? 'text-red-700' : 'text-slate-900'}`}>{problems || (current ? current.slot.split(' – ')[0] : '—')}</p>
+            </div>
+          </div>
+        </div>
 
         {!bannerDismissed && (
-          <div className="mx-4 mt-4 flex items-start gap-2">
-            <div className="min-w-0 flex-1">
-              <InfoCallout>
-                <p className="font-semibold text-slate-900">New run sheet assigned by LT</p>
-                <p className="mt-0.5 text-xs text-slate-600">{prs.id} · {prs.hubName} · {pickups.length} pickups</p>
-              </InfoCallout>
-            </div>
-            <button onClick={() => { markPrsNotificationSeen(); setBannerDismissed(true) }} aria-label="Dismiss" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 active:bg-slate-200"><Icon name="x" className="h-5 w-5" /></button>
+          <div className="mx-5 mt-4 flex items-center gap-3 rounded-3xl bg-sky-50 p-4 ring-1 ring-sky-200">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-100 text-sky-700"><Icon name="bell" className="h-6 w-6" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[16px] font-semibold text-slate-900">New pickups for you</span>
+              <span className="block text-[14px] text-slate-600">{total} pickups · {prs.hubName}</span>
+            </span>
+            <button onClick={() => { markPrsNotificationSeen(); setBannerDismissed(true) }} aria-label="Dismiss" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-500 active:bg-sky-100"><Icon name="x" className="h-5 w-5" /></button>
           </div>
         )}
 
-        {currentStop && (
-          <div className="mt-6 px-4">
-            <SectionTitle title="Up next" subtitle="Your current stop on this run sheet" />
-            <RibbonCard tone={ribbonTone(currentStop)} label={ribbonLabel(currentStop, pickups.length)}>
-              <div className="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0 truncate text-base font-semibold text-slate-900">{currentStop.client}</p>
-                  <StatusBadge pickup={currentStop} />
-                </div>
-                <p className="mt-1 text-[13px] text-slate-500">{currentStop.address}</p>
-
-                <div className="mt-3 flex items-center gap-4 text-[13px] text-slate-600">
-                  <span className="flex items-center gap-1.5"><Icon name="clock" className="h-4 w-4 text-slate-400" />{currentStop.slot}</span>
-                  <span className="flex items-center gap-1.5"><Icon name="box" className="h-4 w-4 text-slate-400" />{currentStop.packagesCount ?? currentStop.packagesEstimate} pkgs · {currentStop.estWeightKg} kg</span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <LinkButton href={`tel:${currentStop.consignor.phone}`} icon="phone" block>Call</LinkButton>
-                  <LinkButton href={`https://maps.google.com/?q=${encodeURIComponent(currentStop.address + ', ' + currentStop.city)}`} target="_blank" rel="noreferrer" icon="navigate" block>Navigate</LinkButton>
-                </div>
-                <Button onClick={handleCta} block className="mt-2">{ctaLabel(currentStop)}</Button>
+        {/* Next pickup */}
+        {current && (
+          <div className="mt-6 px-5">
+            <div className="rounded-[28px] bg-white p-5 shadow-card ring-1 ring-black/[0.04]">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-brand-orange">Next pickup</span>
+                <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[14px] font-semibold ${curStatus.pill}`}>
+                  <span className={`h-2 w-2 rounded-full ${curStatus.dot}`} />{curStatus.label}
+                </span>
               </div>
-            </RibbonCard>
+
+              <div className="mt-4 flex items-start gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-navy text-[22px] font-bold text-white">{current.sequence}</span>
+                <div className="min-w-0">
+                  <p className="text-[24px] font-bold leading-tight tracking-tight text-slate-900">{current.client}</p>
+                  <p className="mt-1.5 text-[16px] leading-snug text-slate-500">{current.address}</p>
+                </div>
+              </div>
+
+              <div className="mt-5 space-y-3">
+                <div className="flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-pastel-peach text-ink-peach"><Icon name="clock" className="h-6 w-6" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] text-slate-500">Pickup time</span>
+                    <span className="block whitespace-nowrap text-[18px] font-semibold leading-tight text-slate-900">{current.slot}</span>
+                  </span>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-pastel-blue text-ink-blue"><Icon name="box" className="h-6 w-6" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[14px] text-slate-500">Load</span>
+                    <span className="block text-[18px] font-semibold leading-tight text-slate-900">{loadText(current) || 'Not known yet'}</span>
+                  </span>
+                </div>
+              </div>
+
+              <button onClick={() => navigate(nextRouteFor(current))} className="mt-6 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] active:bg-brand-orange-dark">
+                {ctaLabel(current)}<Icon name="chevronRight" className="h-6 w-6" />
+              </button>
+              <div className="mt-3 flex gap-3">
+                <BigAction icon="phone" href={`tel:${current.consignor.phone}`}>Call {current.consignor.name.split(' ')[0]}</BigAction>
+                <BigAction icon="navigate" href={`https://maps.google.com/?q=${encodeURIComponent(current.address + ', ' + current.city)}`} target="_blank" rel="noreferrer">Navigate</BigAction>
+              </div>
+            </div>
           </div>
         )}
 
-        {!currentStop && readyForMiniHub && (
-          <div className="mt-6 px-4">
-            <Card className="p-4">
-              <p className="text-sm font-semibold text-slate-900">All pickups completed</p>
-              <p className="mt-0.5 text-[13px] text-slate-500">Drop the packages at the mini hub to finish this run sheet.</p>
-              <Button onClick={() => navigate('/mini-hub-scan')} block className="mt-3">Drop at mini hub</Button>
-            </Card>
+        {!current && readyForMiniHub && (
+          <div className="mt-7 px-5">
+            <div className="rounded-[28px] bg-white p-6 text-center shadow-card">
+              <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Icon name="checkCircle" className="h-9 w-9" /></span>
+              <p className="mt-4 text-[22px] font-bold text-slate-900">All pickups done!</p>
+              <p className="mt-1 text-[16px] text-slate-500">Now drop all parcels at the hub.</p>
+              <button onClick={() => navigate('/mini-hub-scan')} className="mt-5 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white active:bg-brand-orange-dark">Drop at Hub<Icon name="chevronRight" className="h-6 w-6" /></button>
+            </div>
           </div>
         )}
 
-        <div className="mt-6 px-4">
-          <SectionTitle
-            title={currentStop ? 'Remaining stops' : 'Pickups'}
-            subtitle={`${queue.filter((p) => !isPickupDone(p)).length} pickups left on this run sheet`}
-          />
-          <Tabs options={FILTERS} value={filter} onChange={setFilter} />
+        {/* Pickup list */}
+        <div className="mt-8 px-5">
+          <h2 className="text-[22px] font-bold tracking-tight text-slate-900">Pickup List</h2>
+          <p className="mb-3 mt-0.5 text-[15px] text-slate-500">{todo.length} more to go</p>
+
+          <div className="flex rounded-2xl bg-slate-200/70 p-1">
+            {[['todo', `To Do (${todo.length})`], ['done', `Done (${done.length})`]].map(([k, label]) => (
+              <button key={k} onClick={() => setTab(k)} className={`h-12 flex-1 rounded-xl text-[16px] font-semibold transition ${tab === k ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500'}`}>{label}</button>
+            ))}
+          </div>
 
           {shown.length === 0 ? (
-            <p className="py-8 text-center text-[13px] text-slate-400">Nothing here.</p>
+            <div className="mt-4 rounded-3xl bg-white px-6 py-10 text-center text-[16px] text-slate-500 shadow-card">
+              {tab === 'todo' ? 'No more pickups. Great work!' : 'No pickups done yet.'}
+            </div>
           ) : (
-            <Card className="mt-3 divide-y divide-slate-100 overflow-hidden">
+            <div className="mt-4 space-y-3">
               {shown.map((p) => {
-                const done = isPickupDone(p)
+                const s = plainStatus(p)
+                const isDone = isPickupDone(p)
                 return (
-                  <button key={p.id} onClick={() => navigate(`/pickup/${p.id}`)} className="flex min-h-[56px] w-full items-center gap-3 p-3.5 text-left active:bg-slate-50">
-                    <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold ${done ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-navy/10 text-brand-navy'}`}>
-                      {done ? <Icon name="check" className="h-4 w-4" /> : p.sequence}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className={`block truncate text-sm font-medium ${done ? 'text-slate-500' : 'text-slate-900'}`}>{p.client}</span>
-                      <span className="block truncate text-xs text-slate-500">{p.slot} · {p.packagesCount ?? p.packagesEstimate} pkgs</span>
-                    </span>
-                    <StatusBadge pickup={p} />
-                    <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-slate-300" />
+                  <button key={p.id} onClick={() => navigate(`/pickup/${p.id}`)} className="block w-full rounded-3xl bg-white p-4 text-left shadow-card active:scale-[0.99] active:bg-slate-50">
+                    <div className="flex items-center gap-4">
+                      <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[18px] font-bold ${isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-brand-navy/10 text-brand-navy'}`}>
+                        {isDone ? <Icon name="check" className="h-6 w-6" strokeWidth={2.5} /> : p.sequence}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[18px] font-semibold leading-tight text-slate-900">{p.client}</span>
+                        <span className="mt-1 block text-[15px] text-slate-500">{p.slot}</span>
+                      </span>
+                      <Icon name="chevronRight" className="h-6 w-6 shrink-0 text-slate-300" />
+                    </div>
+                    <p className="mt-3 flex items-start gap-2 text-[15px] leading-snug text-slate-500">
+                      <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /><span className="line-clamp-2">{p.address}</span>
+                    </p>
+                    <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
+                      <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[14px] font-semibold ${s.pill}`}>
+                        <span className={`h-2 w-2 rounded-full ${s.dot}`} />{s.label}
+                      </span>
+                      <span className="text-[15px] font-medium text-slate-600">{loadText(p)}</span>
+                    </div>
                   </button>
                 )
               })}
-            </Card>
+            </div>
           )}
         </div>
       </div>

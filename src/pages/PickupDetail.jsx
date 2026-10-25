@@ -105,7 +105,7 @@ export default function PickupDetail() {
       </div>
 
       <ActionBar>
-        {pickup.status === PICKUP_STATUS.PENDING && <Button block onClick={handleStart}>Start pickup</Button>}
+        {pickup.status === PICKUP_STATUS.PENDING && <Button block onClick={handleStart}>Arrived at pickup</Button>}
         {pickup.status === PICKUP_STATUS.DETAILS_PENDING && <Button block onClick={() => navigate(`/pickup/${id}/details`)}>Create docket</Button>}
         {pickup.status === PICKUP_STATUS.LABEL_PENDING && <Button block onClick={() => navigate(`/pickup/${id}/print-labels`)}>Print labels</Button>}
         {pickup.status === PICKUP_STATUS.SCANNING && <Button block onClick={() => navigate(`/pickup/${id}/scan`)}>Continue scanning ({pickup.scannedCount}/{pickup.packagesCount})</Button>}

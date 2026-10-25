@@ -34,7 +34,7 @@ function nextRouteFor(p) {
 }
 
 function ctaLabel(p) {
-  if (p.status === PICKUP_STATUS.PENDING) return 'Start pickup'
+  if (p.status === PICKUP_STATUS.PENDING) return 'Arrived at pickup'
   if (p.status === PICKUP_STATUS.DETAILS_PENDING) return 'Create docket'
   if (p.status === PICKUP_STATUS.LABEL_PENDING) return 'Print labels'
   return `Continue scanning (${p.scannedCount}/${p.packagesCount})`
