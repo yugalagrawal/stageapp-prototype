@@ -70,6 +70,8 @@ export default function PrimaryHome() {
   const o = getPartnerOverview(me.partnerId)
   const active = o.prsList.filter((r) => r.state !== 'completed')
   const attention = o.unassigned.length + o.exceptionList.length
+  const runningCount = o.prsList.filter((r) => r.state === 'in_progress').length
+  const doneSheets = o.prsList.filter((r) => r.state === 'completed').length
   const date = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 
   return (
@@ -103,29 +105,30 @@ export default function PrimaryHome() {
             <div className="flex items-center gap-5">
               <Ring pct={o.pct} />
               <div className="min-w-0">
-                <p className="text-[15px] font-medium text-slate-500">Pickups completed</p>
+                <p className="text-[15px] font-medium text-slate-500">Pickups done</p>
                 <p className="mt-0.5 text-[32px] font-bold leading-none tracking-tight text-slate-900">{o.donePickups}<span className="text-[18px] font-semibold text-slate-400"> of {o.totalPickups}</span></p>
-                <p className="mt-2 text-[14px] text-slate-500">{o.prsList.length} run sheets today</p>
+                <p className="mt-2 text-[14px] text-slate-500">{o.totalPickups - o.donePickups} pickups left today</p>
               </div>
             </div>
           </Tile>
         </div>
 
-        <div className="mx-5 mt-3 grid grid-cols-3 gap-3">
+        <div className="mx-5 mt-3 grid grid-cols-2 gap-3">
           <Tile frost corner="bg-pastel-blue" onClick={() => navigate('/prs')} className="p-4">
-            <Pill icon="list" tone="bg-pastel-blue text-ink-blue" size="h-10 w-10" />
-            <p className="mt-3 text-[26px] font-bold leading-none tracking-tight text-slate-900">{o.prsList.length}</p>
-            <p className="mt-1.5 text-[13px] font-medium text-slate-500">Run sheets</p>
+            <div className="flex items-center gap-2.5">
+              <Pill icon="list" tone="bg-pastel-blue text-ink-blue" size="h-9 w-9" />
+              <p className="text-[14px] font-semibold text-slate-600">Run sheets</p>
+            </div>
+            <p className="mt-3 text-[30px] font-bold leading-none tracking-tight text-slate-900">{o.prsList.length}</p>
+            <p className="mt-1.5 text-[13px] text-slate-500">{runningCount} running · {o.prsList.length - runningCount - doneSheets} to start{doneSheets ? ` · ${doneSheets} done` : ''}</p>
           </Tile>
           <Tile frost corner="bg-pastel-mint" onClick={() => navigate('/drivers')} className="p-4">
-            <Pill icon="truck" tone="bg-pastel-mint text-ink-mint" size="h-10 w-10" />
-            <p className="mt-3 text-[26px] font-bold leading-none tracking-tight text-slate-900">{o.onRun}<span className="text-[15px] font-semibold text-slate-400"> /{o.drivers.length}</span></p>
-            <p className="mt-1.5 text-[13px] font-medium text-slate-500">Drivers on run</p>
-          </Tile>
-          <Tile frost corner={attention ? 'bg-pastel-rose' : 'bg-pastel-lavender'} className="p-4">
-            <Pill icon={attention ? 'alert' : 'checkCircle'} tone={attention ? 'bg-pastel-rose text-ink-rose' : 'bg-pastel-lavender text-ink-lavender'} size="h-10 w-10" />
-            <p className="mt-3 text-[26px] font-bold leading-none tracking-tight text-slate-900">{attention}</p>
-            <p className="mt-1.5 text-[13px] font-medium text-slate-500">Need attention</p>
+            <div className="flex items-center gap-2.5">
+              <Pill icon="truck" tone="bg-pastel-mint text-ink-mint" size="h-9 w-9" />
+              <p className="text-[14px] font-semibold text-slate-600">Drivers on run</p>
+            </div>
+            <p className="mt-3 text-[30px] font-bold leading-none tracking-tight text-slate-900">{o.onRun}<span className="text-[16px] font-semibold text-slate-400"> / {o.drivers.length}</span></p>
+            <p className="mt-1.5 text-[13px] text-slate-500">{o.available} available now</p>
           </Tile>
         </div>
         </div>
