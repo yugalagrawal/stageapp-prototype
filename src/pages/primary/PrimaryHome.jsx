@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPartner } from '../../data/session'
 import { useDrawer } from '../../context/DrawerContext'
@@ -70,6 +71,10 @@ export default function PrimaryHome() {
   const o = getPartnerOverview(me.partnerId)
   const active = o.prsList.filter((r) => r.state !== 'completed')
   const firstUnassigned = o.unassigned[0]
+  const [dutyTab, setDutyTab] = useState('on')
+  const onDuty = o.drivers.filter((d) => d.onDuty)
+  const offDuty = o.drivers.filter((d) => !d.onDuty)
+  const shownDrivers = dutyTab === 'on' ? onDuty : offDuty
   const attention = o.unassigned.length + o.exceptionList.length
   const runningCount = o.prsList.filter((r) => r.state === 'in_progress').length
   const doneSheets = o.prsList.filter((r) => r.state === 'completed').length
@@ -171,39 +176,57 @@ export default function PrimaryHome() {
         )}
 
         {/* Drivers */}
-        <Section title="Your Drivers" chip={<span className="rounded-full bg-slate-100 px-3 py-1 text-[13px] font-semibold text-slate-600">{o.drivers.length} On Fleet</span>} action="See all" onAction={() => navigate('/drivers')}>
-          <div className="mx-5 divide-y divide-slate-100 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-card">
-            {o.drivers.map((d) => {
-              const free = d.onDuty && !d.prs
-              const running = d.prs?.state === 'in_progress'
-              const ring = !d.onDuty ? 'ring-slate-300' : running ? 'ring-brand-orange' : 'ring-emerald-500'
-              const status = !d.onDuty
-                ? { t: 'Off duty', c: 'bg-slate-100 text-slate-500' }
-                : running ? { t: 'On run', c: 'bg-orange-50 text-orange-700' }
-                : d.prs ? { t: 'Ready to start', c: 'bg-indigo-50 text-indigo-600' }
-                : { t: 'Available', c: 'bg-emerald-50 text-emerald-700' }
-              return (
-                <button key={d.driverId} onClick={() => navigate(d.prs ? `/prs/${d.prs.id}` : '/drivers')} className="flex w-full items-center gap-4 p-4 text-left active:bg-slate-50">
-                  <span className={`shrink-0 rounded-full p-[3px] ring-[3px] ${ring}`}><Avatar name={d.name} size="w-12 h-12" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[17px] font-semibold leading-tight text-slate-900">{d.name}</span>
-                    <span className="mt-0.5 block truncate text-[13px] text-slate-500">{d.vehicle}{d.prs ? ` • ${d.prs.id}` : ''}</span>
-                    <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${status.c}`}>{status.t}</span>
-                  </span>
-                  {d.prs ? (
-                    <span className="shrink-0 text-right">
-                      <span className="block text-[20px] font-bold leading-none tracking-tight text-slate-900">{d.prs.done}<span className="text-[14px] font-semibold text-slate-400">/{d.prs.total}</span></span>
-                      <span className="mt-1 block text-[12px] text-slate-500">pickups</span>
-                    </span>
-                  ) : free && firstUnassigned ? (
-                    <span onClick={(e) => { e.stopPropagation(); navigate(`/prs/${firstUnassigned.id}`) }} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[14px] font-bold text-white">Assign</span>
-                  ) : (
-                    <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />
-                  )}
-                </button>
-              )
-            })}
+        <Section title="Your Drivers" action="See all" onAction={() => navigate('/drivers')}>
+          <div className="mx-5 mb-3 flex rounded-2xl bg-slate-200/60 p-1">
+            {[['on', 'On duty', onDuty.length], ['off', 'Off duty', offDuty.length]].map(([k, label, n]) => (
+              <button key={k} onClick={() => setDutyTab(k)} className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition ${dutyTab === k ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500'}`}>
+                {label}<span className={`rounded-full px-2 py-0.5 text-[12px] ${dutyTab === k ? 'bg-slate-100 text-slate-600' : 'bg-slate-200/70 text-slate-500'}`}>{n}</span>
+              </button>
+            ))}
           </div>
+
+          {shownDrivers.length === 0 ? (
+            <div className="mx-5 rounded-[28px] border border-slate-200/80 bg-white px-6 py-10 text-center shadow-card">
+              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-pastel-mint text-ink-mint"><Icon name="users" className="h-7 w-7" /></span>
+              <p className="mt-3 text-[17px] font-semibold text-slate-900">{dutyTab === 'on' ? 'No drivers on duty' : 'Everyone is on duty'}</p>
+              <p className="mt-0.5 text-[14px] text-slate-500">{dutyTab === 'on' ? 'Switch a driver on duty from the Drivers tab.' : 'No driver is off duty right now.'}</p>
+            </div>
+          ) : (
+            <div className="mx-5 divide-y divide-slate-100 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-card">
+              {shownDrivers.map((d) => {
+                const free = d.onDuty && !d.prs
+                const running = d.prs?.state === 'in_progress'
+                const st = !d.onDuty ? { t: 'Off duty', dot: 'bg-slate-300', c: 'text-slate-500' }
+                  : running ? { t: 'On a run', dot: 'bg-brand-orange', c: 'text-orange-600' }
+                  : d.prs ? { t: 'Ready to start', dot: 'bg-indigo-400', c: 'text-indigo-600' }
+                  : { t: 'Available', dot: 'bg-emerald-500', c: 'text-emerald-600' }
+                return (
+                  <button key={d.driverId} onClick={() => navigate(d.prs ? `/prs/${d.prs.id}` : '/drivers')} className={`block w-full p-4 text-left active:bg-slate-50 ${!d.onDuty ? 'opacity-70' : ''}`}>
+                    <div className="flex items-center gap-4">
+                      <span className="relative shrink-0">
+                        <Avatar name={d.name} size="w-14 h-14" />
+                        <span className={`absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full ring-2 ring-white ${st.dot}`} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[17px] font-semibold leading-tight text-slate-900">{d.name}</span>
+                        <span className="mt-0.5 block truncate text-[14px] text-slate-500">{d.vehicle}</span>
+                        <span className={`mt-1 block text-[14px] font-medium ${st.c}`}>{st.t}{d.prs ? <span className="font-normal text-slate-400"> • {d.prs.id}</span> : null}</span>
+                      </span>
+                      {free && firstUnassigned ? (
+                        <span onClick={(e) => { e.stopPropagation(); navigate(`/prs/${firstUnassigned.id}`) }} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[14px] font-bold text-white">Assign</span>
+                      ) : <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />}
+                    </div>
+                    {d.prs && (
+                      <div className="mt-3 pl-[72px]">
+                        <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${running ? 'bg-brand-orange' : 'bg-indigo-400'}`} style={{ width: `${d.prs.pct}%` }} /></div>
+                        <p className="mt-1.5 text-[13px] text-slate-500">{d.prs.done} of {d.prs.total} pickups done</p>
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </Section>
 
         {/* Run sheets */}
