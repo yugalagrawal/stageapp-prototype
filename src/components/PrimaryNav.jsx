@@ -5,7 +5,6 @@ const TABS = [
   { to: '/home', label: 'Overview', icon: 'home' },
   { to: '/prs', label: 'Run Sheets', icon: 'list' },
   { to: '/drivers', label: 'Drivers', icon: 'users' },
-  { to: '/history', label: 'History', icon: 'history' },
   { to: '/profile', label: 'Account', icon: 'user' },
 ]
 
