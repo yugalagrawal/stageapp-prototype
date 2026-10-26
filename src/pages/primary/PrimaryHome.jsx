@@ -1,126 +1,255 @@
 import { useNavigate } from 'react-router-dom'
 import { getPartner } from '../../data/session'
-import { PRS_STATE_BADGE, PRS_STATE_LABEL } from '../../data/prs'
 import { useDrawer } from '../../context/DrawerContext'
 import PrimaryNav from '../../components/PrimaryNav'
 import HeaderActions from '../../components/HelpCentre'
 import Icon from '../../components/Icon'
-import { Avatar, Card, Hero, HeroStat, InfoCallout, ProgressBar, PrototypeTag, SectionTitle } from '../../components/ui'
-import PrsCard from './PrsCard'
+import { Avatar, PrototypeTag } from '../../components/ui'
 import { getPartnerOverview, greeting } from './shared'
+
+// Primary (partner owner) home — LT brand: white canvas, soft rounded cards with a
+// pastel corner circle, pastel icon pills, orange as the single action colour.
+// Type scale: 28 title · 22 section · 17 item · 15 body · 13 caption · 12 overline.
+
+const STATE = {
+  unassigned: { label: 'Needs a driver', tag: 'bg-ink-rose text-white', bar: 'bg-ink-rose' },
+  not_started: { label: 'Not started', tag: 'bg-ink-blue text-white', bar: 'bg-ink-blue' },
+  in_progress: { label: 'In progress', tag: 'bg-brand-orange text-white', bar: 'bg-brand-orange' },
+  completed: { label: 'Completed', tag: 'bg-ink-mint text-white', bar: 'bg-ink-mint' },
+}
+
+// White card with a soft pastel circle peeking out of the top-right corner.
+function Tile({ corner = 'bg-pastel-blue', tag, tagClass = '', className = '', onClick, children }) {
+  const Tag = onClick ? 'button' : 'div'
+  return (
+    <Tag onClick={onClick} className={`relative block w-full overflow-hidden rounded-[28px] border border-slate-200/80 bg-white text-left shadow-card ${onClick ? 'active:scale-[0.99]' : ''} ${className}`}>
+      <span className={`pointer-events-none absolute -right-7 -top-7 h-24 w-24 rounded-full ${corner} opacity-80`} />
+      {tag && <span className={`absolute right-0 top-0 z-10 rounded-bl-2xl px-3.5 py-1.5 text-[13px] font-semibold ${tagClass}`}>{tag}</span>}
+      <div className="relative">{children}</div>
+    </Tag>
+  )
+}
+
+function Pill({ icon, tone, size = 'h-12 w-12' }) {
+  return <span className={`flex ${size} shrink-0 items-center justify-center rounded-full ${tone}`}><Icon name={icon} className="h-6 w-6" /></span>
+}
+
+function Ring({ pct }) {
+  const r = 38
+  const c = 2 * Math.PI * r
+  return (
+    <div className="relative h-24 w-24 shrink-0">
+      <svg viewBox="0 0 96 96" className="h-24 w-24 -rotate-90">
+        <circle cx="48" cy="48" r={r} fill="none" strokeWidth="10" className="stroke-pastel-peach" />
+        <circle cx="48" cy="48" r={r} fill="none" strokeWidth="10" strokeLinecap="round" className="stroke-brand-orange transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+      </svg>
+      <span className="absolute inset-0 flex items-center justify-center text-[24px] font-bold tracking-tight text-slate-900">{pct}<span className="text-[13px] font-semibold text-slate-500">%</span></span>
+    </div>
+  )
+}
+
+function Section({ title, sub, action, onAction, children }) {
+  return (
+    <section className="mt-9">
+      <div className="mb-3 flex items-end justify-between px-5">
+        <div>
+          <h2 className="text-[22px] font-bold tracking-tight text-slate-900">{title}</h2>
+          {sub && <p className="mt-0.5 text-[14px] text-slate-500">{sub}</p>}
+        </div>
+        {action && <button onClick={onAction} className="flex items-center pb-0.5 text-[15px] font-semibold text-brand-orange active:opacity-60">{action}<Icon name="chevronRight" className="h-4 w-4" /></button>}
+      </div>
+      {children}
+    </section>
+  )
+}
 
 export default function PrimaryHome() {
   const navigate = useNavigate()
   const drawer = useDrawer()
   const me = getPartner()
   const o = getPartnerOverview(me.partnerId)
-  const active = o.prsList.filter((r) => r.state === 'in_progress' || r.state === 'not_started' || r.state === 'unassigned')
+  const active = o.prsList.filter((r) => r.state !== 'completed')
   const attention = o.unassigned.length + o.exceptionList.length
+  const date = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 overflow-y-auto pb-6">
-        <Hero className="rounded-b-[28px] px-4 pb-5 pt-5">
-          <div className="flex items-center justify-between">
-            <button onClick={() => drawer?.open()} className="flex items-center gap-3 text-left">
-              <Avatar name={me.name} size="w-11 h-11" />
-              <span>
-                <span className="block text-[13px] text-white/70">{greeting()}<PrototypeTag role="Primary" /></span>
-                <span className="block text-lg font-semibold leading-tight text-white">{me.name.split(' ')[0]}</span>
-              </span>
-            </button>
-            <HeaderActions dark />
-          </div>
-
-          <p className="mt-5 text-xs text-white/60">Today's operations</p>
-          <p className="text-[17px] font-semibold text-white">{me.org}</p>
-
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <HeroStat label="Run sheets" value={o.prsList.length} onClick={() => navigate('/prs')} />
-            <HeroStat label="Drivers on run" value={o.onRun} sub={`/${o.drivers.length}`} onClick={() => navigate('/drivers')} />
-            <HeroStat label="Pickups done" value={o.donePickups} sub={`/${o.totalPickups}`} />
-          </div>
-          <div className="mt-4">
-            <div className="mb-1.5 flex items-center justify-between text-xs text-white/70">
-              <span>Overall completion</span><span className="font-semibold text-white">{o.pct}%</span>
-            </div>
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/15">
-              <div className="h-full rounded-full bg-brand-orange transition-all" style={{ width: `${o.pct}%` }} />
-            </div>
-          </div>
-        </Hero>
-
-        <div className="mt-5 px-4">
-          <InfoCallout>Run sheets are assigned automatically by LT to drivers who are on duty. Open a run sheet to switch its driver.</InfoCallout>
+    <div className="flex min-h-0 flex-1 flex-col bg-white">
+      <div className="flex-1 overflow-y-auto pb-10">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 pt-2">
+          <button onClick={() => drawer?.open()} className="flex min-w-0 items-center gap-3 text-left" aria-label="Open menu">
+            <span className="relative">
+              <Avatar name={me.name} size="w-14 h-14" />
+              <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[14px] text-slate-500">{greeting()},<PrototypeTag role="Primary" /></span>
+              <span className="block truncate text-[22px] font-bold leading-tight tracking-tight text-slate-900">{me.name.split(' ')[0]}</span>
+            </span>
+          </button>
+          <HeaderActions />
         </div>
 
+        {/* Today */}
+        <div className="mt-6 flex items-center justify-between gap-3 px-5">
+          <p className="flex items-center gap-2 text-[15px] text-slate-500"><Icon name="clock" className="h-5 w-5" />Today · {date}</p>
+          {attention > 0 && <span className="rounded-full bg-pastel-butter px-3 py-1 text-[13px] font-semibold text-ink-butter">{attention} action{attention > 1 ? 's' : ''} required</span>}
+        </div>
+        <h1 className="mt-2 px-5 text-[28px] font-bold leading-tight tracking-tight text-slate-900">{me.org}</h1>
+
+        <div className="mx-5 mt-4">
+          <Tile corner="bg-pastel-peach" className="p-5">
+            <div className="flex items-center gap-5">
+              <Ring pct={o.pct} />
+              <div className="min-w-0">
+                <p className="text-[15px] font-medium text-slate-500">Pickups completed</p>
+                <p className="mt-0.5 text-[32px] font-bold leading-none tracking-tight text-slate-900">{o.donePickups}<span className="text-[18px] font-semibold text-slate-400"> of {o.totalPickups}</span></p>
+                <p className="mt-2 text-[14px] text-slate-500">{o.prsList.length} run sheets today</p>
+              </div>
+            </div>
+          </Tile>
+        </div>
+
+        <div className="mx-5 mt-3 grid grid-cols-3 gap-3">
+          <Tile corner="bg-pastel-blue" onClick={() => navigate('/prs')} className="p-4">
+            <Pill icon="list" tone="bg-pastel-blue text-ink-blue" size="h-10 w-10" />
+            <p className="mt-3 text-[26px] font-bold leading-none tracking-tight text-slate-900">{o.prsList.length}</p>
+            <p className="mt-1.5 text-[13px] font-medium text-slate-500">Run sheets</p>
+          </Tile>
+          <Tile corner="bg-pastel-mint" onClick={() => navigate('/drivers')} className="p-4">
+            <Pill icon="truck" tone="bg-pastel-mint text-ink-mint" size="h-10 w-10" />
+            <p className="mt-3 text-[26px] font-bold leading-none tracking-tight text-slate-900">{o.onRun}<span className="text-[15px] font-semibold text-slate-400"> /{o.drivers.length}</span></p>
+            <p className="mt-1.5 text-[13px] font-medium text-slate-500">Drivers on run</p>
+          </Tile>
+          <Tile corner={attention ? 'bg-pastel-rose' : 'bg-pastel-lavender'} className="p-4">
+            <Pill icon={attention ? 'alert' : 'checkCircle'} tone={attention ? 'bg-pastel-rose text-ink-rose' : 'bg-pastel-lavender text-ink-lavender'} size="h-10 w-10" />
+            <p className="mt-3 text-[26px] font-bold leading-none tracking-tight text-slate-900">{attention}</p>
+            <p className="mt-1.5 text-[13px] font-medium text-slate-500">Need attention</p>
+          </Tile>
+        </div>
+
+        {/* Needs attention */}
         {attention > 0 && (
-          <div className="mt-6 px-4">
-            <SectionTitle title="Needs attention" subtitle={`${attention} item${attention > 1 ? 's' : ''} to review`} />
-            <Card className="divide-y divide-slate-100 overflow-hidden">
+          <Section title="Needs Attention" sub={`${attention} item${attention > 1 ? 's' : ''} to review`}>
+            <div className="mx-5 space-y-3">
               {o.unassigned.map((r) => (
-                <button key={r.id} onClick={() => navigate(`/prs/${r.id}`)} className="flex w-full items-center gap-3 p-4 text-left active:bg-slate-50">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600"><Icon name="user" className="h-[18px] w-[18px]" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-slate-900">{r.id} has no driver</span>
-                    <span className="block text-xs text-slate-500">No on-duty driver was available · {r.total} pickups</span>
-                  </span>
-                  <span className="text-xs font-semibold text-brand-orange">Assign</span>
-                </button>
+                <Tile key={r.id} corner="bg-transparent" tag="Urgent" tagClass="bg-ink-rose text-white" className="border-rose-200 p-4">
+                  <div className="flex items-center gap-4">
+                    <Pill icon="user" tone="bg-pastel-rose text-ink-rose" />
+                    <div className="min-w-0 flex-1 pr-8">
+                      <p className="text-[17px] font-semibold leading-tight text-slate-900">{r.id} has no driver</p>
+                      <p className="mt-0.5 text-[14px] text-slate-500">{r.total} pickup{r.total > 1 ? 's' : ''} waiting</p>
+                    </div>
+                  </div>
+                  <button onClick={() => navigate(`/prs/${r.id}`)} className="mt-4 flex h-12 w-full items-center justify-center rounded-2xl bg-brand-orange text-[16px] font-bold text-white shadow-[0_8px_20px_-8px_rgba(217,79,28,0.6)] active:bg-brand-orange-dark">Assign a driver</button>
+                </Tile>
               ))}
               {o.exceptionList.map(({ pickup, prs }) => {
                 const d = o.drivers.find((x) => x.driverId === prs.driverId)
                 return (
-                  <button key={pickup.id} onClick={() => navigate(`/prs/${prs.id}`)} className="flex w-full items-center gap-3 p-4 text-left active:bg-slate-50">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-50 text-amber-700"><Icon name="alert" className="h-[18px] w-[18px]" /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-slate-900">{pickup.client}</span>
-                      <span className="block truncate text-xs text-slate-500">{pickup.exception.note || 'Exception reported'} · {d?.name || prs.id}</span>
-                    </span>
-                    <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-slate-300" />
-                  </button>
+                  <Tile key={pickup.id} corner="bg-pastel-butter" onClick={() => navigate(`/prs/${prs.id}`)} className="p-4">
+                    <div className="flex items-center gap-4">
+                      <Pill icon="alert" tone="bg-pastel-butter text-ink-butter" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-[17px] font-semibold leading-tight text-slate-900">{pickup.client}</p>
+                        <p className="mt-0.5 truncate text-[14px] text-slate-500">{pickup.exception.note || 'Problem reported'} · {d?.name || prs.id}</p>
+                      </div>
+                      <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />
+                    </div>
+                  </Tile>
                 )
               })}
-            </Card>
-          </div>
+            </div>
+          </Section>
         )}
 
-        <div className="mt-6">
-          <div className="px-4"><SectionTitle title="Your drivers" subtitle="Tap a driver to open their run sheet" action="View all" onAction={() => navigate('/drivers')} /></div>
-          <div className="flex gap-3 overflow-x-auto px-4 pb-1 no-scrollbar">
-            {o.drivers.map((d) => (
-              <button
-                key={d.driverId}
-                onClick={() => d.prs && navigate(`/prs/${d.prs.id}`)}
-                className="w-[168px] shrink-0 rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-sm active:bg-slate-50"
-              >
-                <div className="flex items-center gap-2.5">
-                  <span className={`rounded-full p-[2px] ring-2 ${!d.onDuty ? 'ring-slate-300' : d.prs?.state === 'in_progress' ? 'ring-brand-orange' : 'ring-emerald-500'}`}><Avatar name={d.name} size="w-9 h-9" /></span>
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-slate-900">{d.name.split(' ')[0]}</span>
-                    <span className="block truncate text-[11px] text-slate-500">{d.vehicle}</span>
-                  </span>
+        {/* Quick actions */}
+        <Section title="Manage your team">
+          <div className="mx-5 grid grid-cols-2 gap-3">
+            <Tile corner="bg-pastel-peach" onClick={() => navigate('/drivers/new')} className="p-4">
+              <Pill icon="userPlus" tone="bg-pastel-peach text-ink-peach" />
+              <p className="mt-4 text-[18px] font-bold leading-tight tracking-tight text-slate-900">Add Driver</p>
+              <p className="mt-0.5 text-[14px] text-slate-500">Invite a new driver</p>
+            </Tile>
+            <Tile corner="bg-pastel-mint" onClick={() => navigate('/teams')} className="p-4">
+              <Pill icon="users" tone="bg-pastel-mint text-ink-mint" />
+              <p className="mt-4 text-[18px] font-bold leading-tight tracking-tight text-slate-900">Teams</p>
+              <p className="mt-0.5 text-[14px] text-slate-500">Group your drivers</p>
+            </Tile>
+          </div>
+          <div className="mx-5 mt-3">
+            <Tile corner="bg-pastel-lavender" onClick={() => navigate('/history')} className="p-4">
+              <div className="flex items-center gap-4">
+                <Pill icon="history" tone="bg-pastel-lavender text-ink-lavender" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[17px] font-semibold leading-tight text-slate-900">History</p>
+                  <p className="mt-0.5 text-[14px] text-slate-500">Past run sheets and pickups</p>
                 </div>
-                {d.prs ? (
-                  <>
-                    <p className="mt-3 flex items-center justify-between text-xs"><span className="text-slate-500">{d.prs.id}</span><span className="font-semibold text-slate-900">{d.prs.done}/{d.prs.total}</span></p>
-                    <ProgressBar pct={d.prs.pct} className="mt-1.5" />
-                  </>
-                ) : (
-                  <p className="mt-3 text-xs text-slate-500">{d.onDuty ? 'Available' : 'Off duty'} · no run sheet</p>
-                )}
-              </button>
-            ))}
+                <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />
+              </div>
+            </Tile>
           </div>
-        </div>
+        </Section>
 
-        <div className="mt-6 px-4">
-          <SectionTitle title="Active run sheets" subtitle={`${active.length} of ${o.prsList.length} run sheets need action today`} action="View all" onAction={() => navigate('/prs')} />
-          <div className="space-y-3">
-            {active.map((r) => <PrsCard key={r.id} prs={r} driver={o.drivers.find((d) => d.driverId === r.driverId)} onClick={() => navigate(`/prs/${r.id}`)} />)}
-            {active.length === 0 && <Card className="p-6 text-center text-sm text-slate-500">All run sheets are completed.</Card>}
+        {/* Drivers */}
+        <Section title="Your Drivers" sub="Tap a driver to see their run sheet" action="See all" onAction={() => navigate('/drivers')}>
+          <div className="flex gap-3 overflow-x-auto px-5 pb-2 no-scrollbar">
+            {o.drivers.map((d) => {
+              const st = !d.onDuty ? 'Off duty' : d.prs ? STATE[d.prs.state]?.label : 'Available'
+              const dot = !d.onDuty ? 'bg-slate-300' : d.prs?.state === 'in_progress' ? 'bg-brand-orange' : 'bg-emerald-500'
+              return (
+                <button key={d.driverId} onClick={() => d.prs && navigate(`/prs/${d.prs.id}`)} className="w-[176px] shrink-0 rounded-[28px] border border-slate-200/80 bg-white p-4 text-left shadow-card active:scale-[0.98]">
+                  <span className="relative inline-block">
+                    <Avatar name={d.name} size="w-12 h-12" />
+                    <span className={`absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full ring-2 ring-white ${dot}`} />
+                  </span>
+                  <p className="mt-3 truncate text-[17px] font-semibold leading-tight text-slate-900">{d.name.split(' ')[0]}</p>
+                  <p className="truncate text-[13px] text-slate-500">{d.vehicle}</p>
+                  <p className="mt-3 text-[14px] font-medium text-slate-700">{st}</p>
+                  {d.prs && (
+                    <div className="mt-2">
+                      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-orange" style={{ width: `${d.prs.pct}%` }} /></div>
+                      <p className="mt-1.5 text-[13px] text-slate-500">{d.prs.done} of {d.prs.total} done</p>
+                    </div>
+                  )}
+                </button>
+              )
+            })}
           </div>
-        </div>
+        </Section>
+
+        {/* Run sheets */}
+        <Section title="Active Run Sheets" sub={`${active.length} of ${o.prsList.length} need action today`} action="See all" onAction={() => navigate('/prs')}>
+          <div className="mx-5 space-y-3">
+            {active.map((r) => {
+              const d = o.drivers.find((x) => x.driverId === r.driverId)
+              const st = STATE[r.state]
+              return (
+                <Tile key={r.id} corner="bg-transparent" tag={st.label} tagClass={st.tag} onClick={() => navigate(`/prs/${r.id}`)} className="p-4 pt-5">
+                  <div className="flex items-center gap-4">
+                    <Pill icon="list" tone="bg-pastel-peach text-ink-peach" />
+                    <div className="min-w-0 pr-24">
+                      <p className="text-[18px] font-bold leading-tight tracking-tight text-slate-900">{r.id}</p>
+                      <p className="mt-0.5 truncate text-[14px] text-slate-500">{r.hubName}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 flex items-center gap-3 border-t border-slate-100 pt-4">
+                    <Avatar name={d?.name} unassigned={!d} size="w-9 h-9" />
+                    <p className="min-w-0 flex-1 truncate text-[15px] text-slate-700">{d ? <>{d.name}<span className="text-slate-400"> · {d.vehicle}</span></> : <span className="text-slate-500">No driver yet</span>}</p>
+                    {r.exceptions > 0 && <span className="flex items-center gap-1 rounded-full bg-pastel-rose px-2.5 py-1 text-[13px] font-semibold text-ink-rose"><Icon name="alert" className="h-3.5 w-3.5" />{r.exceptions}</span>}
+                  </div>
+                  <div className="mt-4">
+                    <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${st.bar}`} style={{ width: `${r.pct}%` }} /></div>
+                    <p className="mt-2 flex justify-between text-[13px] text-slate-500"><span>{r.done} of {r.total} pickups done</span><span>~{r.weightKg} kg</span></p>
+                  </div>
+                </Tile>
+              )
+            })}
+            {active.length === 0 && <div className="rounded-3xl bg-pastel-mint p-6 text-center text-[16px] font-medium text-ink-mint">All run sheets are completed.</div>}
+          </div>
+        </Section>
+
+        <p className="mx-5 mt-8 text-center text-[13px] leading-snug text-slate-400">LT assigns run sheets automatically to drivers who are on duty. Open a run sheet to change its driver.</p>
       </div>
       <PrimaryNav />
     </div>
