@@ -49,7 +49,7 @@ function Ring({ pct }) {
   )
 }
 
-function Section({ title, chip, sub, action, onAction, children }) {
+function Section({ title, chip, sub, action, onAction, right, children }) {
   return (
     <section className="mt-9">
       <div className="mb-3 flex items-end justify-between px-5">
@@ -57,6 +57,7 @@ function Section({ title, chip, sub, action, onAction, children }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="text-[22px] font-bold tracking-tight text-slate-900">{title}</h2>{chip}</div>
           {sub && <p className="mt-0.5 text-[14px] text-slate-500">{sub}</p>}
         </div>
+        {right}
         {action && <button onClick={onAction} className="flex items-center pb-0.5 text-[15px] font-semibold text-brand-orange active:opacity-60">{action}<Icon name="chevronRight" className="h-4 w-4" /></button>}
       </div>
       {children}
@@ -176,15 +177,19 @@ export default function PrimaryHome() {
         )}
 
         {/* Drivers */}
-        <Section title="Your Drivers" action="See all" onAction={() => navigate('/drivers')}>
-          <div className="mx-5 mb-3 flex rounded-2xl bg-slate-200/60 p-1">
-            {[['on', 'On duty', onDuty.length], ['off', 'Off duty', offDuty.length]].map(([k, label, n]) => (
-              <button key={k} onClick={() => setDutyTab(k)} className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-[15px] font-semibold transition ${dutyTab === k ? 'bg-white text-slate-900 shadow-soft' : 'text-slate-500'}`}>
-                {label}<span className={`rounded-full px-2 py-0.5 text-[12px] ${dutyTab === k ? 'bg-slate-100 text-slate-600' : 'bg-slate-200/70 text-slate-500'}`}>{n}</span>
-              </button>
-            ))}
-          </div>
-
+        <Section title="Your Drivers" right={
+          <button
+            role="switch"
+            aria-checked={dutyTab === 'on'}
+            aria-label="Show on duty or off duty drivers"
+            onClick={() => setDutyTab(dutyTab === 'on' ? 'off' : 'on')}
+            className="relative flex h-9 w-[172px] shrink-0 items-center rounded-full bg-slate-200/70 p-1 text-[13px] font-semibold"
+          >
+            <span className={`absolute inset-y-1 left-1 w-[82px] rounded-full shadow-soft transition-transform duration-200 ${dutyTab === 'on' ? 'translate-x-0 bg-emerald-500' : 'translate-x-[82px] bg-slate-600'}`} />
+            <span className={`relative z-10 flex-1 text-center transition-colors ${dutyTab === 'on' ? 'text-white' : 'text-slate-500'}`}>On duty {onDuty.length}</span>
+            <span className={`relative z-10 flex-1 text-center transition-colors ${dutyTab === 'off' ? 'text-white' : 'text-slate-500'}`}>Off duty {offDuty.length}</span>
+          </button>
+        }>
           {shownDrivers.length === 0 ? (
             <div className="mx-5 rounded-[28px] border border-slate-200/80 bg-white px-6 py-10 text-center shadow-card">
               <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-pastel-mint text-ink-mint"><Icon name="users" className="h-7 w-7" /></span>
