@@ -169,34 +169,6 @@ export default function PrimaryHome() {
           </Section>
         )}
 
-        {/* Quick actions */}
-        <Section title="Manage your team">
-          <div className="mx-5 grid grid-cols-2 gap-3">
-            <Tile corner="bg-pastel-peach" onClick={() => navigate('/drivers/new')} className="p-4">
-              <Pill icon="userPlus" tone="bg-pastel-peach text-ink-peach" />
-              <p className="mt-4 text-[18px] font-bold leading-tight tracking-tight text-slate-900">Add Driver</p>
-              <p className="mt-0.5 text-[14px] text-slate-500">Invite a new driver</p>
-            </Tile>
-            <Tile corner="bg-pastel-mint" onClick={() => navigate('/teams')} className="p-4">
-              <Pill icon="users" tone="bg-pastel-mint text-ink-mint" />
-              <p className="mt-4 text-[18px] font-bold leading-tight tracking-tight text-slate-900">Teams</p>
-              <p className="mt-0.5 text-[14px] text-slate-500">Group your drivers</p>
-            </Tile>
-          </div>
-          <div className="mx-5 mt-3">
-            <Tile corner="bg-pastel-lavender" onClick={() => navigate('/history')} className="p-4">
-              <div className="flex items-center gap-4">
-                <Pill icon="history" tone="bg-pastel-lavender text-ink-lavender" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-[17px] font-semibold leading-tight text-slate-900">History</p>
-                  <p className="mt-0.5 text-[14px] text-slate-500">Past run sheets and pickups</p>
-                </div>
-                <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />
-              </div>
-            </Tile>
-          </div>
-        </Section>
-
         {/* Drivers */}
         <Section title="Your Drivers" sub="Tap a driver to see their run sheet" action="See all" onAction={() => navigate('/drivers')}>
           <div className="flex gap-3 overflow-x-auto px-5 pb-2 no-scrollbar">
