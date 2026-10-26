@@ -122,13 +122,13 @@ export default function PrimaryHome() {
             <p className="mt-3 text-[30px] font-bold leading-none tracking-tight text-slate-900">{o.prsList.length}</p>
             <p className="mt-1.5 text-[13px] text-slate-500">{runningCount} running · {o.prsList.length - runningCount - doneSheets} to start{doneSheets ? ` · ${doneSheets} done` : ''}</p>
           </Tile>
-          <Tile frost corner="bg-pastel-mint" onClick={() => navigate('/drivers')} className="p-4">
+          <Tile frost corner={o.unassigned.length ? 'bg-pastel-rose' : 'bg-pastel-mint'} onClick={() => navigate(o.unassigned.length ? `/prs/${o.unassigned[0].id}` : '/prs')} className="p-4">
             <div className="flex items-center gap-2.5">
-              <Pill icon="truck" tone="bg-pastel-mint text-ink-mint" size="h-9 w-9" />
-              <p className="text-[14px] font-semibold text-slate-600">Drivers on run</p>
+              <Pill icon={o.unassigned.length ? 'alert' : 'checkCircle'} tone={o.unassigned.length ? 'bg-rose-50 text-rose-500' : 'bg-pastel-mint text-ink-mint'} size="h-9 w-9" />
+              <p className="text-[14px] font-semibold text-slate-600">Needs action</p>
             </div>
-            <p className="mt-3 text-[30px] font-bold leading-none tracking-tight text-slate-900">{o.onRun}<span className="text-[16px] font-semibold text-slate-400"> / {o.drivers.length}</span></p>
-            <p className="mt-1.5 text-[13px] text-slate-500">{o.available} available now</p>
+            <p className={`mt-3 text-[30px] font-bold leading-none tracking-tight ${o.unassigned.length ? 'text-rose-600' : 'text-slate-900'}`}>{o.unassigned.length}</p>
+            <p className="mt-1.5 text-[13px] text-slate-500">{o.unassigned.length ? `run sheet${o.unassigned.length > 1 ? 's' : ''} without a driver` : 'All have a driver'}</p>
           </Tile>
         </div>
         </div>
