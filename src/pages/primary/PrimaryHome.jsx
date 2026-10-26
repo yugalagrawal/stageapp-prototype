@@ -88,6 +88,7 @@ export default function PrimaryHome() {
             <span className="min-w-0">
               <span className="block text-[14px] text-slate-500">{greeting()},<span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-sky-700 ring-1 ring-sky-200">Primary hub</span></span>
               <span className="block truncate text-[22px] font-bold leading-tight tracking-tight text-slate-900">{me.name.split(' ')[0]}</span>
+              <span className="block truncate text-[13px] text-slate-500">{me.org}</span>
             </span>
           </button>
           <HeaderActions />
@@ -95,10 +96,9 @@ export default function PrimaryHome() {
 
         {/* Today */}
         <div className="mt-6 flex items-center justify-between gap-3 px-5">
-          <p className="flex items-center gap-2 text-[15px] text-slate-500"><Icon name="calendar" className="h-5 w-5" />Today's operations · {date}</p>
+          <p className="flex items-center gap-2 text-[15px] text-slate-500"><Icon name="calendar" className="h-5 w-5" />{date}</p>
           {attention > 0 && <span className="rounded-full bg-amber-50 px-3 py-1 text-[13px] font-semibold text-amber-700 ring-1 ring-amber-200">{attention} Action{attention > 1 ? 's' : ''} Required</span>}
         </div>
-        <h1 className="mt-2 px-5 text-[28px] font-bold leading-tight tracking-tight text-slate-900">{me.org}</h1>
 
         <div className="mx-5 mt-4">
           <Tile corner="bg-pastel-peach" frost className="p-5">
