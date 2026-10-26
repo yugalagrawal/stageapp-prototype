@@ -20,13 +20,18 @@ export default function PrsList() {
   const drivers = getPartnerDrivers(me.partnerId)
   const match = {
     all: () => true,
-    active: (r) => r.state === 'in_progress' || r.state === 'not_started',
-    unassigned: (r) => r.state === 'unassigned',
+    ongoing: (r) => r.state === 'in_progress' || r.state === 'not_started',
+    attention: (r) => r.state === 'unassigned' || r.exceptions > 0,
     completed: (r) => r.state === 'completed',
   }
-  const tabs = [['all', 'All'], ['active', 'Active'], ['unassigned', 'No driver'], ['completed', 'Done']].map(([key, label]) => ({ key, label, count: list.filter(match[key]).length }))
+  const FILTERS = [
+    { key: 'all', label: 'All', icon: 'list', tone: 'bg-pastel-blue text-ink-blue' },
+    { key: 'ongoing', label: 'Ongoing', icon: 'truck', tone: 'bg-pastel-peach text-ink-peach' },
+    { key: 'attention', label: 'Needs Attention', icon: 'alert', tone: 'bg-rose-50 text-rose-500' },
+    { key: 'completed', label: 'Completed', icon: 'checkCircle', tone: 'bg-pastel-mint text-ink-mint' },
+  ].map((t) => ({ ...t, count: list.filter(match[t.key]).length }))
   const shown = list.filter(match[filter])
-  const unassigned = list.filter(match.unassigned).length
+  const unassigned = list.filter((r) => r.state === 'unassigned').length
 
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-[#F7F8FC]">
@@ -44,17 +49,23 @@ export default function PrsList() {
             {unassigned > 0 && <span className="rounded-full bg-rose-50 px-3 py-1 text-[13px] font-semibold text-rose-600 ring-1 ring-rose-200">{unassigned} need a driver</span>}
           </div>
 
-          <div className="mt-5 flex gap-1.5 overflow-x-auto px-5 no-scrollbar">
-            {tabs.map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setFilter(t.key)}
-                className={`flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[15px] font-semibold transition ${filter === t.key ? 'bg-brand-orange text-white shadow-[0_8px_16px_-8px_rgba(217,79,28,0.7)]' : 'border border-slate-200 bg-white/80 text-slate-600 active:bg-white'}`}
-              >
-                {t.label}
-                <span className={`rounded-full px-2 py-0.5 text-[12px] ${filter === t.key ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}`}>{t.count}</span>
-              </button>
-            ))}
+          <div className="mt-5 grid grid-cols-2 gap-3 px-5">
+            {FILTERS.map((t) => {
+              const on = filter === t.key
+              return (
+                <button
+                  key={t.key}
+                  onClick={() => setFilter(t.key)}
+                  className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition active:scale-[0.98] ${on ? 'border-brand-orange bg-white shadow-[0_8px_20px_-10px_rgba(217,79,28,0.6)] ring-1 ring-brand-orange' : 'border-slate-200/80 bg-white/70 backdrop-blur'}`}
+                >
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${t.tone}`}><Icon name={t.icon} className="h-5 w-5" /></span>
+                  <span className="min-w-0">
+                    <span className="block text-[22px] font-bold leading-none tracking-tight text-slate-900">{t.count}</span>
+                    <span className={`mt-1 block truncate text-[13px] font-medium ${on ? 'text-brand-orange' : 'text-slate-500'}`}>{t.label}</span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
