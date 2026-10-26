@@ -48,12 +48,12 @@ function Ring({ pct }) {
   )
 }
 
-function Section({ title, sub, action, onAction, children }) {
+function Section({ title, chip, sub, action, onAction, children }) {
   return (
     <section className="mt-9">
       <div className="mb-3 flex items-end justify-between px-5">
         <div>
-          <h2 className="text-[22px] font-bold tracking-tight text-slate-900">{title}</h2>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><h2 className="text-[22px] font-bold tracking-tight text-slate-900">{title}</h2>{chip}</div>
           {sub && <p className="mt-0.5 text-[14px] text-slate-500">{sub}</p>}
         </div>
         {action && <button onClick={onAction} className="flex items-center pb-0.5 text-[15px] font-semibold text-brand-orange active:opacity-60">{action}<Icon name="chevronRight" className="h-4 w-4" /></button>}
@@ -69,6 +69,7 @@ export default function PrimaryHome() {
   const me = getPartner()
   const o = getPartnerOverview(me.partnerId)
   const active = o.prsList.filter((r) => r.state !== 'completed')
+  const firstUnassigned = o.unassigned[0]
   const attention = o.unassigned.length + o.exceptionList.length
   const runningCount = o.prsList.filter((r) => r.state === 'in_progress').length
   const doneSheets = o.prsList.filter((r) => r.state === 'completed').length
@@ -170,25 +171,34 @@ export default function PrimaryHome() {
         )}
 
         {/* Drivers */}
-        <Section title="Your Drivers" sub="Tap a driver to see their run sheet" action="See all" onAction={() => navigate('/drivers')}>
-          <div className="flex gap-3 overflow-x-auto px-5 pb-2 no-scrollbar">
+        <Section title="Your Drivers" chip={<span className="rounded-full bg-slate-100 px-3 py-1 text-[13px] font-semibold text-slate-600">{o.drivers.length} On Fleet</span>} action="See all" onAction={() => navigate('/drivers')}>
+          <div className="mx-5 divide-y divide-slate-100 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-card">
             {o.drivers.map((d) => {
-              const st = !d.onDuty ? 'Off duty' : d.prs ? STATE[d.prs.state]?.label : 'Available'
-              const dot = !d.onDuty ? 'bg-slate-300' : d.prs?.state === 'in_progress' ? 'bg-brand-orange' : 'bg-emerald-500'
+              const free = d.onDuty && !d.prs
+              const running = d.prs?.state === 'in_progress'
+              const ring = !d.onDuty ? 'ring-slate-300' : running ? 'ring-brand-orange' : 'ring-emerald-500'
+              const status = !d.onDuty
+                ? { t: 'Off duty', c: 'bg-slate-100 text-slate-500' }
+                : running ? { t: 'On run', c: 'bg-orange-50 text-orange-700' }
+                : d.prs ? { t: 'Ready to start', c: 'bg-indigo-50 text-indigo-600' }
+                : { t: 'Available', c: 'bg-emerald-50 text-emerald-700' }
               return (
-                <button key={d.driverId} onClick={() => d.prs && navigate(`/prs/${d.prs.id}`)} className="w-[176px] shrink-0 rounded-[28px] border border-slate-200/80 bg-white p-4 text-left shadow-card active:scale-[0.98]">
-                  <span className="relative inline-block">
-                    <span className={`block rounded-full p-[3px] ring-[3px] ${!d.onDuty ? 'ring-slate-300' : d.prs?.state === 'in_progress' ? 'ring-brand-orange' : 'ring-emerald-500'}`}><Avatar name={d.name} size="w-12 h-12" /></span>
-                    <span className={`absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full ring-2 ring-white ${dot}`} />
+                <button key={d.driverId} onClick={() => navigate(d.prs ? `/prs/${d.prs.id}` : '/drivers')} className="flex w-full items-center gap-4 p-4 text-left active:bg-slate-50">
+                  <span className={`shrink-0 rounded-full p-[3px] ring-[3px] ${ring}`}><Avatar name={d.name} size="w-12 h-12" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[17px] font-semibold leading-tight text-slate-900">{d.name}</span>
+                    <span className="mt-0.5 block truncate text-[13px] text-slate-500">{d.vehicle}{d.prs ? ` • ${d.prs.id}` : ''}</span>
+                    <span className={`mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${status.c}`}>{status.t}</span>
                   </span>
-                  <p className="mt-3 truncate text-[17px] font-semibold leading-tight text-slate-900">{d.name.split(' ')[0]}</p>
-                  <p className="truncate text-[13px] text-slate-500">{d.vehicle}</p>
-                  <p className="mt-3"><span className={`inline-flex rounded-full px-2.5 py-0.5 text-[13px] font-semibold ring-1 ${!d.onDuty ? 'bg-slate-100 text-slate-500 ring-slate-200' : d.prs ? 'bg-orange-50 text-orange-700 ring-orange-200' : 'bg-emerald-50 text-emerald-700 ring-emerald-200'}`}>{!d.onDuty ? 'Off duty' : d.prs ? d.prs.id : 'Available now'}</span></p>
-                  {d.prs && (
-                    <div className="mt-2">
-                      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-orange" style={{ width: `${d.prs.pct}%` }} /></div>
-                      <p className="mt-1.5 text-[13px] text-slate-500">{d.prs.done} of {d.prs.total} done</p>
-                    </div>
+                  {d.prs ? (
+                    <span className="shrink-0 text-right">
+                      <span className="block text-[20px] font-bold leading-none tracking-tight text-slate-900">{d.prs.done}<span className="text-[14px] font-semibold text-slate-400">/{d.prs.total}</span></span>
+                      <span className="mt-1 block text-[12px] text-slate-500">pickups</span>
+                    </span>
+                  ) : free && firstUnassigned ? (
+                    <span onClick={(e) => { e.stopPropagation(); navigate(`/prs/${firstUnassigned.id}`) }} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[14px] font-bold text-white">Assign</span>
+                  ) : (
+                    <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />
                   )}
                 </button>
               )
