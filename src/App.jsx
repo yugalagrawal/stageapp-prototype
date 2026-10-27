@@ -21,6 +21,14 @@ import PickupHistory from './pages/PickupHistory'
 import Profile from './pages/Profile'
 import RoleNotAvailable from './pages/RoleNotAvailable'
 import PrimaryHome from './pages/primary/PrimaryHome'
+import FleetMapPage from './pages/primary/FleetMapPage'
+import Money from './pages/primary/Money'
+import PartnerInfo from './pages/primary/PartnerInfo'
+import ServiceMap from './pages/primary/ServiceMap'
+import SlaBreaches from './pages/primary/SlaBreaches'
+import DriverProfile from './pages/primary/DriverProfile'
+import VehicleProfile from './pages/primary/VehicleProfile'
+import ComingSoon from './pages/primary/ComingSoon'
 import PrsList from './pages/primary/PrsList'
 import PrsDetail from './pages/primary/PrsDetail'
 import Drivers from './pages/primary/Drivers'
@@ -88,9 +96,17 @@ export default function App() {
           <Route path="/partners" element={<RequireDriver><Partners /></RequireDriver>} />
           <Route path="/pickup/:id/start" element={<RequireDriver><StartPickup /></RequireDriver>} />
           <Route path="/home" element={<HomeByRole />} />
+          <Route path="/coming-soon" element={<RequirePrimary><ComingSoon /></RequirePrimary>} />
+          <Route path="/sla" element={<RequirePrimary><SlaBreaches /></RequirePrimary>} />
+          <Route path="/service-map" element={<RequirePrimary><ServiceMap /></RequirePrimary>} />
+          <Route path="/partner-info" element={<RequirePrimary><PartnerInfo /></RequirePrimary>} />
+          <Route path="/money" element={<RequirePrimary><Money /></RequirePrimary>} />
+          <Route path="/fleet-map" element={<RequirePrimary><FleetMapPage /></RequirePrimary>} />
           <Route path="/prs" element={<RequirePrimary><PrsList /></RequirePrimary>} />
           <Route path="/prs/:id" element={<RequirePrimary><PrsDetail /></RequirePrimary>} />
           <Route path="/drivers" element={<RequirePrimary><Drivers /></RequirePrimary>} />
+          <Route path="/vehicles/:plate" element={<RequirePrimary><VehicleProfile /></RequirePrimary>} />
+          <Route path="/drivers/:id" element={<RequirePrimary><DriverProfile /></RequirePrimary>} />
           <Route path="/drivers/new" element={<RequirePrimary><AddDriver /></RequirePrimary>} />
           <Route path="/teams" element={<RequirePrimary><Teams /></RequirePrimary>} />
           <Route path="/history" element={<RequirePrimary><PrimaryHistory /></RequirePrimary>} />

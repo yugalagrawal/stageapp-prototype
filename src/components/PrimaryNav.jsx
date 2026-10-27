@@ -1,28 +1,17 @@
-import { NavLink } from 'react-router-dom'
-import Icon from './Icon'
+import { useLocation, useNavigate } from 'react-router-dom'
+import NavBar from './NavBar'
 
-const TABS = [
-  { to: '/prs', label: 'Run Sheets', icon: 'list' },
-  { to: '/drivers', label: 'Drivers', icon: 'users' },
-  { to: '/home', label: 'Home', icon: 'home' },
+const LEFT = [
+  { to: '/prs', label: 'Trips', icon: 'trip' },
+  { to: '/drivers', label: 'My Fleet', icon: 'driver' },
+]
+const RIGHT = [
   { to: '/history', label: 'History', icon: 'history' },
-  { to: '/profile', label: 'Account', icon: 'user' },
+  { to: '/money', label: 'Finance', icon: 'rupee' },
 ]
 
 export default function PrimaryNav() {
-  return (
-    <div className="z-10 flex shrink-0 items-center border-t border-slate-200 bg-white">
-      {TABS.map((t) => (
-        <NavLink key={t.to} to={t.to} className={({ isActive }) => `relative flex flex-1 flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-medium ${isActive ? 'text-brand-orange' : 'text-slate-500'}`}>
-          {({ isActive }) => (
-            <>
-              {isActive && <span className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-brand-orange" />}
-              <Icon name={t.icon} className="w-[22px] h-[22px]" />
-              {t.label}
-            </>
-          )}
-        </NavLink>
-      ))}
-    </div>
-  )
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  return <NavBar left={LEFT} right={RIGHT} center={{ icon: 'home', label: 'Home', active: pathname === '/home', onClick: () => navigate('/home') }} />
 }

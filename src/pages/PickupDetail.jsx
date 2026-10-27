@@ -1,11 +1,20 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getPickup, startPickup, clearException, isPickupDone, PICKUP_STATUS, EXCEPTION_LABEL, EXCEPTION_BADGE } from '../data/prs'
-import TopBar from '../components/TopBar'
-import { HeroHeader } from '../components/ui'
-import StatusBadge from '../components/StatusBadge'
+import { getPickup, clearException, isPickupDone, PICKUP_STATUS, EXCEPTION_LABEL } from '../data/prs'
 import Icon from '../components/Icon'
-import { ActionBar, Button, Card, Field, LinkButton, ProgressBar, SectionTitle, StatBox } from '../components/ui'
+import { ctaLabel, loadText, nextRouteFor, plainStatus } from './pickupHelpers'
+
+// One pickup: who, where, when, how much — and the one next action. Same look as the partner screens.
+const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
+
+function Row({ label, value }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-4 py-3">
+      <span className="text-[13.5px] text-slate-500">{label}</span>
+      <span className="text-right text-[15px] font-bold">{value}</span>
+    </div>
+  )
+}
 
 export default function PickupDetail() {
   const { id } = useParams()
@@ -16,103 +25,123 @@ export default function PickupDetail() {
 
   if (!pickup) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <TopBar title="Not found" back />
-        <p className="p-4 text-sm text-slate-500">Pickup not found.</p>
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+        <p className="text-[16px] font-bold">Pickup not found</p>
+        <button onClick={() => navigate(-1)} className="rounded-full bg-brand-orange px-5 py-2.5 text-[14px] font-semibold text-white">Go back</button>
       </div>
     )
   }
 
   const isDone = isPickupDone(pickup)
+  const st = plainStatus(pickup)
   const captured = pickup.status !== PICKUP_STATUS.PENDING && pickup.status !== PICKUP_STATUS.DETAILS_PENDING
+  const scanning = pickup.status === PICKUP_STATUS.SCANNING || isDone
   const pct = pickup.packagesCount ? Math.round((pickup.scannedCount / pickup.packagesCount) * 100) : 0
 
-  function handleStart() {
-    navigate(`/pickup/${id}/start`)
-  }
-
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <HeroHeader title={pickup.client} subtitle={`${pickup.id} · Stop ${pickup.sequence}`} back onBack={() => navigate(-1)} icon="box" />
-      <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-6">
-        <div className="flex flex-wrap items-center justify-center gap-2">
-          <StatusBadge pickup={pickup} />
-          {pickup.docketNumber && <span className="text-xs font-medium text-slate-500">Docket {pickup.docketNumber}</span>}
+    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
+      <div className="no-scrollbar flex-1 overflow-y-auto">
+        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
+          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+          <div className="relative flex items-center justify-between">
+            <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
+            <h1 className="text-[17px] font-extrabold tracking-tight">Pickup</h1>
+            <span className="w-11" />
+          </div>
+          <div className="relative mt-4 flex items-start gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-orange-light to-brand-orange text-[24px] font-bold text-white shadow-[0_10px_22px_-8px_rgba(217,79,28,.7)]">{pickup.sequence}</span>
+            <div className="min-w-0">
+              <p className="text-[24px] font-extrabold leading-tight tracking-tight">{pickup.client}</p>
+              <span className={`mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold ${st.pill}`}><span className={`h-2 w-2 rounded-full ${st.dot}`} />{st.label}</span>
+            </div>
+          </div>
         </div>
 
-        {pickup.exception && (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-3.5">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-medium ${EXCEPTION_BADGE[pickup.exception.type]}`}>{EXCEPTION_LABEL[pickup.exception.type]}</span>
-                <p className="mt-1.5 text-sm text-red-900">{pickup.exception.note}</p>
-                <p className="mt-0.5 text-xs text-red-700">Reported {pickup.exception.at}</p>
+        <div className="relative -mt-6 space-y-4 rounded-t-[32px] bg-white px-5 pb-8 pt-6">
+          {pickup.exception && (
+            <div className={`${CARD} border-2 !border-rose-400 p-4`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <span className="text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-rose-600">{EXCEPTION_LABEL[pickup.exception.type]}</span>
+                  <p className="mt-1 text-[15px] font-semibold leading-snug">{pickup.exception.note}</p>
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">Reported {pickup.exception.at}</p>
+                </div>
+                <button onClick={() => { clearException(id); bump((n) => n + 1) }} className="shrink-0 rounded-full bg-orange-50 px-4 py-2 text-[13px] font-bold text-brand-orange-dark active:bg-orange-100">Clear</button>
               </div>
-              <Button variant="danger" size="sm" onClick={() => { clearException(id); bump((n) => n + 1) }}>Clear</Button>
+            </div>
+          )}
+
+          {/* Where & when */}
+          <div className={`${CARD} p-4`}>
+            <p className="flex items-start gap-2.5 text-[15.5px] leading-snug text-slate-600">
+              <Icon name="pin" className="mt-0.5 h-5 w-5 shrink-0 text-brand-orange" strokeWidth={2} />{pickup.address}, {pickup.city} {pickup.pincode}
+            </p>
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl bg-slate-50 p-3.5">
+                <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-slate-500"><Icon name="clock" className="h-4 w-4 text-brand-orange" strokeWidth={2} />Pickup time</span>
+                <span className="mt-1 block text-[15.5px] font-bold leading-tight">{pickup.slot}</span>
+              </div>
+              <div className="rounded-2xl bg-slate-50 p-3.5">
+                <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-slate-500"><Icon name="box" className="h-4 w-4 text-brand-orange" strokeWidth={2} />Load</span>
+                <span className="mt-1 block text-[15.5px] font-bold leading-tight">{loadText(pickup) || 'Not known yet'}</span>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-3">
+              <a href={`tel:${pickup.consignor.phone}`} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-50 text-[16px] font-bold text-brand-orange-dark transition active:scale-[.98] active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2} />Call {pickup.consignor.name.split(' ')[0]}</a>
+              <a href={`https://maps.google.com/?q=${encodeURIComponent(pickup.address + ', ' + pickup.city)}`} target="_blank" rel="noreferrer" className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-50 text-[16px] font-bold text-brand-orange-dark transition active:scale-[.98] active:bg-orange-100"><Icon name="navigate" className="h-5 w-5" strokeWidth={2} />Navigate</a>
             </div>
           </div>
-        )}
 
-        <Card className="p-4">
-          <p className="flex items-start gap-2 text-sm text-slate-700"><Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />{pickup.address}, {pickup.city} {pickup.pincode}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <StatBox label="Slot" value={pickup.slot} />
-            <StatBox label="Est. packages" value={pickup.packagesEstimate} />
-            <StatBox label="Est. weight" value={pickup.estWeightKg} sub="kg" />
-            <StatBox label="Stop" value={pickup.sequence} />
+          {/* Who to meet */}
+          <div className={`${CARD} flex items-center gap-3.5 p-4`}>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-[18px] font-bold text-brand-orange">{pickup.consignor.name[0]}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[12.5px] font-medium text-slate-500">Meet at pickup</span>
+              <span className="block truncate text-[16.5px] font-bold leading-tight">{pickup.consignor.name}</span>
+              <span className="block text-[13px] text-slate-500">{pickup.consignor.phone}</span>
+            </span>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <LinkButton href={`tel:${pickup.consignor.phone}`} icon="phone" block>Call {pickup.consignor.name.split(' ')[0]}</LinkButton>
-            <LinkButton href={`https://maps.google.com/?q=${encodeURIComponent(pickup.address + ', ' + pickup.city)}`} target="_blank" rel="noreferrer" icon="navigate" block>Navigate</LinkButton>
-          </div>
-        </Card>
 
-        {pickup.docketNumber && (
-          <Card className="flex items-center justify-between p-4">
-            <div>
-              <p className="text-xs text-slate-500">Docket</p>
-              <p className="text-sm font-semibold text-slate-900">{pickup.docketNumber}</p>
-            </div>
-            <span className="text-xs text-slate-500">{pickup.status === PICKUP_STATUS.LABEL_PENDING ? 'Awaiting labels' : `${pickup.packagesCount} pkgs · ${pickup.actualWeightKg} kg`}</span>
-          </Card>
-        )}
-
-        {captured && (
-          <div>
-            <SectionTitle title="Captured on site" subtitle="Details recorded at the pickup location" />
-            <Card className="divide-y divide-slate-100 px-4">
-              <Field label="Consignee" value={pickup.consignee?.company} />
-              {pickup.consignee?.phone && <Field label="Contact" value={`${pickup.consignee?.name} · ${pickup.consignee?.phone}`} />}
-              <Field label="Actual weight" value={`${pickup.actualWeightKg} kg`} />
-              <Field label="Volumetric weight" value={`${pickup.volumetricWeightKg} kg`} />
-              <Field label="Packages" value={pickup.packagesCount} />
-            </Card>
-          </div>
-        )}
-
-        {(pickup.status === PICKUP_STATUS.SCANNING || isDone) && (
-          <div>
-            <SectionTitle title="Scanning" subtitle="Packages scanned against the docket" />
-            <Card className="p-4">
-              <div className="mb-2 flex items-center justify-between text-sm">
-                <span className="text-slate-600">Packages scanned</span>
-                <span className="text-lg font-bold text-slate-900">{pickup.scannedCount}/{pickup.packagesCount}</span>
+          {/* Captured on site */}
+          {captured && (
+            <section className="pt-3">
+              <h2 className="mb-3 text-[20px] font-extrabold tracking-tight">Captured on site</h2>
+              <div className={`${CARD} divide-y divide-slate-100 overflow-hidden`}>
+                {pickup.docketNumber && <Row label="Docket" value={pickup.docketNumber} />}
+                <Row label="Consignee" value={pickup.consignee?.company} />
+                {pickup.consignee?.phone && <Row label="Contact" value={`${pickup.consignee?.name} · ${pickup.consignee?.phone}`} />}
+                <Row label="Weight" value={`${pickup.actualWeightKg} kg`} />
+                <Row label="Parcels" value={pickup.packagesCount} />
               </div>
-              <ProgressBar pct={pct} />
-            </Card>
-          </div>
-        )}
+            </section>
+          )}
+
+          {/* Scanning progress */}
+          {scanning && (
+            <section className="pt-3">
+              <h2 className="mb-3 text-[20px] font-extrabold tracking-tight">Scanning</h2>
+              <div className={`${CARD} p-4`}>
+                <div className="flex items-end justify-between">
+                  <span className="text-[13.5px] text-slate-500">Parcels scanned</span>
+                  <span className="text-[24px] font-extrabold leading-none tracking-tight">{pickup.scannedCount}<span className="text-[16px] font-semibold text-slate-400"> / {pickup.packagesCount}</span></span>
+                </div>
+                <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-orange transition-all" style={{ width: `${pct}%` }} /></div>
+              </div>
+            </section>
+          )}
+        </div>
       </div>
 
-      <ActionBar>
-        {pickup.status === PICKUP_STATUS.PENDING && <Button block onClick={handleStart}>Arrived at pickup</Button>}
-        {pickup.status === PICKUP_STATUS.DETAILS_PENDING && <Button block onClick={() => navigate(`/pickup/${id}/details`)}>Create docket</Button>}
-        {pickup.status === PICKUP_STATUS.LABEL_PENDING && <Button block onClick={() => navigate(`/pickup/${id}/print-labels`)}>Print labels</Button>}
-        {pickup.status === PICKUP_STATUS.SCANNING && <Button block onClick={() => navigate(`/pickup/${id}/scan`)}>Continue scanning ({pickup.scannedCount}/{pickup.packagesCount})</Button>}
-        {pickup.status === PICKUP_STATUS.PICKED_UP && <p className="py-2 text-center text-sm font-medium text-emerald-700">Picked up — ready for mini hub drop</p>}
-        {pickup.status === PICKUP_STATUS.REACHED_MINI_HUB && <p className="py-2 text-center text-sm font-medium text-violet-700">Reached mini hub</p>}
-        {!isDone && <Button variant="danger" size="md" block icon="alert" onClick={() => navigate(`/pickup/${id}/exception`)}>Report an issue</Button>}
-      </ActionBar>
+      <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
+        {isDone ? (
+          <p className="flex h-14 items-center justify-center gap-2 text-[16px] font-bold text-emerald-600"><Icon name="checkCircle" className="h-6 w-6" />{pickup.status === PICKUP_STATUS.REACHED_MINI_HUB ? 'Dropped at hub' : 'Picked up · ready to drop at hub'}</p>
+        ) : (
+          <>
+            <button onClick={() => navigate(nextRouteFor(pickup))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">{ctaLabel(pickup)}<Icon name="chevronRight" className="h-6 w-6" /></button>
+            <button onClick={() => navigate(`/pickup/${id}/exception`)} className="mt-2 flex h-11 w-full items-center justify-center gap-2 text-[15px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-[18px] w-[18px]" strokeWidth={2} />Report an issue</button>
+          </>
+        )}
+      </div>
     </div>
   )
 }

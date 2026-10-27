@@ -1,46 +1,98 @@
 import Icon from '../../components/Icon'
 import { Avatar } from '../../components/ui'
+import { isPickupDone } from '../../data/prs'
+import { slotEnd } from './sla'
 
-const BAND = {
-  unassigned: { label: 'Needs a driver', cls: 'from-rose-500 to-red-600', note: 'Priority: High', bar: 'bg-rose-500' },
-  not_started: { label: 'Not started', cls: 'from-indigo-400 to-indigo-500', bar: 'bg-indigo-500' },
-  in_progress: { label: 'In progress', cls: 'from-orange-400 to-brand-orange', bar: 'bg-brand-orange' },
-  completed: { label: 'Completed', cls: 'from-emerald-400 to-emerald-600', bar: 'bg-emerald-500' },
+const STATUS = {
+  unassigned: { label: 'Needs a driver', pill: 'bg-slate-100 text-rose-600' },
+  not_started: { label: 'Not started', pill: 'bg-slate-100 text-slate-600' },
+  in_progress: { label: 'In progress', pill: 'bg-orange-50 text-brand-orange-dark' },
+  completed: { label: 'Completed', pill: 'bg-emerald-50 text-emerald-700' },
 }
 
-// Run-sheet card: coloured status band, id + hub, driver, progress. Unassigned ones carry the action.
-export default function PrsCard({ prs, driver, onClick }) {
-  const b = BAND[prs.state]
+// "10:00 AM – 4:30 PM": earliest slot start to latest slot end of the run.
+function runWindow(pickups = []) {
+  const slots = pickups.map((p) => p.slot).filter(Boolean)
+  if (!slots.length) return null
+  const starts = slots.map((s) => s.split('–')[0].trim())
+  const ends = slots.map((s) => s.split('–')[1]?.trim()).filter(Boolean)
+  const min = (a, b) => (toMin(a) <= toMin(b) ? a : b)
+  const max = (a, b) => (toMin(a) >= toMin(b) ? a : b)
+  return `${starts.reduce(min)} – ${ends.reduce(max)}`
+}
+const toMin = (t) => slotEnd(t) ?? 0
+
+// One segment per stop: green done, red late, amber problem, grey waiting.
+function Stops({ prs, lateIds }) {
+  const items = prs.pickups?.length ? prs.pickups : Array.from({ length: prs.total }, (_, i) => ({ id: `s${i}`, done: i < prs.done }))
   return (
-    <div role="button" tabIndex={0} onClick={onClick} className="block w-full cursor-pointer overflow-hidden rounded-3xl border border-slate-200/80 bg-white text-left shadow-card active:scale-[0.99]">
-      <div className={`flex items-center justify-between bg-gradient-to-r ${b.cls} px-4 py-2.5 text-white`}>
-        <span className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-wide">{prs.state === 'unassigned' && <Icon name="alert" className="h-4 w-4" />}{b.label}</span>
-        {b.note && <span className="rounded-full bg-white/20 px-3 py-0.5 text-[12px] font-semibold ring-1 ring-white/30">{b.note}</span>}
+    <div className="flex gap-1.5">
+      {items.map((p) => {
+        const done = p.status ? isPickupDone(p) : p.done
+        const tone = done ? 'bg-emerald-500' : lateIds.includes(p.id) ? 'bg-rose-500' : p.exception ? 'bg-amber-400' : prs.state === 'in_progress' ? 'bg-orange-200' : 'bg-slate-200'
+        return <span key={p.id} className={`h-2 flex-1 rounded-full ${tone}`} />
+      })}
+    </div>
+  )
+}
+
+function Banner({ icon, children, cta, onClick }) {
+  return (
+    <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 py-2 pl-3.5 pr-2">
+      <Icon name={icon} className="h-[18px] w-[18px] shrink-0 text-rose-500" strokeWidth={2.1} />
+      <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-rose-600">{children}</p>
+      <button onClick={(e) => { e.stopPropagation(); onClick() }} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.6)] active:scale-95">{cta}</button>
+    </div>
+  )
+}
+
+// Run-sheet card: who has it, how far along (stop by stop), and what needs the partner right now.
+export default function PrsCard({ prs, driver, unit = 'pickup', lateIds = [], onClick, onAct, onLate }) {
+  const st = STATUS[prs.state]
+  const offDuty = driver && !driver.onDuty && prs.state !== 'completed'
+  const noDriver = prs.state === 'unassigned'
+  const urgent = noDriver || offDuty || lateIds.length > 0
+  const win = runWindow(prs.pickups)
+  return (
+    <div role="button" tabIndex={0} onClick={onClick} className={`cursor-pointer rounded-3xl bg-white p-4 text-left shadow-soft transition active:scale-[0.99] ${urgent ? 'border-2 border-rose-400' : 'border border-slate-200/80'}`}>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="text-[19px] font-extrabold leading-tight tracking-tight">{prs.id}</p>
+          <p className="mt-0.5 truncate text-[13px] text-slate-500">{prs.hubName}</p>
+        </div>
+        <span className={`shrink-0 rounded-full px-3 py-1.5 text-[12px] font-bold ${st.pill}`}>{st.label}</span>
       </div>
-      <div className="p-4">
-        <div className="flex items-start gap-3.5">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-pastel-peach text-ink-peach"><Icon name="list" className="h-6 w-6" /></span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[18px] font-bold leading-tight tracking-tight text-slate-900">{prs.id}</p>
-            <p className="mt-0.5 truncate text-[14px] text-slate-500">{prs.hubName}</p>
-          </div>
-          {prs.exceptions > 0 && <span className="flex shrink-0 items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[13px] font-semibold text-rose-600 ring-1 ring-rose-200"><Icon name="alert" className="h-3.5 w-3.5" />{prs.exceptions}</span>}
-        </div>
 
-        <div className="mt-4 flex items-center gap-3 rounded-2xl bg-slate-50 p-2.5">
-          <Avatar name={driver?.name} unassigned={!driver} size="w-9 h-9" />
-          <p className="min-w-0 flex-1 truncate text-[15px] text-slate-700">{driver ? <>{driver.name}<span className="text-slate-400"> • {driver.vehicle}</span></> : <span className="text-slate-500">No driver yet</span>}</p>
+      <div className="mt-4 flex items-center gap-3">
+        <Avatar name={driver?.name} unassigned={!driver} size="w-11 h-11" />
+        <div className="min-w-0 flex-1">
+          {driver ? (
+            <>
+              <p className="truncate text-[15.5px] font-bold leading-tight">{driver.name}{offDuty && <span className="ml-1.5" role="img" aria-label="Off duty">😴</span>}</p>
+              <p className="mt-0.5 truncate text-[12.5px] text-slate-500">{driver.vehicle}</p>
+            </>
+          ) : (
+            <p className="text-[15px] font-semibold text-slate-500">No driver yet</p>
+          )}
         </div>
-
-        <div className="mt-4">
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${b.bar}`} style={{ width: `${prs.pct}%` }} /></div>
-          <p className="mt-2 flex justify-between text-[13px] text-slate-500"><span>{prs.done} of {prs.total} pickups done</span><span>~{prs.weightKg} kg</span></p>
-        </div>
-
-        {prs.state === 'unassigned' && (
-          <button onClick={(e) => { e.stopPropagation(); onClick() }} className="mt-4 flex h-12 w-full items-center justify-center rounded-full bg-brand-orange text-[16px] font-bold text-white shadow-[0_10px_20px_-8px_rgba(217,79,28,0.7)] active:bg-brand-orange-dark">Assign a driver</button>
-        )}
+        {driver && <a href={`tel:${driver.mobile}`} onClick={(e) => e.stopPropagation()} aria-label={`Call ${driver.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange transition active:scale-90 active:bg-brand-orange active:text-white"><Icon name="phone" className="h-[18px] w-[18px]" strokeWidth={2} /></a>}
       </div>
+
+      <div className="mt-4">
+        <Stops prs={prs} lateIds={lateIds} />
+        <div className="mt-2.5 flex items-center justify-between text-[12.5px] text-slate-500">
+          <span><b className="text-[13px] font-extrabold text-brand-navy">{prs.done}/{prs.total}</b> {unit}s done</span>
+          <span>{win ? `${win} · ` : ''}~{prs.weightKg} kg</span>
+        </div>
+      </div>
+
+      {urgent && (
+        <div className="mt-3.5 space-y-2">
+          {noDriver && <Banner icon="userPlus" cta="Assign" onClick={onAct}>No driver assigned</Banner>}
+          {offDuty && <Banner icon="swap" cta="Change" onClick={onAct}>{driver.name} went off duty</Banner>}
+          {lateIds.length > 0 && <Banner icon="clock" cta="View" onClick={onLate}>{lateIds.length} {unit}{lateIds.length > 1 ? 's' : ''} past SLA</Banner>}
+        </div>
+      )}
     </div>
   )
 }

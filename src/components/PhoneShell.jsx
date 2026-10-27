@@ -42,7 +42,7 @@ export default function PhoneShell({ children }) {
           <span className="absolute -left-[3px] top-[280px] h-14 w-[3px] rounded-l bg-[#2a2a2c]" />
           <span className="absolute -right-[3px] top-[240px] h-24 w-[3px] rounded-r bg-[#2a2a2c]" />
 
-          <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[56px] bg-[#F3F4F6] pb-[22px] pt-[54px]">
+          <div id="phone-screen" className="relative flex h-full w-full flex-col overflow-hidden rounded-[56px] bg-[#F3F4F6] pb-[22px] pt-[54px]">
             {children}
             <StatusBar />
             <div className="absolute left-1/2 top-[11px] z-[70] h-[34px] w-[122px] -translate-x-1/2 rounded-full bg-black" />
