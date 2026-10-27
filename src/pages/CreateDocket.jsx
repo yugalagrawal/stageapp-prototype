@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getPickup, saveFieldDetails, docketSlots, allDocketsCreated } from '../data/prs'
 import { getSession } from '../data/session'
@@ -22,16 +22,16 @@ import {
 // goods (weight, count, box sizes) → pricing → document → terms → Generate → full preview → Create.
 // Once created the docket is locked and the driver carries on to Print Labels.
 
-const INP = 'h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 disabled:bg-slate-50'
+const INP = 'h-12 w-full rounded-2xl border border-slate-200 bg-white px-3.5 text-[15px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 disabled:bg-slate-50'
 const SEL = `${INP} appearance-none pr-8`
-const LBL = 'mb-1.5 block text-[13px] font-medium text-slate-700'
+const LBL = 'mb-1.5 block text-[13px] font-semibold text-slate-600'
 
 function Fld({ label, hint, children, className = '' }) {
   return (
     <label className={`block ${className}`}>
       {(label || hint) && (
         <span className="mb-1.5 flex items-baseline justify-between gap-2">
-          <span className="text-[13px] font-medium text-slate-700">{label}</span>
+          <span className="text-[13px] font-semibold text-slate-600">{label}</span>
           {hint && <span className="text-[11px] text-slate-400">{hint}</span>}
         </span>
       )}
@@ -57,9 +57,9 @@ function Select({ label, value, onChange, children, className }) {
 
 function Sec({ title, action, children }) {
   return (
-    <Card className="space-y-3.5 p-4">
+    <Card className="space-y-3.5 !rounded-3xl !border-slate-200/80 p-4 shadow-soft">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-[15px] font-semibold text-slate-900">{title}</h3>
+        <h3 className="text-[16px] font-extrabold tracking-tight text-slate-900">{title}</h3>
         {action}
       </div>
       {children}
@@ -69,11 +69,11 @@ function Sec({ title, action, children }) {
 
 function Seg({ options, value, onChange, equal }) {
   return (
-    <div className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 text-[13px]">
+    <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1 text-[13.5px]">
       {options.map((o) => (
         <button
           key={o.value} type="button" onClick={() => onChange(o.value)}
-          className={`min-h-9 whitespace-nowrap rounded-lg px-3 font-medium transition ${equal ? 'flex-1' : ''} ${value === o.value ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+          className={`min-h-10 whitespace-nowrap rounded-xl px-3 font-bold transition ${equal ? 'flex-1' : ''} ${value === o.value ? 'bg-brand-orange text-white shadow-soft' : 'text-slate-500'}`}
         >
           {o.label}
         </button>
@@ -386,6 +386,8 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   const [mode, setMode] = useState('')
   const [step, setStep] = useState(0)
   const [showMore, setShowMore] = useState(false)
+  const scrollRef = useRef(null)
+  useEffect(() => { scrollRef.current?.scrollTo(0, 0) }, [step])
   const [showCharges, setShowCharges] = useState(false)
   const [showInsurance, setShowInsurance] = useState(false)
   const [previewing, setPreviewing] = useState(false)
@@ -616,8 +618,8 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   ].filter(Boolean)
   const stepDone = [!!mode && ewayReady, !!consigneeName.trim() && goodsOk, false]
   const last = step === STEPS.length - 1
-  const card = 'space-y-3.5 rounded-2xl border border-slate-200 bg-white p-4'
-  const miniHd = 'text-[11px] font-semibold uppercase tracking-wide text-slate-400'
+  const card = 'space-y-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft'
+  const miniHd = 'text-[12px] font-extrabold uppercase tracking-wider text-brand-orange-dark'
 
   const ewayBlock = ewayStatus !== 'manual' ? (
     <div className="space-y-3">
@@ -732,36 +734,53 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
     </div>
   )
 
+  const total = docketSlots(pickup).length
+  const madeCount = (pickup.dockets || []).filter(Boolean).length
+  const multi = slot !== null
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-slate-200 bg-white">
-        <div className="flex min-h-[56px] items-center gap-1 px-4">
-          <button type="button" onClick={() => (step > 0 ? setStep(step - 1) : navigate(-1))} className="-ml-2 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-700 active:bg-slate-100" aria-label="Back">
-            <Icon name="chevronLeft" className="h-6 w-6" />
-          </button>
-          <div className="min-w-0 flex-1 py-2">
-            <h1 className="truncate text-[17px] font-semibold leading-tight text-slate-900">Create docket</h1>
-            <p className="truncate text-xs text-slate-500">{pickup.client}</p>
+    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
+      <div ref={scrollRef} className="no-scrollbar flex-1 overflow-y-auto">
+        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-11 pt-2">
+          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+          <div className="relative flex items-center gap-3">
+            <button type="button" onClick={() => (step > 0 ? setStep(step - 1) : navigate(multi ? `/pickup/${pickup.id}/dockets` : -1))} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate text-[24px] font-extrabold leading-tight tracking-tight">Create docket</h1>
+              <p className="truncate text-[13px] font-medium text-slate-500">{pickup.id} · {pickup.client}</p>
+            </div>
+            {docketNumber && (
+              <div className="shrink-0 rounded-2xl bg-white px-3 py-1.5 text-right shadow-soft ring-1 ring-slate-200/70">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{MODE_LABEL[mode]}</p>
+                <p className="text-[13px] font-extrabold tabular-nums">{fmtDocket(docketNumber)}</p>
+              </div>
+            )}
           </div>
-          {docketNumber && (
-            <div className="shrink-0 text-right">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400">{MODE_LABEL[mode]}</p>
-              <p className="text-sm font-bold tabular-nums text-slate-900">{fmtDocket(docketNumber)}</p>
+
+          {multi && (
+            <div className="relative mt-4 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-orange-100">
+              <div className="flex items-baseline justify-between gap-3">
+                <p className="text-[16px] font-extrabold tracking-tight">Docket {slot + 1} <span className="font-semibold text-slate-400">of {total}</span></p>
+                <p className="text-[12.5px] font-semibold text-slate-500">{madeCount} created · {Math.max(0, total - madeCount - 1)} more after this</p>
+              </div>
+              <div className="mt-2 flex gap-1.5">
+                {Array.from({ length: total }, (_, i) => (
+                  <span key={i} className={`h-1.5 flex-1 rounded-full ${pickup.dockets?.[i] ? 'bg-emerald-500' : i === slot ? 'bg-brand-orange' : 'bg-slate-200'}`} />
+                ))}
+              </div>
             </div>
           )}
-        </div>
-        <div className="flex px-2">
-          {STEPS.map((t, i) => (
-            <button key={t} type="button" onClick={() => setStep(i)} className={`relative flex min-h-11 flex-1 items-center justify-center gap-1.5 px-1 text-[13px] font-semibold transition ${step === i ? 'text-slate-900' : 'text-slate-400'}`}>
-              <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${stepDone[i] ? 'bg-emerald-500 text-white' : step === i ? 'bg-brand-orange text-white' : 'bg-slate-200 text-slate-500'}`}>{stepDone[i] ? '✓' : i + 1}</span>
-              <span className="truncate">{t}</span>
-              {step === i && <span className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand-orange" />}
-            </button>
-          ))}
-        </div>
-      </div>
 
-      <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
+          <div className="relative mt-4 flex rounded-2xl bg-white/70 p-1 ring-1 ring-orange-100">
+            {STEPS.map((t, i) => (
+              <button key={t} type="button" onClick={() => setStep(i)} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 text-[13px] font-bold transition ${step === i ? 'bg-brand-orange text-white shadow-soft' : 'text-slate-500'}`}>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${stepDone[i] ? 'bg-emerald-500 text-white' : step === i ? 'bg-white text-brand-orange' : 'bg-slate-200 text-slate-500'}`}>{stepDone[i] ? '✓' : i + 1}</span>
+                <span className="truncate">{t}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+      <div className="relative -mt-5 space-y-3.5 rounded-t-[28px] bg-white px-5 pb-8 pt-5">
         {step === 0 && (
           <>
             <div className={card}>
@@ -981,19 +1000,20 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
           </>
         )}
       </div>
+      </div>
 
-      <ActionBar>
+      <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
         {missing.length > 0 && (
-          <button type="button" onClick={() => setStep(missing[0].step)} className="block w-full text-center text-xs font-medium text-amber-700">
+          <button type="button" onClick={() => setStep(missing[0].step)} className="block w-full text-center text-[12.5px] font-bold text-rose-600">
             Still needed: {missing.map((x) => x.label).join(' · ')}
           </button>
         )}
         <div className="flex gap-2.5">
-          {step > 0 && <Button variant="secondary" className="shrink-0 px-4" onClick={() => setStep(step - 1)}>Back</Button>}
-          {!last && <Button variant={missing.length === 0 ? 'secondary' : 'primary'} className="flex-1" onClick={() => setStep(step + 1)}>Next</Button>}
-          {(last || missing.length === 0) && <Button className="flex-1" icon="list" disabled={missing.length > 0} onClick={() => setPreviewing(true)}>{last ? 'Review docket' : 'Review'}</Button>}
+          {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="h-14 shrink-0 rounded-2xl bg-slate-100 px-5 text-[16px] font-bold text-brand-navy active:bg-slate-200">Back</button>}
+          {!last && <button type="button" onClick={() => setStep(step + 1)} className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl text-[17px] font-bold transition active:scale-[.98] ${missing.length === 0 ? 'bg-orange-100 text-brand-orange-dark' : 'bg-brand-orange text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)]'}`}>Next<Icon name="chevronRight" className="h-5 w-5" /></button>}
+          {(last || missing.length === 0) && <button type="button" disabled={missing.length > 0} onClick={() => setPreviewing(true)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition disabled:bg-slate-300 disabled:shadow-none active:scale-[.98]">{last ? 'Review docket' : 'Review'}<Icon name="chevronRight" className="h-5 w-5" /></button>}
         </div>
-      </ActionBar>
+      </div>
       {ewayInfoOpen && <EwayInfoSheet onClose={() => setEwayInfoOpen(false)} />}
     </div>
   )
