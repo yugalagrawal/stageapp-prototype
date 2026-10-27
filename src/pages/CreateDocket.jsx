@@ -68,6 +68,16 @@ function Sec({ title, action, children }) {
   )
 }
 
+function BlockHead({ icon, title, right }) {
+  return (
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-brand-orange"><Icon name={icon} className="h-[17px] w-[17px]" strokeWidth={2} /></span>
+      <h3 className="min-w-0 flex-1 text-[16px] font-extrabold tracking-tight">{title}</h3>
+      {right}
+    </div>
+  )
+}
+
 function Seg({ options, value, onChange, equal }) {
   return (
     <div className="flex flex-wrap gap-1 rounded-2xl bg-slate-100 p-1 text-[13.5px]">
@@ -390,7 +400,6 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
 
   const [mode, setMode] = useDraft(saved, 'mode', '')
   const [step, setStep] = useDraft(saved, 'step', 0)
-  const [showMore, setShowMore] = useDraft(saved, 'showMore', false)
   const scrollRef = useRef(null)
   useEffect(() => { scrollRef.current?.scrollTo(0, 0) }, [step])
   const [showCharges, setShowCharges] = useDraft(saved, 'showCharges', false)
@@ -779,7 +788,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
         {step === 0 && (
           <>
             <div className={card}>
-              <span className={miniHd}>Service mode</span>
+              <BlockHead icon="route" title="Service mode" />
               <div className="grid grid-cols-4 gap-2">
                 {Object.values(MODE).map((m) => (
                   <button key={m} type="button" onClick={() => setMode(m)} className={`h-12 rounded-xl border text-sm font-semibold transition ${mode === m ? 'border-brand-orange bg-brand-orange/10 text-brand-orange-dark' : 'border-slate-200 bg-white text-slate-600 active:bg-slate-50'}`}>{MODE_LABEL[m]}</button>
@@ -789,6 +798,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
             </div>
             {(
               <div className={card}>
+                <BlockHead icon="truck" title="Vehicle & e-way bill" />
                 <div className="flex items-center gap-3">
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><Icon name="truck" className="h-[18px] w-[18px]" /></span>
                   <div className="min-w-0 flex-1">
@@ -812,7 +822,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
               </div>
             )}
             <div className={card}>
-              <span className={miniHd}>Invoice</span>
+              <BlockHead icon="list" title="Invoice & goods" />
               <div className="grid grid-cols-2 gap-3">
                 <Input label="Invoice no." value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} placeholder="INV/26-27/001" />
                 <Input label="Date" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
@@ -840,9 +850,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
         {step === 1 && (
           <>
             <div className={card}>
-              <div className="flex items-center justify-between">
-                <span className={miniHd}>Consignee (deliver to) {consigneeSource && <span className="normal-case text-brand-orange-dark">· {consigneeSource}</span>}</span>
-              </div>
+              <BlockHead icon="users" title="Consignee" right={consigneeSource ? <span className="text-[12px] font-semibold text-brand-orange-dark">from {consigneeSource}</span> : <span className="text-[12px] font-semibold text-slate-400">deliver to</span>} />
               <PartyPicker value={consigneeName} onPick={(c) => { setConsigneeName(c.name); setConsigneeAddress(c.address ?? ''); setConsigneeCity(c.city ?? ''); setConsigneePincode(c.pincode ?? '') }} />
               {consigneeName && (
                 <p className="text-xs text-slate-500">{[consigneeAddress, consigneeCity, consigneePincode].filter(Boolean).join(', ')}</p>
@@ -850,11 +858,11 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
               {isOda && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">Pincode {consigneePincode} is an out-of-delivery area — ODA charge applies.</p>}
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3">
+            <div className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
+              <BlockHead icon="user" title="Consignor" right={<span className="text-[12px] font-semibold text-slate-400">pickup from</span>} />
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className={miniHd}>Consignor (pickup from)</p>
-                  <p className="mt-0.5 truncate text-sm font-medium text-slate-800">{consignorName}</p>
+                  <p className="truncate text-sm font-medium text-slate-800">{consignorName}</p>
                   <p className="truncate text-xs text-slate-500">{consignorCity} · {consignorPincode}</p>
                 </div>
                 {!consignorEditable && <button type="button" onClick={() => setConfirmConsignorEdit(true)} className="min-h-9 shrink-0 px-2 text-[13px] font-semibold text-slate-500">Edit</button>}
@@ -885,6 +893,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
         {step === 1 && (
           <>
             <div className={card}>
+              <BlockHead icon="box" title="Goods details" />
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <Input label="Actual weight (kg) *" type="number" inputMode="decimal" min="0" value={actualWeightKg} onChange={(e) => setActualWeightKg(e.target.value)} placeholder={pickup.estWeightKg != null ? String(pickup.estWeightKg) : '0.0'} />
@@ -896,9 +905,14 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
                 </div>
               </div>
               <BoxSizeRows rows={packageRows} setRows={setPackageRows} totalBoxes={totalBoxes} cftToKg={cftToKg} />
+              <Select label="Content type" value={contentType} onChange={(e) => setContentType(e.target.value)}>
+                    <option value="">Select the nature of goods</option>
+                    {CONTENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                  </Select>
+              <Input label="Content description" value={contentDescription} onChange={(e) => setContentDescription(e.target.value)} placeholder="e.g. Cosmetics" />
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-navy px-4 py-3.5 text-white">
+            <div className="flex items-center justify-between gap-3 rounded-3xl bg-brand-navy px-5 py-4 text-white">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-wide text-white/60">Chargeable weight</p>
                 <p className="text-[11px] text-white/60">{chargeableWeight > 0 ? `Actual ${enteredActual} kg · Volumetric ${volKg.toFixed(1)} kg` : 'Higher of actual and volumetric'}</p>
@@ -907,7 +921,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
             </div>
 
             <div className={card}>
-              <span className={miniHd}>Handling</span>
+              <BlockHead icon="alert" title="Handling" />
               <div className="flex flex-wrap gap-2">
                 {['Fragile', 'Hazardous'].map((f) => {
                   const on = handling.includes(f)
@@ -925,29 +939,17 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
                   <Input label="UN number" value={unNumber} onChange={(e) => setUnNumber(e.target.value)} placeholder="UN3481" />
                 </div>
               )}
-              <button type="button" onClick={() => setShowMore((v) => !v)} className="flex min-h-9 items-center gap-1 text-[13px] font-semibold text-slate-600">
-                Content details <Icon name="chevronDown" className={`h-4 w-4 transition-transform ${showMore ? 'rotate-180' : ''}`} />
-              </button>
-              {showMore && (
-                <div className="space-y-3">
-                  <Select label="Content type" value={contentType} onChange={(e) => setContentType(e.target.value)}>
-                    <option value="">Select</option>
-                    {CONTENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </Select>
-                  <Input label="Description" value={contentDescription} onChange={(e) => setContentDescription(e.target.value)} placeholder="e.g. Cosmetics" />
-                </div>
-              )}
             </div>
           </>
         )}
 
         {step === 2 && (
           <>
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+            <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft">
               <button type="button" onClick={() => setShowCharges((v) => !v)} className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left">
                 <span>
-                  <span className={`block ${miniHd}`}>Estimated charges · incl. GST</span>
-                  <span className="mt-0.5 block text-2xl font-semibold tabular-nums text-slate-900">{rs(pricing.total)}</span>
+                  <span className="flex items-center gap-2.5"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-brand-orange"><Icon name="rupee" className="h-[17px] w-[17px]" strokeWidth={2} /></span><span className="text-[16px] font-extrabold tracking-tight">Charges <span className="text-[12px] font-semibold text-slate-400">incl. GST</span></span></span>
+                  <span className="mt-2 block text-[28px] font-extrabold tabular-nums tracking-tight text-slate-900">{rs(pricing.total)}</span>
                 </span>
                 <span className="flex items-center gap-1 text-[13px] font-semibold text-brand-orange-dark">{showCharges ? 'Hide' : 'Breakup'}<Icon name="chevronDown" className={`h-4 w-4 transition-transform ${showCharges ? 'rotate-180' : ''}`} /></span>
               </button>
@@ -975,6 +977,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
             </div>
 
             <div className={card}>
+              <BlockHead icon="wallet" title="Docket terms" />
               <div><span className={LBL}>Payment term</span><Seg equal value={paymentTerm} onChange={setPaymentTerm} options={Object.values(PAYMENT_TERM).map((v) => ({ value: v, label: PAYMENT_TERM_LABEL[v] }))} /></div>
               <div><span className={LBL}>Risk cover</span><Seg equal value={riskCover} onChange={setRiskCover} options={Object.values(RISK_COVER).map((v) => ({ value: v, label: RISK_COVER_LABEL[v] }))} /></div>
               <div><span className={LBL}>Proof of delivery</span><Seg equal value={podType} onChange={setPodType} options={Object.values(POD_TYPE).map((v) => ({ value: v, label: POD_TYPE_LABEL[v] }))} /></div>
