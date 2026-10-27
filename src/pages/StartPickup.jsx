@@ -10,6 +10,10 @@ export default function StartPickup() {
   const navigate = useNavigate()
   const p = getPickup(id)
   const [photo, setPhoto] = useState(false)
+  // Placeholder for GPS: metres from the pickup point (?far previews the outside-500 m case).
+  // Rule: more than 500 m away = not at the pickup place; Start stays locked until a re-check passes.
+  const [distance, setDistance] = useState(() => (location.search.includes('far') ? 800 : 40))
+  const atPlace = distance <= 500
   if (!p) return null
 
   function confirm() {
@@ -25,7 +29,6 @@ export default function StartPickup() {
           <button onClick={() => navigate(-1)} aria-label="Back" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
           <h1 className="relative mt-4 text-[30px] font-extrabold leading-tight tracking-tight">You have arrived</h1>
           <p className="relative text-[15px] font-medium text-slate-500">{p.id}</p>
-          <p className="relative mt-2 flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-semibold text-rose-600"><Icon name="alert" className="h-4 w-4 shrink-0" strokeWidth={2} />Start within 500 m of pickup, or a penalty applies.</p>
         </div>
 
         <div className="relative -mt-6 space-y-4 rounded-t-[32px] bg-white px-5 pb-8 pt-6">
@@ -51,10 +54,18 @@ export default function StartPickup() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200">
-            <Icon name="checkCircle" className="h-6 w-6 shrink-0 text-emerald-600" />
-            <span className="text-[15px] font-bold text-emerald-900">At pickup place<span className="font-medium text-emerald-800/80"> · within 40 m</span></span>
-          </div>
+          {atPlace ? (
+            <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3 ring-1 ring-emerald-200">
+              <Icon name="checkCircle" className="h-6 w-6 shrink-0 text-emerald-600" />
+              <span className="text-[15px] font-bold text-emerald-900">At pickup place</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 rounded-2xl bg-slate-50 px-4 py-3 ring-1 ring-rose-300">
+              <Icon name="alert" className="h-6 w-6 shrink-0 text-rose-500" strokeWidth={2} />
+              <span className="flex-1 text-[15px] font-bold text-rose-600">Not at pickup place</span>
+              <button onClick={() => setDistance(40)} className="rounded-full bg-white px-3.5 py-1.5 text-[13.5px] font-bold text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50">Try again</button>
+            </div>
+          )}
 
           <section className="pt-1">
             <h2 className="text-[20px] font-extrabold tracking-tight">Take a photo <span className="text-[13px] font-bold text-rose-600">Required</span></h2>
@@ -74,7 +85,7 @@ export default function StartPickup() {
       </div>
 
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        <button onClick={confirm} disabled={!photo} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition disabled:bg-slate-300 disabled:shadow-none disabled:active:scale-100 active:scale-[.98] active:bg-brand-orange-dark">
+        <button onClick={confirm} disabled={!photo || !atPlace} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition disabled:bg-slate-300 disabled:shadow-none disabled:active:scale-100 active:scale-[.98] active:bg-brand-orange-dark">
           Start Pickup<Icon name="chevronRight" className="h-6 w-6" />
         </button>
       </div>
