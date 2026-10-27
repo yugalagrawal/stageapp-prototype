@@ -25,7 +25,7 @@ export default function StartPickup() {
           <button onClick={() => navigate(-1)} aria-label="Back" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
           <h1 className="relative mt-4 text-[30px] font-extrabold leading-tight tracking-tight">You have arrived</h1>
           <p className="relative text-[15px] font-medium text-slate-500">{p.id}</p>
-          <p className="relative mt-2 flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-semibold text-rose-600"><Icon name="alert" className="h-4 w-4 shrink-0" strokeWidth={2} />Start at the pickup location, or a penalty applies.</p>
+          <p className="relative mt-2 flex items-center gap-1.5 whitespace-nowrap text-[12.5px] font-semibold text-rose-600"><Icon name="alert" className="h-4 w-4 shrink-0" strokeWidth={2} />Start within 500 m of pickup, or a penalty applies.</p>
         </div>
 
         <div className="relative -mt-6 space-y-4 rounded-t-[32px] bg-white px-5 pb-8 pt-6">
