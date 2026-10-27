@@ -25,6 +25,7 @@ export default function StartPickup() {
           <button onClick={() => navigate(-1)} aria-label="Back" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
           <h1 className="relative mt-4 text-[30px] font-extrabold leading-tight tracking-tight">You have arrived</h1>
           <p className="relative text-[15px] font-medium text-slate-500">{p.id}</p>
+          <p className="relative mt-2 flex items-start gap-1.5 text-[13px] font-semibold leading-snug text-rose-600"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />Start only at the pickup location. A penalty applies if you start from anywhere else.</p>
         </div>
 
         <div className="relative -mt-6 space-y-4 rounded-t-[32px] bg-white px-5 pb-8 pt-6">
@@ -54,8 +55,6 @@ export default function StartPickup() {
             <Icon name="checkCircle" className="h-6 w-6 shrink-0 text-emerald-600" />
             <span className="text-[15px] font-bold text-emerald-900">At pickup place<span className="font-medium text-emerald-800/80"> · within 40 m</span></span>
           </div>
-
-          <p className="flex items-start gap-2 px-1 text-[13px] font-medium leading-snug text-slate-500"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" strokeWidth={2} />Start Pickup outside the pickup location: penalty will be applied.</p>
 
           <section className="pt-1">
             <h2 className="text-[20px] font-extrabold tracking-tight">Take a photo <span className="text-[13px] font-bold text-rose-600">Required</span></h2>
