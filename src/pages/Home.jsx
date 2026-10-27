@@ -117,7 +117,6 @@ export default function Home() {
   const done = rest.filter(isPickupDone)
   const shown = tab === 'todo' ? todo : done
   const readyForMiniHub = isReadyForMiniHub()
-  const curStatus = current ? plainStatus(current) : null
   const work = workOf(prs)
   // PRS → drop mini hub, DRS → source mini hub, long haul → manifest start hub.
   const hubName = (work.tag === 'DRS' ? prs?.sourceHubName : work.tag === 'Long Haul' ? prs?.startHubName : prs?.hubName) || prs?.hubName || '—'
@@ -156,15 +155,13 @@ export default function Home() {
         {/* Next pickup */}
         {current && (
           <div className="mt-6 overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_18px_38px_-18px_rgba(168,55,16,.4)]">
-            {/* where: map strip with the stop, status and Navigate */}
-            <div className="relative h-[132px] overflow-hidden">
+            {/* where: map strip with the stop */}
+            <div className="relative h-[110px] overflow-hidden">
               <MapArt />
               <span className="absolute left-1/2 top-[46%] -ml-[22px] -mt-[22px]">
                 <span className="absolute inset-0 animate-ping rounded-full bg-brand-orange opacity-30" />
                 <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-brand-orange text-white shadow-[0_8px_18px_-6px_rgba(217,79,28,.8)] ring-4 ring-white"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></span>
               </span>
-              <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1.5 text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-brand-orange shadow-soft">Next pickup · Stop {current.sequence}</span>
-              <span className={`absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1.5 text-[11.5px] font-bold shadow-soft ${curStatus.pill.split(' ').filter((c) => c.startsWith('text-')).join(' ')}`}><span className={`h-1.5 w-1.5 rounded-full ${curStatus.dot}`} />{curStatus.label}</span>
             </div>
 
             <div className="p-5">
