@@ -13,6 +13,7 @@ import PickupDetail from './pages/PickupDetail'
 import CreateDocket from './pages/CreateDocket'
 import PrintLabels from './pages/PrintLabels'
 import ReportException from './pages/ReportException'
+import DocketsPlan from './pages/DocketsPlan'
 import ScanPackage from './pages/ScanPackage'
 import ScanEntry from './pages/ScanEntry'
 import MiniHubScan from './pages/MiniHubScan'
@@ -114,6 +115,7 @@ export default function App() {
           <Route path="/exceptions" element={<RequireDriver><Exceptions /></RequireDriver>} />
           <Route path="/scan" element={<RequireDriver><ScanEntry /></RequireDriver>} />
           <Route path="/pickup/:id" element={<RequireDriver><PickupDetail /></RequireDriver>} />
+          <Route path="/pickup/:id/dockets" element={<RequireDriver><DocketsPlan /></RequireDriver>} />
           <Route path="/pickup/:id/details" element={<RequireDriver><CreateDocket /></RequireDriver>} />
           <Route path="/pickup/:id/print-labels" element={<RequireDriver><PrintLabels /></RequireDriver>} />
           <Route path="/pickup/:id/exception" element={<RequireDriver><ReportException /></RequireDriver>} />

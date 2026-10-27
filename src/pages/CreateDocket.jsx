@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { getPickup, saveFieldDetails } from '../data/prs'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { getPickup, saveFieldDetails, docketSlots, allDocketsCreated } from '../data/prs'
 import { getSession } from '../data/session'
 import TopBar from '../components/TopBar'
 import Icon from '../components/Icon'
@@ -370,14 +370,16 @@ function SheetViewer({ docket }) {
 
 export default function CreateDocket() {
   const { id } = useParams()
+  const [qs] = useSearchParams()
+  const slot = qs.get('slot') === null ? null : Number(qs.get('slot'))
   const navigate = useNavigate()
   const pickup = getPickup(id)
   const session = getSession()
   if (!pickup) return null
-  return <DocketFlow key={id} pickup={pickup} session={session} navigate={navigate} />
+  return <DocketFlow key={`${id}-${slot}`} pickup={pickup} session={session} navigate={navigate} slot={slot} />
 }
 
-function DocketFlow({ pickup, session, navigate }) {
+function DocketFlow({ pickup, session, navigate, slot = null }) {
   const clientId = clientIdOf(pickup.client)
   const vehicleNo = session?.vehicle ?? ''
 
@@ -397,7 +399,7 @@ function DocketFlow({ pickup, session, navigate }) {
   const [consignorPincode, setConsignorPincode] = useState(pickup.pincode)
   const [consignorEditable, setConsignorEditable] = useState(false)
   const [confirmConsignorEdit, setConfirmConsignorEdit] = useState(false)
-  const [consigneeName, setConsigneeName] = useState('')
+  const [consigneeName, setConsigneeName] = useState(slot !== null ? pickup.bookedConsignees?.[slot] || '' : '')
   const [consigneeAddress, setConsigneeAddress] = useState('')
   const [consigneeCity, setConsigneeCity] = useState('')
   const [consigneePincode, setConsigneePincode] = useState('')
@@ -542,7 +544,7 @@ function DocketFlow({ pickup, session, navigate }) {
     saveFieldDetails(pickup.id, {
       consignee: { company: consigneeName.trim(), name: consigneeName.trim(), phone: '', address: consigneeAddress.trim(), pincode: consigneePincode.trim(), city: consigneeCity.trim() },
       actualWeightKg, volumetricWeightKg: volKg, packagesCount, docketNumber: number, docket,
-    })
+    }, slot)
     setGenerated(docket)
     setPreviewing(false)
     setStep(0)
@@ -590,7 +592,9 @@ function DocketFlow({ pickup, session, navigate }) {
           <SheetViewer docket={generated} />
         </div>
         <ActionBar>
-          <Button block icon="printer" onClick={() => navigate(`/pickup/${pickup.id}/print-labels`, { replace: true })}>Continue to print labels</Button>
+          {slot !== null && !allDocketsCreated(pickup)
+            ? <Button block icon="chevronRight" onClick={() => navigate(`/pickup/${pickup.id}/dockets`, { replace: true })}>Back to dockets ({pickup.dockets.filter(Boolean).length} of {docketSlots(pickup).length} done)</Button>
+            : <Button block icon="printer" onClick={() => navigate(`/pickup/${pickup.id}/print-labels`, { replace: true })}>Continue to print labels</Button>}
           <Button block variant="secondary" size="md" icon="navigate" onClick={handleShare}>{shareNote || 'Share docket details'}</Button>
         </ActionBar>
       </div>

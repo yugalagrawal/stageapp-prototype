@@ -18,7 +18,7 @@ export default function StartPickup() {
 
   function confirm() {
     startPickup(id)
-    navigate(`/pickup/${id}/details`, { replace: true })
+    navigate(`/pickup/${id}/dockets`, { replace: true })
   }
 
   return (

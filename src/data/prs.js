@@ -120,6 +120,7 @@ let pickups = [
   },
   {
     id: 'PU-10232',
+    bookedConsignees: ['Myntra Warehouse', 'Ajio Store'],
     prsId: 'PRS-101',
     sequence: 2,
     client: 'Nykaa Fashion',
@@ -145,6 +146,7 @@ let pickups = [
   },
   {
     id: 'PU-10233',
+    bookedConsignees: ['Croma Retail', 'Reliance Digital', 'Vijay Sales'],
     prsId: 'PRS-101',
     sequence: 3,
     client: 'BlueDart Warehouse',
@@ -520,9 +522,37 @@ export function startPickup(id) {
 // reserved here too, since packagesCount first becomes known here) and the
 // pickup moves on to Print Labels — not straight to scanning, since no pack
 // IDs exist yet.
-export function saveFieldDetails(id, { consignee, actualWeightKg, volumetricWeightKg, packagesCount, docketNumber, docket }) {
+// ---- Dockets at one pickup -----------------------------------------------------------------
+// One pickup can carry several dockets (one per consignee). The minimum comes from the consignees
+// booked on the pickup; the driver can add more on site. `docketCount` is what the driver confirmed,
+// `dockets[i]` holds docket i once created.
+export const minDockets = (p) => Math.max(1, p?.bookedConsignees?.length || 1)
+export const docketCount = (p) => Math.max(minDockets(p), p?.docketCount || 0)
+export function setDocketCount(id, n) {
+  const p = getPickup(id)
+  if (p) p.docketCount = Math.max(minDockets(p), Math.min(20, n))
+  return p
+}
+export const docketSlots = (p) => Array.from({ length: docketCount(p) }, (_, i) => ({ index: i, booked: p.bookedConsignees?.[i] || null, done: p.dockets?.[i] || null }))
+export const allDocketsCreated = (p) => docketSlots(p).every((sl) => sl.done)
+
+export function saveFieldDetails(id, { consignee, actualWeightKg, volumetricWeightKg, packagesCount, docketNumber, docket }, slot = null) {
   const p = getPickup(id)
   if (!p) return null
+  if (slot !== null) {
+    p.dockets = p.dockets || []
+    p.dockets[slot] = { consignee, actualWeightKg: Number(actualWeightKg) || 0, volumetricWeightKg: Number(volumetricWeightKg) || 0, packagesCount: Number(packagesCount) || 0, docketNumber, docket }
+    const made = p.dockets.filter(Boolean)
+    p.consignee = consignee
+    p.actualWeightKg = made.reduce((n, d) => n + d.actualWeightKg, 0)
+    p.volumetricWeightKg = made.reduce((n, d) => n + d.volumetricWeightKg, 0)
+    p.packagesCount = made.reduce((n, d) => n + d.packagesCount, 0)
+    p.awbFamily = p.awbFamily ?? nextAwbFamily()
+    p.docketNumber = docketNumber ?? buildAwb(p.awbFamily, DOCKET_SUFFIX)
+    p.docket = docket ?? null
+    if (allDocketsCreated(p)) p.status = PICKUP_STATUS.LABEL_PENDING
+    return p
+  }
   p.consignee = consignee
   p.actualWeightKg = Number(actualWeightKg) || 0
   p.volumetricWeightKg = Number(volumetricWeightKg) || 0

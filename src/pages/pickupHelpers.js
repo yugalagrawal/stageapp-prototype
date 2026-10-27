@@ -24,7 +24,7 @@ export function plainStatus(p) {
 
 export function nextRouteFor(p) {
   if (p.status === PICKUP_STATUS.PENDING) return `/pickup/${p.id}/start`
-  if (p.status === PICKUP_STATUS.DETAILS_PENDING) return `/pickup/${p.id}/details`
+  if (p.status === PICKUP_STATUS.DETAILS_PENDING) return `/pickup/${p.id}/dockets`
   if (p.status === PICKUP_STATUS.LABEL_PENDING) return `/pickup/${p.id}/print-labels`
   if (p.status === PICKUP_STATUS.SCANNING) return `/pickup/${p.id}/scan`
   return `/pickup/${p.id}`
@@ -32,7 +32,7 @@ export function nextRouteFor(p) {
 
 export function ctaLabel(p) {
   if (p.status === PICKUP_STATUS.PENDING) return 'Arrived at Pickup'
-  if (p.status === PICKUP_STATUS.DETAILS_PENDING) return 'Add Parcel Details'
+  if (p.status === PICKUP_STATUS.DETAILS_PENDING) return 'Create Dockets'
   if (p.status === PICKUP_STATUS.LABEL_PENDING) return 'Print Stickers'
   if (p.status === PICKUP_STATUS.SCANNING) return `Scan Parcels (${p.scannedCount}/${p.packagesCount})`
   return 'View Pickup'
