@@ -232,36 +232,31 @@ export default function Home() {
                 const isDone = isPickupDone(p)
                 return (
                   <div key={p.id} className={`${CARD} overflow-hidden`}>
-                    <button onClick={() => navigate(`/pickup/${p.id}`)} className="block w-full p-4 pb-3 text-left transition active:bg-slate-50">
-                      <span className="flex items-center gap-3.5">
-                        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-[17px] font-extrabold ${isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}>
-                          {isDone ? <Icon name="check" className="h-5 w-5" strokeWidth={2.6} /> : p.sequence}
+                    <button onClick={() => navigate(`/pickup/${p.id}`)} className="block w-full px-3.5 pb-2 pt-3.5 text-left transition active:bg-slate-50">
+                      <span className="flex items-center gap-3">
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold ${isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}>
+                          {isDone ? <Icon name="check" className="h-[18px] w-[18px]" strokeWidth={2.6} /> : p.sequence}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[18px] font-extrabold leading-tight tracking-tight">{p.consignor.name}</span>
-                          <span className="mt-0.5 block truncate text-[13.5px] font-semibold text-brand-orange-dark">{p.client}</span>
+                          <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{p.consignor.name}</span>
+                          <span className="block truncate text-[13px] font-semibold text-brand-orange-dark">{p.client}</span>
                         </span>
                         <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />
                       </span>
-                      <span className="mt-2.5 flex items-start gap-2 text-[13.5px] leading-snug text-slate-500">
-                        <Icon name="pin" className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /><span className="line-clamp-2">{p.address}</span>
-                      </span>
+                      <span className="mt-2 block line-clamp-1 text-[13px] leading-snug text-slate-500">{p.address}</span>
                     </button>
-                    <div className="px-4 pb-4">
+                    <div className="px-3.5 pb-3.5">
                       {isDone ? (
                         <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold ${st.pill}`}><span className={`h-2 w-2 rounded-full ${st.dot}`} />{st.label}<span className="font-semibold text-slate-500">· {loadText(p)}</span></span>
                       ) : (
                         <>
-                          <div className="grid grid-cols-3 gap-2">
+                          <div className="flex items-center gap-3 text-[12.5px] font-bold text-brand-navy">
                             {[['clock', pickupBefore(p.slot)], ['box', p.estWeightKg ? `~${p.estWeightKg} kg` : '—'], ['list', `~${estDockets(p)} ${estDockets(p) === 1 ? 'docket' : 'dockets'}`]].map(([icon, value]) => (
-                              <div key={icon} className="flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-50/70 px-1.5 ring-1 ring-orange-100">
-                                <Icon name={icon} className="h-3.5 w-3.5 shrink-0 text-brand-orange" strokeWidth={2} />
-                                <span className="text-[12.5px] font-extrabold tracking-tight">{value}</span>
-                              </div>
+                              <span key={icon} className="flex items-center gap-1 whitespace-nowrap"><Icon name={icon} className="h-3.5 w-3.5 text-brand-orange" strokeWidth={2} />{value}</span>
                             ))}
                           </div>
-                          <button onClick={() => navigate(nextRouteFor(p))} className="mt-3 flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-orange-100 text-[16px] font-bold text-brand-orange-dark transition active:scale-[.98] active:bg-orange-200">
-                            {ctaLabel(p)}<Icon name="chevronRight" className="h-5 w-5" strokeWidth={2.4} />
+                          <button onClick={() => navigate(nextRouteFor(p))} className="mt-2.5 flex h-10 w-full items-center justify-center gap-1 rounded-xl border-[1.5px] border-brand-orange bg-white text-[14.5px] font-bold text-brand-orange transition active:scale-[.98] active:bg-orange-50">
+                            {ctaLabel(p)}<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.6} />
                           </button>
                         </>
                       )}
