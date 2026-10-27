@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone } from '../data/prs'
-import { ctaLabel, estDockets, loadText, nextRouteFor, pickupBefore, plainStatus } from './pickupHelpers'
+import { ctaLabel, estDockets, loadText, nextRouteFor, pickupBefore, plainStatus, workOf } from './pickupHelpers'
 import { MapArt } from './primary/FleetMap'
 import { getPartner } from '../data/session'
 import { useDrawer } from '../context/DrawerContext'
@@ -21,13 +21,6 @@ function greeting() {
 
 const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
 
-// A driver is on one kind of work at a time; it names the card (PRS = pickups, DRS = deliveries, else long haul).
-const WORK = {
-  PRS: { tag: 'PRS', noun: 'Pickups', next: 'Next pickup', seq: 'Pickup sequence' },
-  DRS: { tag: 'DRS', noun: 'Deliveries', next: 'Next delivery', seq: 'Delivery sequence' },
-  LH: { tag: 'Long Haul', noun: 'Trips', next: 'Next hub', seq: 'Manifest sequence' },
-}
-const workOf = (run) => WORK[(run?.id || '').slice(0, 3)] || (run?.id?.startsWith('LH') ? WORK.LH : WORK.PRS)
 
 function Ring({ pct }) {
   const r = 28

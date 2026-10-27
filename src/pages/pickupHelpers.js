@@ -50,3 +50,11 @@ export const pickupBefore = (slot) => {
 }
 // Estimated dockets for a pickup (placeholder until booking carries it): roughly one docket per 8 parcels.
 export const estDockets = (p) => p.docketsEstimate ?? Math.max(1, Math.ceil((p.packagesEstimate || 1) / 8))
+
+// A driver is on one kind of work at a time; it names the card (PRS = pickups, DRS = deliveries, else long haul).
+export const WORK = {
+  PRS: { tag: 'PRS', noun: 'Pickups', next: 'Next pickup', seq: 'Pickup sequence' },
+  DRS: { tag: 'DRS', noun: 'Deliveries', next: 'Next delivery', seq: 'Delivery sequence' },
+  LH: { tag: 'Long Haul', noun: 'Trips', next: 'Next hub', seq: 'Manifest sequence' },
+}
+export const workOf = (run) => WORK[(run?.id || '').slice(0, 3)] || (run?.id?.startsWith('LH') ? WORK.LH : WORK.PRS)
