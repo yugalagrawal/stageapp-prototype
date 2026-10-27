@@ -22,7 +22,6 @@ export default function DocketsPlan() {
   const all = allDocketsCreated(p)
   const set = (n) => { setDocketCount(id, n); bump((x) => x + 1) }
   const locked = made > 0 // once a docket exists the count can only grow
-  const next = slots.find((s) => !s.done)
   const nameOf = (sl) => (sl.done ? sl.done.consignee?.name : null) || sl.booked || `Consignee ${sl.index + 1}`
   const query = q.trim().toLowerCase()
   const shown = query ? slots.filter((sl) => nameOf(sl).toLowerCase().includes(query) || String(sl.index + 1) === query) : slots
@@ -80,13 +79,11 @@ export default function DocketsPlan() {
         </div>
       </div>
 
-      <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        {all && p.status === PICKUP_STATUS.LABEL_PENDING ? (
+      {all && p.status === PICKUP_STATUS.LABEL_PENDING && (
+        <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
           <button onClick={() => navigate(`/pickup/${id}/print-labels`)} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Print Stickers<Icon name="chevronRight" className="h-6 w-6" /></button>
-        ) : (
-          <button onClick={() => next && navigate(`/pickup/${id}/details?slot=${next.index}`)} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Create docket {next ? next.index + 1 : ''}<Icon name="chevronRight" className="h-6 w-6" /></button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
