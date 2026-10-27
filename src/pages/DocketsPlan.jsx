@@ -12,6 +12,7 @@ export default function DocketsPlan() {
   const { id } = useParams()
   const navigate = useNavigate()
   const [, bump] = useState(0)
+  const [q, setQ] = useState('')
   const p = getPickup(id)
   if (!p) return null
   const min = minDockets(p)
@@ -22,6 +23,9 @@ export default function DocketsPlan() {
   const set = (n) => { setDocketCount(id, n); bump((x) => x + 1) }
   const locked = made > 0 // once a docket exists the count can only grow
   const next = slots.find((s) => !s.done)
+  const nameOf = (sl) => (sl.done ? sl.done.consignee?.name : null) || sl.booked || `Consignee ${sl.index + 1}`
+  const query = q.trim().toLowerCase()
+  const shown = query ? slots.filter((sl) => nameOf(sl).toLowerCase().includes(query) || String(sl.index + 1) === query) : slots
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -50,14 +54,20 @@ export default function DocketsPlan() {
           {/* one per consignee */}
           <div>
             <h2 className="mb-3 text-[18px] font-extrabold tracking-tight">Consignee dockets <span className="text-[14px] font-semibold text-slate-400">{made} of {count} created</span></h2>
+            <label className="mb-3 flex h-12 items-center gap-2.5 rounded-2xl bg-white px-4 shadow-soft ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-orange">
+              <Icon name="search" className="h-[18px] w-[18px] shrink-0 text-slate-400" strokeWidth={2} />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search consignee" className="min-w-0 flex-1 bg-transparent text-[15px] font-medium outline-none placeholder:font-normal placeholder:text-slate-400" />
+              {q && <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="x" className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}
+            </label>
             <div className="space-y-3">
-              {slots.map((sl) => (
+              {shown.length === 0 && <p className="py-6 text-center text-[15px] font-medium text-slate-500">No consignee found</p>}
+              {shown.map((sl) => (
                 <div key={sl.index} className={`${CARD} flex items-center gap-3.5 p-4`}>
                   <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[16px] font-extrabold ${sl.done ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}>
                     {sl.done ? <Icon name="check" className="h-5 w-5" strokeWidth={2.6} /> : sl.index + 1}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{sl.done ? sl.done.consignee?.name || sl.booked || `Consignee ${sl.index + 1}` : sl.booked || `Consignee ${sl.index + 1}`}</span>
+                    <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{nameOf(sl)}</span>
                     <span className="block truncate text-[13px] text-slate-500">{sl.done ? `Docket ${fmtDocket(sl.done.docketNumber)}` : 'Docket not created'}</span>
                   </span>
                   {!sl.done && (
