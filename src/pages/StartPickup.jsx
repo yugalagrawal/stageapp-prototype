@@ -55,9 +55,11 @@ export default function StartPickup() {
             <span className="text-[15px] font-bold text-emerald-900">At pickup place<span className="font-medium text-emerald-800/80"> · within 40 m</span></span>
           </div>
 
+          <p className="flex items-start gap-2 px-1 text-[13px] font-medium leading-snug text-slate-500"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" strokeWidth={2} />Start Pickup outside the pickup location: penalty will be applied.</p>
+
           <section className="pt-1">
-            <h2 className="text-[20px] font-extrabold tracking-tight">Take a photo</h2>
-            <p className="mb-3 mt-0.5 text-[14px] text-slate-500">Photo of the pickup place or the parcels. You can skip this.</p>
+            <h2 className="text-[20px] font-extrabold tracking-tight">Take a photo <span className="text-[13px] font-bold text-rose-600">Required</span></h2>
+            <p className="mb-3 mt-0.5 text-[14px] text-slate-500">Photo of the pickup place or the parcels. Required to start.</p>
             <button
               onClick={() => setPhoto(!photo)}
               className={`flex h-44 w-full flex-col items-center justify-center gap-3 rounded-3xl text-[17px] font-bold transition active:scale-[0.99] ${photo ? 'bg-gradient-to-br from-emerald-100 to-emerald-50 text-emerald-800 ring-1 ring-emerald-300' : 'border-2 border-dashed border-orange-300 bg-orange-50/50 text-brand-orange-dark'}`}
@@ -73,7 +75,7 @@ export default function StartPickup() {
       </div>
 
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        <button onClick={confirm} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">
+        <button onClick={confirm} disabled={!photo} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition disabled:bg-slate-300 disabled:shadow-none disabled:active:scale-100 active:scale-[.98] active:bg-brand-orange-dark">
           Start Pickup<Icon name="chevronRight" className="h-6 w-6" />
         </button>
       </div>
