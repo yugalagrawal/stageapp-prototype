@@ -31,6 +31,12 @@ import Language from './pages/Language'
 import Notifications from './pages/Notifications'
 import StartPickup from './pages/StartPickup'
 import Partners from './pages/Partners'
+import Permissions from './pages/Permissions'
+import { permissionsDone } from './data/permissions'
+
+function LoginGate() {
+  return permissionsDone() || getSession() ? <Login /> : <Navigate to="/permissions" replace />
+}
 
 function RequireAuth({ children }) {
   return getPartner() ? children : <Navigate to="/login" replace />
@@ -74,7 +80,8 @@ export default function App() {
       )}
       <DrawerProvider>
         <Routes>
-          <Route path="/login" element={<Login />} />
+          <Route path="/permissions" element={<Permissions />} />
+          <Route path="/login" element={<LoginGate />} />
           <Route path="/not-available" element={<RequireSession><RoleNotAvailable /></RequireSession>} />
           <Route path="/language" element={<RequireSession><Language /></RequireSession>} />
           <Route path="/notifications" element={<RequireSession><Notifications /></RequireSession>} />

@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getLanguage } from '../data/stage'
 import { loginAs } from '../data/session'
+import { resetPermissions } from '../data/permissions'
 import { detectIdentity, ROLE_LABELS, PARTNER_USERS, ACCOUNT_ROLE_LABEL } from '../data/directory'
-import { Avatar, Chip } from '../components/ui'
+import { Avatar } from '../components/ui'
 import SharedIcon from '../components/Icon'
 import TruckLoader from '../components/TruckLoader'
 import flowLogo from '../assets/flow-logo-light.svg'
@@ -33,6 +34,8 @@ const GOOGLE = {
       </svg>
   ),
 }
+
+const OTHER_ACCOUNT = { email: 'yugal.demo@gmail.com', name: 'Yugal Demo' }
 
 const Icon = ({ children }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
@@ -75,6 +78,11 @@ export default function Login() {
 
   function pickAccount(u) {
     const { role: r, match: m } = detectIdentity(u.email)
+    if (!r || r === 'unregistered') {
+      setSso(null)
+      setIdentifier(u.email)
+      return
+    }
     completeLogin({ role: r, match: m, id: u.email })
   }
 
@@ -109,10 +117,10 @@ export default function Login() {
   )
 
   return (
-    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-gradient-to-b from-white to-[#F3F5F9] pb-[22px] pt-[54px] text-brand-navy">
+    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       {sso && (
         <div className="absolute inset-0 z-30 flex flex-col justify-end bg-slate-900/40">
-          <div className="flex-1" />
+          <div className="flex-1" onClick={() => setSso(null)} />
           <div className="rounded-t-[28px] bg-white px-6 pb-8 pt-3 shadow-[0_-12px_40px_rgba(15,27,61,0.25)]">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200" />
 
@@ -127,27 +135,27 @@ export default function Login() {
 
             {sso.step === 'accounts' && (
               <>
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-50 ring-1 ring-slate-200">{sso.provider.icon}</span>
-                  <div>
-                    <h2 className="text-[18px] font-bold leading-tight">Choose an account</h2>
-                    <p className="text-[12px] text-slate-500">to continue to FLOW</p>
-                  </div>
+                <div className="flex flex-col items-center text-center">
+                  <span className="scale-[1.05]">{sso.provider.icon}</span>
+                  <h2 className="mt-3 text-[22px] font-normal leading-tight text-[#202124]">Choose an account</h2>
+                  <p className="mt-1 text-[14px] text-[#5f6368]">to continue to <span className="font-medium text-[#1a73e8]">FLOW</span></p>
                 </div>
-                <div className="mt-4 max-h-[300px] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-200">
-                  {PARTNER_USERS.map((u) => (
-                    <button key={u.email} type="button" onClick={() => pickAccount(u)} className="flex w-full items-center gap-3 bg-white p-3.5 text-left active:bg-slate-50">
-                      <Avatar name={u.name} />
+                <div className="no-scrollbar mt-4 max-h-[300px] overflow-y-auto border-t border-[#dadce0]">
+                  {[...PARTNER_USERS, OTHER_ACCOUNT].map((u) => (
+                    <button key={u.email} type="button" onClick={() => pickAccount(u)} className="flex w-full items-center gap-3.5 border-b border-[#dadce0] px-1 py-3 text-left active:bg-slate-50">
+                      <Avatar name={u.name} size="h-9 w-9" />
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[14px] font-semibold">{u.name}</span>
-                        <span className="block truncate text-[12px] text-slate-500">{u.email}</span>
+                        <span className="block truncate text-[14px] font-medium leading-tight text-[#202124]">{u.name}</span>
+                        <span className="block truncate text-[12.5px] text-[#5f6368]">{u.email}</span>
                       </span>
-                      <Chip tone={u.accountRole === 'primary' ? 'violet' : 'neutral'}>{u.accountRole === 'primary' ? 'Primary' : 'Driver'}</Chip>
                     </button>
                   ))}
+                  <button type="button" onClick={() => setSso(null)} className="flex w-full items-center gap-3.5 border-b border-[#dadce0] px-1 py-3 text-left active:bg-slate-50">
+                    <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[#dadce0] text-[#5f6368]"><SharedIcon name="user" className="h-[18px] w-[18px]" /></span>
+                    <span className="text-[14px] font-medium text-[#202124]">Use another account</span>
+                  </button>
                 </div>
-                <p className="mt-4 text-center text-[11px] text-slate-400">FLOW will receive your name and email address only.</p>
-                <button type="button" onClick={() => setSso(null)} className="mt-2 w-full py-2 text-[14px] font-semibold text-slate-500">Cancel</button>
+                <p className="mt-4 text-[11.5px] leading-snug text-[#5f6368]">To continue, Google will share your name, email address and profile picture with FLOW. Review FLOW’s <span className="text-[#1a73e8]">privacy policy</span> and <span className="text-[#1a73e8]">terms of service</span>.</p>
               </>
             )}
           </div>
@@ -155,13 +163,19 @@ export default function Login() {
       )}
       {signingIn && <TruckLoader duration={1500} label="Signing you in" />}
 
-      <div className="flex flex-1 flex-col px-6 pt-5">
-        <div className="flex flex-col items-center">
-          <img src={flowLogo} alt="FLOW by LetsTransport" className="h-auto w-[200px]" />
+      <div className="relative shrink-0 overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] pb-14 pt-[62px]">
+        <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        {[0, 1, 2].map((i) => (
+          <span key={i} className="perm-ring pointer-events-none absolute left-1/2 top-[58%] -ml-[170px] -mt-[170px] h-[340px] w-[340px] rounded-full border border-brand-orange/25" style={{ animationDelay: `${i}s` }} />
+        ))}
+        <div className="relative flex flex-col items-center">
+          <img src={flowLogo} alt="FLOW by LetsTransport" className="h-auto w-[190px]" />
         </div>
+      </div>
 
+      <div className="relative -mt-7 flex flex-1 flex-col rounded-t-[32px] bg-white px-6 pt-8 shadow-[0_-14px_30px_-12px_rgba(15,27,61,.25)]">
         {step === 'otp' ? (
-          <form onSubmit={handleVerifyOtp} className="mt-8">
+          <form onSubmit={handleVerifyOtp}>
             <h2 className="text-center text-[26px] font-bold tracking-tight">Enter OTP</h2>
             <p className="mt-1.5 text-center text-[14px] text-slate-500">
               Sent to <span className="font-medium text-brand-navy">{identifier.trim()}</span>
@@ -192,10 +206,11 @@ export default function Login() {
             </div>
           </form>
         ) : (
-          <form onSubmit={handleSendOtp} className="mt-8">
-            <p className="text-center text-[14px] text-slate-500">Sign in to continue to your FLOW account.</p>
+          <form onSubmit={handleSendOtp}>
+            <h2 className="text-[28px] font-extrabold leading-tight tracking-tight">Welcome back</h2>
+            <p className="mt-1 text-[14px] text-slate-500">Sign in to continue</p>
 
-            <div className="mt-8">
+            <div className="mt-7">
               <label className={LABEL}>Email or mobile</label>
               <div className="relative">
                 <Icon><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.5 7l8.5 6 8.5-6" /></Icon>
@@ -234,14 +249,12 @@ export default function Login() {
             </button>
           </form>
         )}
-      </div>
 
-      <div className="mt-4 border-t border-slate-200 bg-white/70 px-6 py-4 text-center">
-        <p className="flex items-center justify-center gap-2 text-[12px] font-semibold text-slate-600">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>
-          FLOW App by LetsTransport
-        </p>
-        <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Freight &amp; Logistics Operating World</p>
+        <div className="flex-1" />
+        <div className="pb-5 pt-6 text-center">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Freight &amp; Logistics Operating World</p>
+          <button type="button" onClick={() => { resetPermissions(); navigate('/permissions', { replace: true }) }} className="mt-2.5 rounded-full px-3 py-1 text-[11px] font-medium text-slate-400 ring-1 ring-slate-200 active:bg-slate-100">Reinstall</button>
+        </div>
       </div>
     </div>
   )
