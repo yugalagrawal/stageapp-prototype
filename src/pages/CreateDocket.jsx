@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useDraft, getDraft, draftKey, clearDraft } from '../data/docketDrafts'
 import { getPickup, saveFieldDetails, docketSlots, allDocketsCreated } from '../data/prs'
 import { getSession } from '../data/session'
 import TopBar from '../components/TopBar'
@@ -380,71 +381,75 @@ export default function CreateDocket() {
 }
 
 function DocketFlow({ pickup, session, navigate, slot = null }) {
+  const dKey = draftKey(pickup.id, slot)
+  const saved = getDraft(dKey)
+  if (saved.ewayStatus === 'loading') saved.ewayStatus = 'idle'
+  if (saved.partB?.busy) saved.partB = { ...saved.partB, busy: false }
   const clientId = clientIdOf(pickup.client)
   const vehicleNo = session?.vehicle ?? ''
 
-  const [mode, setMode] = useState('')
-  const [step, setStep] = useState(0)
-  const [showMore, setShowMore] = useState(false)
+  const [mode, setMode] = useDraft(saved, 'mode', '')
+  const [step, setStep] = useDraft(saved, 'step', 0)
+  const [showMore, setShowMore] = useDraft(saved, 'showMore', false)
   const scrollRef = useRef(null)
   useEffect(() => { scrollRef.current?.scrollTo(0, 0) }, [step])
-  const [showCharges, setShowCharges] = useState(false)
-  const [showInsurance, setShowInsurance] = useState(false)
+  const [showCharges, setShowCharges] = useDraft(saved, 'showCharges', false)
+  const [showInsurance, setShowInsurance] = useDraft(saved, 'showInsurance', false)
   const [previewing, setPreviewing] = useState(false)
   const [generated, setGenerated] = useState(null)
   const [shareNote, setShareNote] = useState('')
 
   // Consignor = the pickup's own party (locked unless confirmed); consignee is picked from the master.
-  const [consignorName, setConsignorName] = useState(pickup.client)
-  const [consignorAddress, setConsignorAddress] = useState(pickup.address)
-  const [consignorCity, setConsignorCity] = useState(pickup.city)
-  const [consignorPincode, setConsignorPincode] = useState(pickup.pincode)
-  const [consignorEditable, setConsignorEditable] = useState(false)
+  const [consignorName, setConsignorName] = useDraft(saved, 'consignorName', pickup.client)
+  const [consignorAddress, setConsignorAddress] = useDraft(saved, 'consignorAddress', pickup.address)
+  const [consignorCity, setConsignorCity] = useDraft(saved, 'consignorCity', pickup.city)
+  const [consignorPincode, setConsignorPincode] = useDraft(saved, 'consignorPincode', pickup.pincode)
+  const [consignorEditable, setConsignorEditable] = useDraft(saved, 'consignorEditable', false)
   const [confirmConsignorEdit, setConfirmConsignorEdit] = useState(false)
-  const [consigneeName, setConsigneeName] = useState(slot !== null ? pickup.bookedConsignees?.[slot] || '' : '')
-  const [consigneeAddress, setConsigneeAddress] = useState('')
-  const [consigneeCity, setConsigneeCity] = useState('')
-  const [consigneePincode, setConsigneePincode] = useState('')
-  const [consigneeGstin, setConsigneeGstin] = useState('')
-  const [clientCode, setClientCode] = useState('')
+  const [consigneeName, setConsigneeName] = useDraft(saved, 'consigneeName', slot !== null ? pickup.bookedConsignees?.[slot] || '' : '')
+  const [consigneeAddress, setConsigneeAddress] = useDraft(saved, 'consigneeAddress', '')
+  const [consigneeCity, setConsigneeCity] = useDraft(saved, 'consigneeCity', '')
+  const [consigneePincode, setConsigneePincode] = useDraft(saved, 'consigneePincode', '')
+  const [consigneeGstin, setConsigneeGstin] = useDraft(saved, 'consigneeGstin', '')
+  const [clientCode, setClientCode] = useDraft(saved, 'clientCode', '')
 
   // e-Way Bill
-  const [ewayBillNo, setEwayBillNo] = useState('')
-  const [ewayStatus, setEwayStatus] = useState('idle') // idle | loading | done | error | notAssigned | unverified | generate | manual
-  const [ewayError, setEwayError] = useState('')
-  const [ewayData, setEwayData] = useState(null)
+  const [ewayBillNo, setEwayBillNo] = useDraft(saved, 'ewayBillNo', '')
+  const [ewayStatus, setEwayStatus] = useDraft(saved, 'ewayStatus', 'idle') // idle | loading | done | error | notAssigned | unverified | generate | manual
+  const [ewayError, setEwayError] = useDraft(saved, 'ewayError', '')
+  const [ewayData, setEwayData] = useDraft(saved, 'ewayData', null)
   const [ewayInfoOpen, setEwayInfoOpen] = useState(false)
-  const [ewayDeclared, setEwayDeclared] = useState(false)
-  const [ewayMandatorySpecial, setEwayMandatorySpecial] = useState('')
-  const [partB, setPartB] = useState({ vehicleNo: null, by: null, busy: false, was: null })
+  const [ewayDeclared, setEwayDeclared] = useDraft(saved, 'ewayDeclared', false)
+  const [ewayMandatorySpecial, setEwayMandatorySpecial] = useDraft(saved, 'ewayMandatorySpecial', '')
+  const [partB, setPartB] = useDraft(saved, 'partB', { vehicleNo: null, by: null, busy: false, was: null })
 
   // Goods
-  const [actualWeightKg, setActualWeightKg] = useState('')
-  const [packagesCount, setPackagesCount] = useState('')
-  const [contentType, setContentType] = useState('')
-  const [contentDescription, setContentDescription] = useState('')
-  const [packageRows, setPackageRows] = useState([emptyPackageRow()])
-  const [handling, setHandling] = useState([])
-  const [hazardClass, setHazardClass] = useState('')
-  const [unNumber, setUnNumber] = useState('')
+  const [actualWeightKg, setActualWeightKg] = useDraft(saved, 'actualWeightKg', '')
+  const [packagesCount, setPackagesCount] = useDraft(saved, 'packagesCount', '')
+  const [contentType, setContentType] = useDraft(saved, 'contentType', '')
+  const [contentDescription, setContentDescription] = useDraft(saved, 'contentDescription', '')
+  const [packageRows, setPackageRows] = useDraft(saved, 'packageRows', [emptyPackageRow()])
+  const [handling, setHandling] = useDraft(saved, 'handling', [])
+  const [hazardClass, setHazardClass] = useDraft(saved, 'hazardClass', '')
+  const [unNumber, setUnNumber] = useDraft(saved, 'unNumber', '')
 
   // Document
-  const [invoiceNo, setInvoiceNo] = useState('')
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().slice(0, 10))
-  const [invoiceValue, setInvoiceValue] = useState('')
-  const [goodsDescription, setGoodsDescription] = useState('')
-  const [hsnCode, setHsnCode] = useState('')
+  const [invoiceNo, setInvoiceNo] = useDraft(saved, 'invoiceNo', '')
+  const [invoiceDate, setInvoiceDate] = useDraft(saved, 'invoiceDate', new Date().toISOString().slice(0, 10))
+  const [invoiceValue, setInvoiceValue] = useDraft(saved, 'invoiceValue', '')
+  const [goodsDescription, setGoodsDescription] = useDraft(saved, 'goodsDescription', '')
+  const [hsnCode, setHsnCode] = useDraft(saved, 'hsnCode', '')
 
   // Terms
-  const [paymentTerm, setPaymentTerm] = useState(PAYMENT_TERM.TO_PAY)
-  const [riskCover, setRiskCover] = useState(RISK_COVER.CARRIERS_RISK)
-  const [gstPayableBy, setGstPayableBy] = useState('')
-  const [podType, setPodType] = useState(POD_TYPE.EPOD)
-  const [policyNo, setPolicyNo] = useState('')
-  const [insuredValue, setInsuredValue] = useState('')
+  const [paymentTerm, setPaymentTerm] = useDraft(saved, 'paymentTerm', PAYMENT_TERM.TO_PAY)
+  const [riskCover, setRiskCover] = useDraft(saved, 'riskCover', RISK_COVER.CARRIERS_RISK)
+  const [gstPayableBy, setGstPayableBy] = useDraft(saved, 'gstPayableBy', '')
+  const [podType, setPodType] = useDraft(saved, 'podType', POD_TYPE.EPOD)
+  const [policyNo, setPolicyNo] = useDraft(saved, 'policyNo', '')
+  const [insuredValue, setInsuredValue] = useDraft(saved, 'insuredValue', '')
 
-  const [printPricing, setPrintPricing] = useState(true)
-  const [chargeOverride, setChargeOverride] = useState({})
+  const [printPricing, setPrintPricing] = useDraft(saved, 'printPricing', true)
+  const [chargeOverride, setChargeOverride] = useDraft(saved, 'chargeOverride', {})
 
   const started = !!mode
   const locked = !!generated
@@ -547,6 +552,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
       consignee: { company: consigneeName.trim(), name: consigneeName.trim(), phone: '', address: consigneeAddress.trim(), pincode: consigneePincode.trim(), city: consigneeCity.trim() },
       actualWeightKg, volumetricWeightKg: volKg, packagesCount, docketNumber: number, docket,
     }, slot)
+    clearDraft(dKey)
     setGenerated(docket)
     setPreviewing(false)
     setStep(0)
@@ -759,8 +765,8 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
           {multi && (
             <div className="relative mt-4 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-orange-100">
               <div className="flex items-baseline justify-between gap-3">
-                <p className="text-[16px] font-extrabold tracking-tight">Docket {slot + 1} <span className="font-semibold text-slate-400">of {total}</span></p>
-                <p className="text-[12.5px] font-semibold text-slate-500">{madeCount} of {total} created</p>
+                <p className="min-w-0 truncate text-[16px] font-extrabold tracking-tight">{consigneeName.trim() || `Consignee ${slot + 1}`}</p>
+                <p className="shrink-0 text-[14px] font-extrabold tabular-nums">{madeCount}/{total} <span className="font-semibold text-slate-400">done</span></p>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
                 <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(madeCount / total) * 100}%` }} />

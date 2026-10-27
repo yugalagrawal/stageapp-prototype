@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
 import { getPickup, minDockets, docketCount, setDocketCount, docketSlots, allDocketsCreated, PICKUP_STATUS } from '../data/prs'
 import { fmtDocket } from '../data/docketKit'
+import { hasDraft } from '../data/docketDrafts'
 
 // After Start Pickup: how many dockets? Prefilled with the minimum (consignees booked on the pickup);
 // the driver can add more. Then one "Create docket" per consignee.
@@ -67,10 +68,10 @@ export default function DocketsPlan() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{nameOf(sl)}</span>
-                    <span className="block truncate text-[13px] text-slate-500">{sl.done ? `Docket ${fmtDocket(sl.done.docketNumber)}` : 'Docket not created'}</span>
+                    <span className={`block truncate text-[13px] ${!sl.done && hasDraft(id, sl.index) ? 'font-semibold text-amber-600' : 'text-slate-500'}`}>{sl.done ? `Docket ${fmtDocket(sl.done.docketNumber)}` : hasDraft(id, sl.index) ? 'In progress · saved' : 'Docket not created'}</span>
                   </span>
                   {!sl.done && (
-                    <button onClick={() => navigate(`/pickup/${id}/details?slot=${sl.index}`)} className="shrink-0 rounded-xl bg-brand-orange px-4 py-2.5 text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-95">Create docket</button>
+                    <button onClick={() => navigate(`/pickup/${id}/details?slot=${sl.index}`)} className="shrink-0 rounded-xl bg-brand-orange px-4 py-2.5 text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-95">{hasDraft(id, sl.index) ? 'Continue' : 'Create docket'}</button>
                   )}
                 </div>
               ))}
