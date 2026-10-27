@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone, isPrsNotificationSeen, markPrsNotificationSeen } from '../data/prs'
+import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone } from '../data/prs'
 import { ctaLabel, estDockets, loadText, nextRouteFor, pickupBefore, plainStatus } from './pickupHelpers'
 import { MapArt } from './primary/FleetMap'
 import { getPartner } from '../data/session'
@@ -50,7 +50,6 @@ export default function Home() {
   const prs = getActivePrs()
   const pickups = getPickups()
   const [tab, setTab] = useState('todo')
-  const [bannerDismissed, setBannerDismissed] = useState(isPrsNotificationSeen())
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 30000)
@@ -151,17 +150,6 @@ export default function Home() {
             </a>
           </div>
         </div>
-
-        {!bannerDismissed && (
-          <div className="mt-4 flex items-center gap-3 rounded-3xl bg-orange-50 p-4 ring-1 ring-orange-200">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-brand-orange shadow-soft"><Icon name="bell" className="h-5 w-5" strokeWidth={2} /></span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[16px] font-bold">New pickups for you</span>
-              <span className="block truncate text-[13.5px] text-slate-600">{total} pickups · {prs.hubName}</span>
-            </span>
-            <button onClick={() => { markPrsNotificationSeen(); setBannerDismissed(true) }} aria-label="Dismiss" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-500 active:bg-orange-100"><Icon name="x" className="h-5 w-5" /></button>
-          </div>
-        )}
 
         {/* Next pickup */}
         {current && (
