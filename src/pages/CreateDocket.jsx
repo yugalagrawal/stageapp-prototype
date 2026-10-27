@@ -741,6 +741,8 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   )
 
   const multi = slot !== null
+  const total = docketSlots(pickup).length
+  const madeCount = (pickup.dockets || []).filter(Boolean).length
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div ref={scrollRef} className="no-scrollbar flex-1 overflow-y-auto">
@@ -752,12 +754,15 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
               <h1 className="truncate text-[24px] font-extrabold leading-tight tracking-tight">Create docket</h1>
               <p className="truncate text-[13px] font-medium text-slate-500">{pickup.id} · {pickup.client}</p>
             </div>
-            {docketNumber && (
-              <div className="shrink-0 rounded-2xl bg-white px-3 py-1.5 text-right shadow-soft ring-1 ring-slate-200/70">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{MODE_LABEL[mode]}</p>
-                <p className="text-[13px] font-extrabold tabular-nums">{fmtDocket(docketNumber)}</p>
-              </div>
-            )}
+            <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
+              {slot !== null && <span className="rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold tabular-nums shadow-soft ring-1 ring-slate-200/70">{madeCount}/{total} <span className="font-semibold text-slate-500">docket</span></span>}
+              {docketNumber && (
+                <div className="rounded-2xl bg-white px-3 py-1.5 text-right shadow-soft ring-1 ring-slate-200/70">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{MODE_LABEL[mode]}</p>
+                  <p className="text-[13px] font-extrabold tabular-nums">{fmtDocket(docketNumber)}</p>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="relative mt-4 flex rounded-2xl bg-white/70 p-1 ring-1 ring-orange-100">
