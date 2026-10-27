@@ -58,6 +58,8 @@ export default function RoutePage() {
   const maxY = Math.max(100, ...pickups.map((p) => p.mapY))
   const pts = pickups.map((p) => ({ x: 10 + (p.mapX / 100) * 80, y: 16 + (p.mapY / maxY) * 70 }))
   const pathD = pts.map((q, i) => `${i === 0 ? 'M' : 'L'} ${q.x} ${q.y}`).join(' ')
+  const hubPt = { x: 86, y: 90 } // reporting hub: where the route ends
+  const hubD = `M ${pts[pts.length - 1].x} ${pts[pts.length - 1].y} L ${hubPt.x} ${hubPt.y}`
   const allDone = !current
 
   return shell(
@@ -74,7 +76,14 @@ export default function RoutePage() {
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
             <path d={pathD} fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             <path d={pathD} fill="none" stroke="#D94F1C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={hubD} fill="none" stroke="#0F1B3D" strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
+          {/* reporting hub */}
+          <span className="absolute -ml-[19px] -translate-y-full" style={{ left: `${hubPt.x}%`, top: `${hubPt.y}%`, zIndex: 15 }}>
+            <span className="relative flex h-[38px] w-[38px] items-center justify-center rounded-xl bg-brand-navy text-white ring-[3px] ring-white shadow-[0_6px_14px_-4px_rgba(15,27,61,.55)]"><Icon name="pin" className="h-[18px] w-[18px]" strokeWidth={2.2} /></span>
+            <span className="mx-auto -mt-[3px] block h-0 w-0 border-x-[6px] border-t-[8px] border-x-transparent border-t-brand-navy" />
+            <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-2 py-0.5 text-[10.5px] font-bold text-brand-navy shadow-soft">Hub</span>
+          </span>
           {/* you */}
           <span className="absolute -ml-3 -mt-3" style={{ left: `${pts[0].x - 9}%`, top: `${pts[0].y + 10}%` }}>
             <span className="absolute inset-0 animate-ping rounded-full bg-brand-navy opacity-25" />
