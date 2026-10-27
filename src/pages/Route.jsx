@@ -1,19 +1,13 @@
 import { useNavigate } from 'react-router-dom'
-import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone, PICKUP_STATUS } from '../data/prs'
+import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone } from '../data/prs'
 import BottomNav from '../components/BottomNav'
 import MenuButton from '../components/MenuButton'
 import Icon from '../components/Icon'
+import { MapArt } from './primary/FleetMap'
 import { plainStatus, slotShort, workOf } from './pickupHelpers'
 
 // The driver's stops in order — pickups (PRS), deliveries (DRS) or manifest hubs (long haul).
 const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
-
-function pinColor(p, isCurrent) {
-  if (p.exception) return '#E11D48'
-  if (isPickupDone(p)) return '#059669'
-  if (isCurrent || p.status !== PICKUP_STATUS.PENDING) return '#D94F1C'
-  return '#94A3B8'
-}
 
 export default function RoutePage() {
   const navigate = useNavigate()
@@ -60,7 +54,10 @@ export default function RoutePage() {
   const total = pickups.length
   const doneCount = pickups.filter(isPickupDone).length
   const current = pickups.find((p) => !isPickupDone(p))
-  const pathD = pickups.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.mapX} ${p.mapY}`).join(' ')
+  // pin positions as 10–90 % of the map (stored mapX/mapY run 0–~110)
+  const maxY = Math.max(100, ...pickups.map((p) => p.mapY))
+  const pts = pickups.map((p) => ({ x: 10 + (p.mapX / 100) * 80, y: 16 + (p.mapY / maxY) * 70 }))
+  const pathD = pts.map((q, i) => `${i === 0 ? 'M' : 'L'} ${q.x} ${q.y}`).join(' ')
   const allDone = !current
 
   return shell(
@@ -71,25 +68,31 @@ export default function RoutePage() {
       )}
 
       <div className="relative -mt-6 rounded-t-[32px] bg-white px-5 pb-8 pt-6">
-        {/* schematic map — pins in sequence */}
-        <div className={`${CARD} overflow-hidden`}>
-          <div className="relative bg-orange-50/40" style={{ aspectRatio: '10 / 8' }}>
-            <svg viewBox="0 0 100 80" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full">
-              <g transform="translate(0 4) scale(.94 .66) translate(3 0)">
-                <path d={pathD} fill="none" stroke="#D94F1C" strokeOpacity=".45" strokeWidth="1" strokeDasharray="3 2.5" strokeLinecap="round" />
-                {pickups.map((p) => {
-                  const cur = p.id === current?.id
-                  return (
-                    <g key={p.id} onClick={() => navigate(`/pickup/${p.id}`)} className="cursor-pointer">
-                      {cur && <circle cx={p.mapX} cy={p.mapY} r="7" fill="#D94F1C" fillOpacity=".18" />}
-                      <circle cx={p.mapX} cy={p.mapY} r="4.4" fill={pinColor(p, cur)} stroke="white" strokeWidth="1.2" />
-                      <text x={p.mapX} y={p.mapY + 1.5} textAnchor="middle" fontSize="4.4" fontWeight="700" fill="white">{p.sequence}</text>
-                    </g>
-                  )
-                })}
-              </g>
-            </svg>
-          </div>
+        {/* map-style view — pins in sequence */}
+        <div className={`${CARD} relative h-[300px] overflow-hidden`}>
+          <MapArt />
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
+            <path d={pathD} fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={pathD} fill="none" stroke="#D94F1C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          </svg>
+          {/* you */}
+          <span className="absolute -ml-3 -mt-3" style={{ left: `${pts[0].x - 9}%`, top: `${pts[0].y + 10}%` }}>
+            <span className="absolute inset-0 animate-ping rounded-full bg-brand-navy opacity-25" />
+            <span className="relative block h-6 w-6 rounded-full bg-brand-navy ring-[3px] ring-white shadow-[0_4px_10px_-2px_rgba(15,27,61,.6)]" />
+          </span>
+          {pickups.map((p, i) => {
+            const cur = p.id === current?.id
+            const done = isPickupDone(p)
+            return (
+              <button key={p.id} onClick={() => navigate(`/pickup/${p.id}`)} aria-label={`Stop ${p.sequence}`} className="absolute -ml-[17px] -translate-y-full transition active:scale-90" style={{ left: `${pts[i].x}%`, top: `${pts[i].y}%`, zIndex: cur ? 20 : 10 }}>
+                {cur && <span className="absolute -inset-1 top-0 h-[34px] animate-ping rounded-full bg-brand-orange opacity-25" />}
+                <span className={`relative flex h-[34px] w-[34px] items-center justify-center rounded-full text-[14px] font-extrabold text-white ring-[3px] ring-white shadow-[0_6px_14px_-4px_rgba(15,27,61,.55)] ${done ? 'bg-emerald-600' : p.exception ? 'bg-rose-500' : cur ? 'bg-brand-orange' : 'bg-slate-500'}`}>
+                  {done ? <Icon name="check" className="h-4 w-4" strokeWidth={3} /> : p.sequence}
+                </span>
+                <span className={`mx-auto -mt-[3px] block h-0 w-0 border-x-[6px] border-t-[8px] border-x-transparent ${done ? 'border-t-emerald-600' : p.exception ? 'border-t-rose-500' : cur ? 'border-t-brand-orange' : 'border-t-slate-500'}`} />
+              </button>
+            )
+          })}
         </div>
 
         {/* stops in order */}
