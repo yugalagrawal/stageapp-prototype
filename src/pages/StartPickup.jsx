@@ -67,7 +67,7 @@ export default function StartPickup() {
             </div>
           )}
 
-          <button onClick={() => navigate(`/pickup/${id}/exception`)} className="flex w-full items-center justify-center py-1 gap-1.5 text-[13px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-4 w-4" strokeWidth={2} />Mark Exception or Failed Pickup</button>
+          <button onClick={() => navigate(`/pickup/${id}/exception`)} className="flex h-11 w-full items-center justify-center gap-1.5 rounded-xl border-[1.5px] border-rose-300 bg-white text-[13.5px] font-bold text-rose-600 transition active:scale-[.98] active:bg-rose-50"><Icon name="alert" className="h-4 w-4" strokeWidth={2} />Mark Exception or Failed Pickup</button>
 
           <section className="pt-1">
             <h2 className="text-[20px] font-extrabold tracking-tight">Take a photo <span className="text-[13px] font-bold text-rose-600">Required</span></h2>
