@@ -533,8 +533,18 @@ export function setDocketCount(id, n) {
   if (p) p.docketCount = Math.max(minDockets(p), Math.min(20, n))
   return p
 }
-export const docketSlots = (p) => Array.from({ length: docketCount(p) }, (_, i) => ({ index: i, booked: p.bookedConsignees?.[i] || null, done: p.dockets?.[i] || null }))
-export const allDocketsCreated = (p) => docketSlots(p).every((sl) => sl.done)
+export const docketSlots = (p) => Array.from({ length: docketCount(p) }, (_, i) => ({ index: i, booked: p.bookedConsignees?.[i] || null, done: p.dockets?.[i] || null, failed: !!p.failedDockets?.[i] }))
+// Every docket is either created or marked failed.
+export const allDocketsCreated = (p) => docketSlots(p).every((sl) => sl.done || sl.failed)
+// A docket that could not be raised (consignee refused, goods not ready…). Reversible until the pickup moves on.
+export function setDocketFailed(id, i, failed) {
+  const p = getPickup(id)
+  if (!p) return null
+  p.failedDockets = p.failedDockets || []
+  p.failedDockets[i] = failed
+  if (failed && allDocketsCreated(p) && (p.dockets || []).some(Boolean)) p.status = PICKUP_STATUS.LABEL_PENDING
+  return p
+}
 
 export function saveFieldDetails(id, { consignee, actualWeightKg, volumetricWeightKg, packagesCount, docketNumber, docket }, slot = null) {
   const p = getPickup(id)

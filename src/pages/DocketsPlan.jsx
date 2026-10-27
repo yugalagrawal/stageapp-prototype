@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { getPickup, minDockets, docketCount, setDocketCount, docketSlots, allDocketsCreated, PICKUP_STATUS } from '../data/prs'
+import { getPickup, minDockets, docketCount, setDocketCount, docketSlots, allDocketsCreated, setDocketFailed, PICKUP_STATUS } from '../data/prs'
 import { fmtDocket } from '../data/docketKit'
 import { hasDraft } from '../data/docketDrafts'
 
@@ -20,6 +20,7 @@ export default function DocketsPlan() {
   const count = docketCount(p)
   const slots = docketSlots(p)
   const made = slots.filter((s) => s.done).length
+  const fail = (i, v) => { setDocketFailed(id, i, v); bump((x) => x + 1) }
   const all = allDocketsCreated(p)
   const set = (n) => { setDocketCount(id, n); bump((x) => x + 1) }
   const locked = made > 0 // once a docket exists the count can only grow
@@ -63,16 +64,20 @@ export default function DocketsPlan() {
               {shown.length === 0 && <p className="py-6 text-center text-[15px] font-medium text-slate-500">No consignee found</p>}
               {shown.map((sl) => (
                 <div key={sl.index} className={`${CARD} flex items-center gap-3.5 p-4`}>
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[16px] font-extrabold ${sl.done ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}>
-                    {sl.done ? <Icon name="check" className="h-5 w-5" strokeWidth={2.6} /> : sl.index + 1}
+                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[16px] font-extrabold ${sl.done ? 'bg-emerald-50 text-emerald-600' : sl.failed ? 'bg-slate-100 text-rose-600' : 'bg-orange-50 text-brand-orange'}`}>
+                    {sl.done ? <Icon name="check" className="h-5 w-5" strokeWidth={2.6} /> : sl.failed ? <Icon name="x" className="h-5 w-5" strokeWidth={2.6} /> : sl.index + 1}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{nameOf(sl)}</span>
-                    <span className={`block truncate text-[13px] ${!sl.done && hasDraft(id, sl.index) ? 'font-semibold text-amber-600' : 'text-slate-500'}`}>{sl.done ? `Docket ${fmtDocket(sl.done.docketNumber)}` : hasDraft(id, sl.index) ? 'In progress · saved' : 'Docket not created'}</span>
+                    <span className={`block truncate text-[13px] ${sl.failed ? 'font-semibold text-rose-600' : !sl.done && hasDraft(id, sl.index) ? 'font-semibold text-amber-600' : 'text-slate-500'}`}>{sl.done ? `Docket ${fmtDocket(sl.done.docketNumber)}` : sl.failed ? 'Docket failed' : hasDraft(id, sl.index) ? 'In progress · saved' : 'Docket not created'}</span>
                   </span>
-                  {!sl.done && (
-                    <button onClick={() => navigate(`/pickup/${id}/details?slot=${sl.index}`)} className="shrink-0 rounded-xl bg-brand-orange px-4 py-2.5 text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-95">{hasDraft(id, sl.index) ? 'Continue' : 'Create docket'}</button>
+                  {!sl.done && !sl.failed && (
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button onClick={() => fail(sl.index, true)} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[12px] font-bold text-rose-600 transition active:scale-95 active:bg-slate-200">Failed</button>
+                      <button onClick={() => navigate(`/pickup/${id}/details?slot=${sl.index}`)} className="rounded-xl bg-brand-orange px-4 py-2.5 text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-95">{hasDraft(id, sl.index) ? 'Continue' : 'Create docket'}</button>
+                    </div>
                   )}
+                  {sl.failed && <button onClick={() => fail(sl.index, false)} className="shrink-0 rounded-lg bg-slate-100 px-3 py-1.5 text-[12.5px] font-bold text-brand-navy transition active:scale-95 active:bg-slate-200">Undo</button>}
                 </div>
               ))}
             </div>
