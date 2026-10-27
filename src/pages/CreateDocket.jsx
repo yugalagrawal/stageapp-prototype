@@ -740,8 +740,6 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
     </div>
   )
 
-  const total = docketSlots(pickup).length
-  const madeCount = (pickup.dockets || []).filter(Boolean).length
   const multi = slot !== null
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -761,18 +759,6 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
               </div>
             )}
           </div>
-
-          {multi && (
-            <div className="relative mt-4 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-orange-100">
-              <div className="flex items-baseline justify-between gap-3">
-                <p className="min-w-0 truncate text-[16px] font-extrabold tracking-tight">{consigneeName.trim() || `Consignee ${slot + 1}`}</p>
-                <p className="shrink-0 text-[14px] font-extrabold tabular-nums">{madeCount}/{total} <span className="font-semibold text-slate-400">done</span></p>
-              </div>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
-                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(madeCount / total) * 100}%` }} />
-              </div>
-            </div>
-          )}
 
           <div className="relative mt-4 flex rounded-2xl bg-white/70 p-1 ring-1 ring-orange-100">
             {STEPS.map((t, i) => (
