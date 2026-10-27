@@ -760,12 +760,10 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
             <div className="relative mt-4 rounded-2xl bg-white/80 px-4 py-3 ring-1 ring-orange-100">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-[16px] font-extrabold tracking-tight">Docket {slot + 1} <span className="font-semibold text-slate-400">of {total}</span></p>
-                <p className="text-[12.5px] font-semibold text-slate-500">{madeCount} created · {Math.max(0, total - madeCount - 1)} more after this</p>
+                <p className="text-[12.5px] font-semibold text-slate-500">{madeCount} of {total} created</p>
               </div>
-              <div className="mt-2 flex gap-1.5">
-                {Array.from({ length: total }, (_, i) => (
-                  <span key={i} className={`h-1.5 flex-1 rounded-full ${pickup.dockets?.[i] ? 'bg-emerald-500' : i === slot ? 'bg-brand-orange' : 'bg-slate-200'}`} />
-                ))}
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                <div className="h-full rounded-full bg-emerald-500 transition-all" style={{ width: `${(madeCount / total) * 100}%` }} />
               </div>
             </div>
           )}
