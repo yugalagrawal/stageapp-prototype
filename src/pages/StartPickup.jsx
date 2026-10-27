@@ -85,6 +85,7 @@ export default function StartPickup() {
       </div>
 
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
+        <button onClick={() => navigate(`/pickup/${id}/exception`)} className="mb-2.5 flex w-full items-center justify-center gap-1.5 text-[13px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-4 w-4" strokeWidth={2} />Mark Exception or Failed Pickup</button>
         <button onClick={confirm} disabled={!photo || !atPlace} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition disabled:bg-slate-300 disabled:shadow-none disabled:active:scale-100 active:scale-[.98] active:bg-brand-orange-dark">
           Start Pickup<Icon name="chevronRight" className="h-6 w-6" />
         </button>
