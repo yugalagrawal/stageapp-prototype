@@ -255,7 +255,7 @@ export default function Home() {
                               <span key={icon} className="flex items-center gap-1 whitespace-nowrap"><Icon name={icon} className="h-3.5 w-3.5 text-brand-orange" strokeWidth={2} />{value}</span>
                             ))}
                           </div>
-                          <button onClick={() => navigate(nextRouteFor(p))} className="mt-2.5 flex h-10 w-full items-center justify-center gap-1 rounded-xl border-[1.5px] border-brand-orange bg-white text-[14.5px] font-bold text-brand-orange transition active:scale-[.98] active:bg-orange-50">
+                          <button onClick={() => navigate(nextRouteFor(p))} className="mt-2.5 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-brand-orange text-[15.5px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">
                             {ctaLabel(p)}<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.6} />
                           </button>
                         </>
