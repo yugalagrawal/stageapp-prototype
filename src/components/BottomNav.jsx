@@ -14,5 +14,5 @@ export default function BottomNav() {
     { to: '/exceptions', label: 'Exceptions', icon: 'alert', badge: exceptionCount },
     { to: '/pickup-history', label: 'History', icon: 'history' },
   ]
-  return <NavBar left={LEFT} right={right} center={{ icon: 'scan', label: 'Scan', active: pathname === '/scan', onClick: () => navigate('/scan') }} />
+  return <NavBar left={LEFT} right={right} center={{ icon: 'scan', label: 'Scan', active: true, onClick: () => navigate('/scan') }} />
 }
