@@ -23,7 +23,7 @@ export default function StartPickup() {
         <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
           <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
           <button onClick={() => navigate(-1)} aria-label="Back" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
-          <h1 className="relative mt-4 text-[30px] font-extrabold leading-tight tracking-tight">You have arrived</h1>
+          <h1 className="relative mt-4 text-[30px] font-extrabold leading-tight tracking-tight">Ready to start the Pickup?</h1>
           <p className="relative text-[15px] font-medium text-slate-500">{p.id}</p>
           <p className="relative mt-2 flex items-start gap-1.5 text-[13px] font-semibold leading-snug text-rose-600"><Icon name="alert" className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2} />Start only at the pickup location. A penalty applies if you start from anywhere else.</p>
         </div>
