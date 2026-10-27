@@ -70,6 +70,8 @@ export default function RoutePage() {
       )}
 
       <div className="relative -mt-6 rounded-t-[32px] bg-white px-5 pb-8 pt-6">
+        <p className="mb-3 text-center text-[12.5px] font-medium text-slate-500">It's a recommendation only, you can follow any sequence.</p>
+
         {/* map-style view — pins in sequence */}
         <div className={`${CARD} relative h-[300px] overflow-hidden`}>
           <MapArt />
