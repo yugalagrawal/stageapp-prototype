@@ -232,8 +232,8 @@ export default function Home() {
                 const isDone = isPickupDone(p)
                 return (
                   <div key={p.id} className={`${CARD} overflow-hidden`}>
-                    <button onClick={() => navigate(`/pickup/${p.id}`)} className="block w-full px-3.5 pb-2 pt-3.5 text-left transition active:bg-slate-50">
-                      <span className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 px-3.5 pt-3.5">
+                      <button onClick={() => navigate(`/pickup/${p.id}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                         <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold ${isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}>
                           {isDone ? <Icon name="check" className="h-[18px] w-[18px]" strokeWidth={2.6} /> : p.sequence}
                         </span>
@@ -241,10 +241,11 @@ export default function Home() {
                           <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{p.consignor.name}</span>
                           <span className="block truncate text-[13px] font-semibold text-brand-orange-dark">{p.client}</span>
                         </span>
-                        <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" />
-                      </span>
-                      <span className="mt-2 block line-clamp-1 text-[13px] leading-snug text-slate-500">{p.address}</span>
-                    </button>
+                      </button>
+                      <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-[18px] w-[18px]" strokeWidth={2} /></a>
+                      <a href={`tel:${p.consignor.phone}`} aria-label={`Call ${p.consignor.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-[18px] w-[18px]" strokeWidth={2} /></a>
+                    </div>
+                    <button onClick={() => navigate(`/pickup/${p.id}`)} className="mt-2 block w-full px-3.5 pb-2 text-left text-[13px] leading-snug text-slate-500"><span className="line-clamp-1">{p.address}</span></button>
                     <div className="px-3.5 pb-3.5">
                       {isDone ? (
                         <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold ${st.pill}`}><span className={`h-2 w-2 rounded-full ${st.dot}`} />{st.label}<span className="font-semibold text-slate-500">· {loadText(p)}</span></span>
