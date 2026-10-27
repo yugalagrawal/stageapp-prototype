@@ -78,7 +78,7 @@ export default function RoutePage() {
           {/* you */}
           <span className="absolute -ml-3 -mt-3" style={{ left: `${pts[0].x - 9}%`, top: `${pts[0].y + 10}%` }}>
             <span className="absolute inset-0 animate-ping rounded-full bg-brand-navy opacity-25" />
-            <span className="relative block h-6 w-6 rounded-full bg-brand-navy ring-[3px] ring-white shadow-[0_4px_10px_-2px_rgba(15,27,61,.6)]" />
+            <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-brand-navy ring-[3px] ring-white shadow-[0_4px_10px_-2px_rgba(15,27,61,.6)]"><Icon name="truck" className="h-3.5 w-3.5 text-white" strokeWidth={2.2} /></span><span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 rounded-full bg-white px-2 py-0.5 text-[10.5px] font-bold text-brand-navy shadow-soft">You</span>
           </span>
           {pickups.map((p, i) => {
             const cur = p.id === current?.id
