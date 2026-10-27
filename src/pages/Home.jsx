@@ -47,7 +47,7 @@ export default function Home() {
   const navigate = useNavigate()
   const drawer = useDrawer()
   const partner = getPartner()
-  const prs = getActivePrs()
+  const prs = location.search.includes('noprs') ? undefined : getActivePrs() // ?noprs previews the empty state
   const pickups = getPickups()
   const [tab, setTab] = useState('todo')
   const [now, setNow] = useState(() => new Date())
@@ -94,10 +94,12 @@ export default function Home() {
       <>
         {hero(null)}
         <div className="relative -mt-9 rounded-t-[32px] bg-white px-5 pb-8 pt-8">
-          <div className={`${CARD} flex flex-col items-center px-6 py-12 text-center`}>
-            <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-orange-50 text-brand-orange"><Icon name="box" className="h-10 w-10" strokeWidth={1.7} /></span>
-            <p className="mt-5 text-[22px] font-extrabold tracking-tight">No pickups yet</p>
-            <p className="mt-2 text-[16px] leading-snug text-slate-500">Your pickups will show up here as soon as they are given to you.</p>
+          <div className={`${CARD} relative flex flex-col items-center overflow-hidden px-6 pb-8 pt-10 text-center`}>
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_50%_0%,#FFF3EA_0%,transparent_100%)]" />
+            <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-orange-50 text-brand-orange ring-8 ring-orange-50/60"><Icon name="trip" className="h-11 w-11" strokeWidth={1.6} /></span>
+            <p className="relative mt-6 text-[22px] font-extrabold tracking-tight">No trips assigned yet</p>
+            <p className="relative mt-2 max-w-[260px] text-[15px] leading-snug text-slate-500">New trips will appear here as soon as {partner?.org || 'your partner'} assigns one.</p>
+            <span className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-[13.5px] font-bold text-emerald-700 ring-1 ring-emerald-200"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>On duty · Waiting for a trip</span>
           </div>
         </div>
       </>,
