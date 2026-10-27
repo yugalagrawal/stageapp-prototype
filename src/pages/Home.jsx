@@ -210,8 +210,10 @@ export default function Home() {
 
         {/* Pickup list */}
         <div className="mt-8">
-          <h2 className="text-[22px] font-extrabold tracking-tight">Pickup List</h2>
-          <p className="mb-3 mt-0.5 text-[14.5px] text-slate-500">{todo.length} more to go</p>
+          <div className="mb-3 flex items-baseline justify-between gap-3">
+            <h2 className="text-[22px] font-extrabold tracking-tight">Pickup List</h2>
+            <p className="text-[14.5px] font-medium text-slate-500">{todo.length} more to go</p>
+          </div>
 
           <div className="flex rounded-2xl bg-slate-100 p-1 text-[15px] font-bold">
             {[['todo', `To Do ${todo.length}`], ['done', `Done ${done.length}`]].map(([k, label]) => (
