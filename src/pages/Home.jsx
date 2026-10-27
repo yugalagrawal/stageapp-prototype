@@ -23,9 +23,9 @@ const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
 
 // A driver is on one kind of work at a time; it names the card (PRS = pickups, DRS = deliveries, else long haul).
 const WORK = {
-  PRS: { tag: 'PRS', noun: 'Pickups' },
-  DRS: { tag: 'DRS', noun: 'Deliveries' },
-  LH: { tag: 'Long Haul', noun: 'Trips' },
+  PRS: { tag: 'PRS', noun: 'Pickups', next: 'Next pickup', seq: 'Pickup sequence' },
+  DRS: { tag: 'DRS', noun: 'Deliveries', next: 'Next delivery', seq: 'Delivery sequence' },
+  LH: { tag: 'Long Haul', noun: 'Trips', next: 'Next hub', seq: 'Manifest sequence' },
 }
 const workOf = (run) => WORK[(run?.id || '').slice(0, 3)] || (run?.id?.startsWith('LH') ? WORK.LH : WORK.PRS)
 
@@ -156,8 +156,8 @@ export default function Home() {
         {current && (
           <div className="mt-6">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-[20px] font-extrabold tracking-tight">Next pickup</h2>
-            <button onClick={() => navigate('/route')} className="flex items-center gap-0.5 rounded-full px-1 py-1 text-[14px] font-bold text-brand-orange-dark active:opacity-60">Pickup sequence<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.4} /></button>
+            <h2 className="text-[20px] font-extrabold tracking-tight">{work.next}</h2>
+            <button onClick={() => navigate('/route')} className="flex items-center gap-0.5 rounded-full px-1 py-1 text-[14px] font-bold text-brand-orange-dark active:opacity-60">{work.seq}<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.4} /></button>
           </div>
           <div className="overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_18px_38px_-18px_rgba(168,55,16,.4)]">
             {/* where: map strip with the stop */}
