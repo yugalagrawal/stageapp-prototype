@@ -217,14 +217,24 @@ const CLIENT_RATE_CARDS = {
   lenskart: { perKgRate: 35, minCharge: 400, fuelSurchargePct: 11 },
 }
 const CLIENT_CFT_TO_KG = { nykaa: { Surface: 6, Air: 8 }, lenskart: { Surface: 7, Air: 10 } }
+// Clients whose pricing is not shared with the driver (their config disallows printing charges on the docket).
+const PRICING_HIDDEN_CLIENTS = new Set(['lenskart']) // demo: PU-10231 (Lenskart) shows the blocked state
+export const pricingAllowedFor = (clientId) => !PRICING_HIDDEN_CLIENTS.has(clientId)
 export const clientIdOf = (name) => String(name ?? '').trim().toLowerCase().split(/\s+/)[0] || ''
 export const cftToKgFor = (clientId, mode) => ((mode === 'air' ? CLIENT_CFT_TO_KG[clientId]?.Air : CLIENT_CFT_TO_KG[clientId]?.Surface) ?? 6)
 export const volumetricWeightKg = (totalVolumeCft, cftToKg = 6) => Math.round(totalVolumeCft * cftToKg * 10) / 10
 
+// Minimum chargeable weight (kg) — placeholder until the real rule is decided.
+export const MIN_CHARGEABLE_KG = 25
+export const chargeableKg = (actual, vol) => {
+  const a = Number(actual) || 0, v = Number(vol) || 0
+  return a > 0 || v > 0 ? Math.max(MIN_CHARGEABLE_KG, a, v) : 0
+}
+
 export function priceDocket({ clientId, actualWeightKg, volumetricWeightKg: volKg, appointment = false, isOda = false, odaRate = null, apply }) {
   const card = CLIENT_RATE_CARDS[clientId] ?? DEFAULT_RATE_CARD
   const c = DEFAULT_CHARGES
-  const cw = Math.max(Number(actualWeightKg) || 0, Number(volKg) || 0)
+  const cw = chargeableKg(actualWeightKg, volKg)
   const basicFreight = Math.max(card.minCharge, Math.round(cw * card.perKgRate))
   const exception = apply.exception ? c.exception : 0
   const fov = apply.fov ? c.fovOwnerRisk : 0

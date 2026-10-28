@@ -6,6 +6,7 @@ import { getSession } from '../data/session'
 import TopBar from '../components/TopBar'
 import Icon from '../components/Icon'
 import DocketSheet from '../components/DocketSheet'
+import { COPY_OPTIONS } from '../components/docketSheetHtml.js'
 import { Button, ActionBar, Card, Chip } from '../components/ui'
 import {
   MODE, MODE_LABEL, PAYMENT_TERM, PAYMENT_TERM_LABEL, RISK_COVER, RISK_COVER_LABEL, POD_TYPE, POD_TYPE_LABEL,
@@ -13,7 +14,7 @@ import {
   peekNextDocketNumber, allocateDocketNumber, fmtDocket,
   exemptGoodsFor, goodsByHsn, searchGoods,
   fetchEwayBill, generateEwayBill, updateEwayPartB, isPlausibleEwayBillNumber, OUR_GSTIN, INDIAN_STATES, ewayNeedCheck,
-  odaRateFor, priceDocket, clientIdOf, cftToKgFor, volumetricWeightKg,
+  odaRateFor, pricingAllowedFor, priceDocket, chargeableKg, MIN_CHARGEABLE_KG, clientIdOf, cftToKgFor, volumetricWeightKg,
   CONSIGNEE_MASTER, addConsignee,
 } from '../data/docketKit'
 
@@ -126,11 +127,12 @@ function BoxSizeRows({ rows, setRows, totalBoxes, cftToKg }) {
     return [...next, { ...emptyPackageRow(), qty: 1 }]
   })
   const small = 'h-10 w-full min-w-0 rounded-lg border border-slate-300 bg-white px-2 text-[15px] tabular-nums focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20'
+  const tile = 'h-12 w-full min-w-0 rounded-2xl border-0 bg-slate-50 px-3.5 text-[15px] font-semibold ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-orange'
 
   return (
     <div className="space-y-2.5">
       <div className="flex items-center justify-between">
-        <span className="text-[13px] font-medium text-slate-700">Box size <span className="font-normal text-slate-400">(L × B × H)</span></span>
+        <span className="flex items-center gap-1.5 text-[15px] font-extrabold tracking-tight"><span aria-hidden="true">📦</span> Box size <span className="text-[12px] font-medium text-slate-400">1 CFT = {cftToKg} kg</span></span>
         <span className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
           {['cm', 'in'].map((u) => (
             <button key={u} type="button" onClick={() => setUnit(u)} className={`rounded-md px-2.5 py-1 ${unit === u ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-400'}`}>{u}</button>
@@ -139,7 +141,7 @@ function BoxSizeRows({ rows, setRows, totalBoxes, cftToKg }) {
       </div>
       {rows.map((row) => (
         <div key={row.id} className="space-y-2">
-          <div className="grid grid-cols-[minmax(0,1fr)_4.5rem_2rem] items-center gap-2">
+          <div className={`grid items-center gap-2 ${rows.length > 1 ? 'grid-cols-[minmax(0,1fr)_4.75rem_2.25rem]' : 'grid-cols-[minmax(0,1fr)_4.75rem]'}`}>
             <span className="relative block">
               <select
                 aria-label="Box size" value={row.boxId}
@@ -148,7 +150,7 @@ function BoxSizeRows({ rows, setRows, totalBoxes, cftToKg }) {
                   const x = boxes.find((bx) => bx.id === e.target.value)
                   upd(row.id, x ? { boxId: x.id, label: x.name, l: x.l, b: x.b, h: x.h } : { boxId: '', label: '', l: '', b: '', h: '' })
                 }}
-                className={`${small} appearance-none pr-7 ${row.boxId ? '' : 'text-slate-400'}`}
+                className={`${tile} appearance-none pr-8 ${row.boxId ? 'text-brand-navy' : 'font-normal text-slate-400'}`}
               >
                 <option value="">{`Select box (${unit})`}</option>
                 {boxes.map((x) => <option key={x.id} value={x.id}>{x.name} — {dims(x)} {unit}</option>)}
@@ -156,10 +158,12 @@ function BoxSizeRows({ rows, setRows, totalBoxes, cftToKg }) {
               </select>
               <Icon name="chevronDown" className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             </span>
-            <input aria-label="Quantity" type="number" inputMode="numeric" min="1" value={row.qty} onChange={(e) => upd(row.id, { qty: e.target.value })} className={small} />
-            <button type="button" disabled={rows.length === 1} onClick={() => setRows((p) => (p.length > 1 ? p.filter((r) => r.id !== row.id) : p))} className="flex h-10 w-8 items-center justify-center text-slate-400 disabled:opacity-30" aria-label="Remove size">
+            <input aria-label="Quantity" type="number" inputMode="numeric" min="1" disabled={!row.boxId} value={row.qty} onChange={(e) => upd(row.id, { qty: e.target.value })} className={`${tile} px-1 text-center text-[18px] font-extrabold tabular-nums disabled:text-slate-300`} />
+            {rows.length > 1 && (
+            <button type="button" onClick={() => setRows((p) => (p.length > 1 ? p.filter((r) => r.id !== row.id) : p))} className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-400 disabled:opacity-30" aria-label="Remove size">
               <Icon name="x" className="h-4 w-4" />
             </button>
+            )}
           </div>
           {creatingFor === row.id && (
             <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
@@ -184,17 +188,17 @@ function BoxSizeRows({ rows, setRows, totalBoxes, cftToKg }) {
         </div>
       ))}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <button type="button" onClick={addRow} className="inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-brand-orange-dark">
-          <Icon name="plus" className="h-4 w-4" /> Another size
+        <button type="button" onClick={addRow} className="inline-flex min-h-9 items-center gap-2 text-[13.5px] font-bold text-brand-navy active:opacity-60">
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-orange text-white"><Icon name="plus" className="h-3.5 w-3.5" strokeWidth={3} /></span>
+          Add another size
         </button>
         {totalBoxes > 0 && (
-          <span className={`text-xs font-medium ${covered === totalBoxes ? 'text-emerald-600' : covered > totalBoxes ? 'text-red-600' : 'text-amber-600'}`}>
+          <span className={`rounded-full px-2.5 py-1 text-[12px] font-bold ${covered === totalBoxes ? 'bg-emerald-50 text-emerald-700' : covered > totalBoxes ? 'bg-red-50 text-red-600' : 'bg-amber-50 text-amber-700'}`}>
             {covered === totalBoxes ? `✓ All ${totalBoxes} boxes sized` : covered > totalBoxes ? `${covered - totalBoxes} too many — ${totalBoxes} boxes` : `${covered} of ${totalBoxes} sized — ${totalBoxes - covered} left`}
           </span>
         )}
       </div>
-      <p className="text-[11px] text-slate-400">Vol. weight = {volumetricWeightKg(rows.reduce((n, r) => n + packageVolumeCft(r), 0), cftToKg).toFixed(1)} kg · 1 CFT = {cftToKg} kg</p>
-    </div>
+          </div>
   )
 }
 
@@ -206,7 +210,7 @@ const MODE_ICON = {
   rail: <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="3" width="14" height="14" rx="3" /><path d="M5 11h14M9 21l2-4M15 21l-2-4" /><circle cx="9" cy="14" r=".6" /><circle cx="15" cy="14" r=".6" /></svg>,
   sea: <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20c1 1 3 1 4 0s3-1 4 0 3 1 4 0 3-1 4 0 2 1 4 0M4 17l-1-5 18-5-2.3 8M12 3v4M8 8.5 7.5 12M15.5 8l-.5 3.5" /></svg>,
 }
-function ModeSlider({ value, onChange }) {
+function ModeSlider({ value, onChange, disabled = false }) {
   const items = Object.values(MODE)
   const idx = items.indexOf(value)
   const pick = (e) => {
@@ -216,10 +220,10 @@ function ModeSlider({ value, onChange }) {
   }
   return (
     <div
-      role="radiogroup" aria-label="Mode"
+      role="radiogroup" aria-label="Mode" aria-disabled={disabled}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pick(e) }}
       onPointerMove={(e) => { if (e.buttons) pick(e) }}
-      className="relative grid flex-1 touch-none select-none grid-cols-4 rounded-2xl bg-slate-100 p-1"
+      className={`relative grid flex-1 touch-none select-none grid-cols-4 rounded-2xl bg-slate-100 p-1 ${disabled ? 'pointer-events-none opacity-60' : ''}`}
     >
       {idx >= 0 && (
         <span
@@ -264,9 +268,9 @@ function GoodsPicker({ value, onChange, onPick }) {
 }
 
 // ---- Consignee picker: search the master, or create one inline ------------------------------------------
-function PartyPicker({ value, onPick }) {
+function PartyPicker({ value, onPick, autoOpen = false }) {
   const [q, setQ] = useState('')
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(autoOpen)
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState({ name: '', address: '', city: '', pincode: '' })
   const needle = q.trim().toLowerCase()
@@ -397,10 +401,19 @@ function EwayInfoSheet({ onClose }) {
 }
 
 // ---- Docket sheet viewer (fit vs readable-size) ------------------------------------------------------------
-function SheetViewer({ docket }) {
+export function SheetViewer({ docket }) {
   const [zoom, setZoom] = useState(false)
+  const [copies, setCopies] = useState([COPY_OPTIONS[0]])
+  const toggle = (c) => setCopies((cur) => (cur.includes(c) ? (cur.length > 1 ? cur.filter((x) => x !== c) : cur) : COPY_OPTIONS.filter((x) => cur.includes(x) || x === c)))
+  const pages = []
+  for (let i = 0; i < copies.length; i += 2) pages.push(copies.slice(i, i + 2))
   return (
     <div className="space-y-2.5">
+      <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-100 p-1">
+        {COPY_OPTIONS.map((c) => (
+          <button key={c} type="button" onClick={() => toggle(c)} aria-pressed={copies.includes(c)} className={`min-h-10 rounded-xl px-1 text-[12px] font-bold leading-tight transition ${copies.includes(c) ? 'bg-white text-brand-orange-dark shadow-sm ring-1 ring-slate-200' : 'text-slate-500'}`}>{c.replace(' Copy', '')}</button>
+        ))}
+      </div>
       <div className="flex items-center justify-between">
         <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">A4 half · 210 × 148.5 mm</p>
         <div className="inline-flex rounded-lg bg-slate-100 p-0.5 text-[12px] font-semibold">
@@ -409,9 +422,31 @@ function SheetViewer({ docket }) {
           ))}
         </div>
       </div>
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-1.5">
-        <DocketSheet docket={docket} zoom={zoom ? 0.85 : undefined} />
-      </div>
+      {zoom ? (
+        <div className="space-y-3">
+          {copies.map((c) => (
+            <div key={c} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100 p-1.5">
+              <DocketSheet docket={docket} copy={c} zoom={0.85} />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3 rounded-2xl bg-slate-200/70 p-3">
+          {pages.map((pair, pi) => (
+            <div key={pi}>
+              {/* each A4 page carries two half-sheet copies: top half and bottom half, cut along the dotted line */}
+              <div className="relative w-full overflow-hidden bg-white shadow-[0_10px_30px_-10px_rgba(15,23,42,0.45)] ring-1 ring-slate-300/70" style={{ aspectRatio: '210 / 297' }}>
+                {pair.map((c, i) => (
+                  <div key={c} className="absolute inset-x-0 p-[1.5%]" style={{ top: i === 0 ? 0 : '50%' }}><DocketSheet docket={docket} copy={c} /></div>
+                ))}
+                <div className="absolute inset-x-0 border-t border-dashed border-slate-300" style={{ top: '50%' }} />
+              </div>
+              {pages.length > 1 && <p className="mt-1.5 text-center text-[11px] font-medium text-slate-500">Page {pi + 1} of {pages.length}</p>}
+            </div>
+          ))}
+          <p className="text-center text-[11px] font-medium text-slate-500">A4 page · print, cut along the dotted line</p>
+        </div>
+      )}
       {zoom && <p className="text-center text-[11px] text-slate-400">Scroll sideways and down to read the whole sheet</p>}
     </div>
   )
@@ -421,20 +456,22 @@ export default function CreateDocket() {
   const { id } = useParams()
   const [qs] = useSearchParams()
   const slot = qs.get('slot') === null ? null : Number(qs.get('slot'))
+  const editing = qs.get('edit') === '1'
   const navigate = useNavigate()
   const pickup = getPickup(id)
   const session = getSession()
   if (!pickup) return null
-  return <DocketFlow key={`${id}-${slot}`} pickup={pickup} session={session} navigate={navigate} slot={slot} />
+  return <DocketFlow key={`${id}-${slot}`} pickup={pickup} session={session} navigate={navigate} slot={slot} editing={editing} />
 }
 
-function DocketFlow({ pickup, session, navigate, slot = null }) {
+function DocketFlow({ pickup, session, navigate, slot = null, editing = false }) {
   const dKey = draftKey(pickup.id, slot)
   const saved = getDraft(dKey)
   if (saved.ewayStatus === 'loading') saved.ewayStatus = 'idle'
   if (saved.partB?.busy) saved.partB = { ...saved.partB, busy: false }
   const clientId = clientIdOf(pickup.client)
   const vehicleNo = session?.vehicle ?? ''
+  const pricingAllowed = pricingAllowedFor(clientId)
 
   const [mode, setMode] = useDraft(saved, 'mode', '')
   const [step, setStep] = useDraft(saved, 'step', 0)
@@ -458,7 +495,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   const [consigneeCity, setConsigneeCity] = useDraft(saved, 'consigneeCity', '')
   const [consigneePincode, setConsigneePincode] = useDraft(saved, 'consigneePincode', '')
   const [consigneeGstin, setConsigneeGstin] = useDraft(saved, 'consigneeGstin', '')
-  const [clientCode, setClientCode] = useDraft(saved, 'clientCode', '')
+  const [clientCode, setClientCode] = useDraft(saved, 'clientCode', clientId.toUpperCase()) // known from the client, never asked
 
   // e-Way Bill
   const [ewayBillNo, setEwayBillNo] = useDraft(saved, 'ewayBillNo', '')
@@ -467,6 +504,8 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   const [ewayData, setEwayData] = useDraft(saved, 'ewayData', null)
   const [ewayInfoOpen, setEwayInfoOpen] = useState(false)
   const [genSoon, setGenSoon] = useState(false)
+  const [consigneeChange, setConsigneeChange] = useState(false)
+  const [consigneePicked, setConsigneePicked] = useState(false) // chosen by hand in this session
   const [ewayViewOpen, setEwayViewOpen] = useState(false)
   const [ewayDeclared, setEwayDeclared] = useDraft(saved, 'ewayDeclared', false)
   const [ewayMandatorySpecial, setEwayMandatorySpecial] = useDraft(saved, 'ewayMandatorySpecial', '')
@@ -492,7 +531,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   // Terms
   const [paymentTerm, setPaymentTerm] = useDraft(saved, 'paymentTerm', PAYMENT_TERM.TO_PAY)
   const [riskCover, setRiskCover] = useDraft(saved, 'riskCover', RISK_COVER.CARRIERS_RISK)
-  const [gstPayableBy, setGstPayableBy] = useDraft(saved, 'gstPayableBy', '')
+  const [gstPayableBy, setGstPayableBy] = useDraft(saved, 'gstPayableBy', 'consignor')
   const [podType, setPodType] = useDraft(saved, 'podType', POD_TYPE.EPOD)
   const [policyNo, setPolicyNo] = useDraft(saved, 'policyNo', '')
   const [insuredValue, setInsuredValue] = useDraft(saved, 'insuredValue', '')
@@ -502,13 +541,13 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
 
   const started = !!mode
   const locked = !!generated
-  const docketNumber = generated?.docketNumber ?? (mode ? peekNextDocketNumber(mode) : null)
+  const docketNumber = generated?.docketNumber ?? (editing ? pickup.dockets?.[slot]?.docketNumber : null) ?? (mode ? peekNextDocketNumber(mode) : null)
 
   const cftToKg = cftToKgFor(clientId, mode)
   const totalVolumeCft = useMemo(() => packageRows.reduce((s, r) => s + packageVolumeCft(r), 0), [packageRows])
   const volKg = useMemo(() => volumetricWeightKg(totalVolumeCft, cftToKg), [totalVolumeCft, cftToKg])
   const enteredActual = Number(actualWeightKg) || 0
-  const chargeableWeight = Math.max(enteredActual, volKg)
+  const chargeableWeight = chargeableKg(enteredActual, volKg)
   const totalBoxes = Number(packagesCount) || 0
   useEffect(() => {
     if (totalBoxes > 0) setPackageRows((rows) => (rows.length === 1 && Number(rows[0].qty) !== totalBoxes ? [{ ...rows[0], qty: totalBoxes }] : rows))
@@ -581,21 +620,22 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
     awbCount: totalBoxes, totalWeightKg: enteredActual,
     createdAt: generated ? 'Just now' : 'Draft — not yet generated',
     mode, ewayBillNo: ewayStatus === 'manual' ? '' : ewayBillNo,
-    printPricing, chargesApplied: chargesOn, clientCode: clientCode.trim() || undefined,
+    printPricing: pricingAllowed && printPricing, chargesApplied: chargesOn, clientCode: clientCode.trim() || undefined,
     ewayExemptReason: ewayStatus === 'manual' ? ewayNeed.reason ?? '' : '',
     ewayUnverified: ewayStatus === 'unverified',
     vehicleNo, transporterGstin: OUR_GSTIN,
     paymentTerm, gstPayableBy, podType, pricing,
     consignor: { ...pickup.consignor, name: consignorName, address: consignorAddress, city: consignorCity, pincode: consignorPincode },
-    consigneeGstin, invoiceNo, invoiceDate, invoiceValue: Number(invoiceValue) || 0, insuredValue: Number(insuredValue) || 0,
+    consigneeGstin, invoiceNo, invoiceDate, invoiceValue: Number(invoiceValue) || 0, insuredValue: Number(insuredValue || (showInsurance || policyNo ? invoiceValue : 0)) || 0, // blank = the invoice value shown as the watermark
     goodsDescription, hsnCode, handling, contentType, contentDescription, hazardClass, unNumber, isOda, appointment,
     riskCover, policyNo, packageRows, volumetricWeightKg: volKg,
     documents: { declaration: true },
   }
 
   function handleCreate() {
-    const number = allocateDocketNumber(mode)
-    const docket = { ...draft, docketNumber: number, createdAt: 'Just now', generated: true }
+    // Editing keeps the docket's own number; a new docket gets the next one for its mode.
+    const number = editing && pickup.dockets?.[slot]?.docketNumber ? pickup.dockets[slot].docketNumber : allocateDocketNumber(mode)
+    const docket = { ...draft, docketNumber: number, createdAt: 'Just now', generated: true, _form: { ...saved } } // _form lets Edit reopen every step as filled
     saveFieldDetails(pickup.id, {
       consignee: { company: consigneeName.trim(), name: consigneeName.trim(), phone: '', address: consigneeAddress.trim(), pincode: consigneePincode.trim(), city: consigneeCity.trim() },
       actualWeightKg, volumetricWeightKg: volKg, packagesCount, docketNumber: number, docket,
@@ -618,17 +658,32 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
 
   // ---- Preview (full screen) --------------------------------------------------------------------
   if (previewing) {
+    const pvTotal = docketSlots(pickup).length
+    const pvOngoing = Math.min(pvTotal, docketSlots(pickup).filter((sl) => sl.done || sl.failed).length + 1)
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <TopBar title="Preview docket" subtitle={`Docket ${fmtDocket(docketNumber)}`} right={<button type="button" onClick={() => setPreviewing(false)} className="px-2 text-sm font-medium text-slate-500">Edit</button>} />
-        <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
-          <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-[13px] text-amber-800">Check everything — once the docket is created it can't be edited.</p>
-          <SheetViewer docket={draft} />
+      <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
+        <div className="no-scrollbar flex-1 overflow-y-auto">
+          <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-9 pt-4">
+            <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+            <div className="relative flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-[24px] font-extrabold leading-tight tracking-tight">Preview</h1>
+                <p className="truncate text-[13px] font-medium text-slate-500">{pickup.id} · {pickup.client}</p>
+              </div>
+              {slot !== null && <span className="shrink-0 self-start rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold tabular-nums shadow-soft ring-1 ring-slate-200/70">{pvOngoing}/{pvTotal} <span className="font-semibold text-slate-500">docket</span></span>}
+            </div>
+            <div className="relative mt-3 flex items-center rounded-2xl bg-white px-4 py-2 shadow-soft ring-1 ring-slate-200/70">
+              <span className="w-[72px] shrink-0 text-[13px] font-bold uppercase tracking-wider text-brand-orange-dark">{mode ? MODE_LABEL[mode] : ''}</span>
+              <p className="flex-1 text-right text-[34px] font-extrabold leading-[37px] tracking-tight tabular-nums text-brand-navy">{fmtDocket(docketNumber)}</p>
+            </div>
+          </div>
+          <div className="relative -mt-5 rounded-t-[28px] bg-white px-5 pb-6 pt-5">
+            <SheetViewer docket={draft} />
+          </div>
         </div>
-        <ActionBar>
-          <Button block icon="check" onClick={handleCreate}>Create docket</Button>
-          <Button block variant="secondary" size="md" onClick={() => setPreviewing(false)}>Back to edit</Button>
-        </ActionBar>
+        <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
+          <button type="button" onClick={() => setPreviewing(false)} className="flex h-14 w-full items-center justify-center rounded-2xl bg-white text-[17px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50">Exit preview</button>
+        </div>
       </div>
     )
   }
@@ -636,33 +691,52 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   // ---- Created ------------------------------------------------------------------------------------
   if (generated) {
     return (
-      <div className="relative flex min-h-0 flex-1 flex-col">
-        <TopBar title="Docket created" subtitle={`${pickup.id} · ${pickup.client}`} />
-        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4">
-          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-            <p className="flex items-center gap-2 text-sm font-semibold text-emerald-800"><Icon name="checkCircle" className="h-5 w-5" /> Docket created — it can no longer be edited.</p>
-            <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">{fmtDocket(generated.docketNumber)}</p>
-            <p className="mt-0.5 text-xs text-slate-500">{MODE_LABEL[generated.mode]} · {generated.awbCount} package{generated.awbCount === 1 ? '' : 's'} · {generated.totalWeightKg} kg</p>
-            <p className="mt-3 text-xs text-emerald-800">Next: put a label on every package — print system labels or link pre-printed stock.</p>
+      <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
+        <div className="no-scrollbar flex-1 overflow-y-auto">
+          <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-9 pt-4">
+            <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+            <div className="relative flex items-center gap-3">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_10px_24px_-8px_rgba(16,185,129,0.7)]"><Icon name="check" className="h-6 w-6" strokeWidth={3} /></span>
+              <div className="min-w-0">
+                <h1 className="text-[24px] font-extrabold leading-tight tracking-tight">{editing ? 'Docket updated' : 'Docket created'}</h1>
+                <p className="truncate text-[13px] font-medium text-slate-500">{pickup.id} · {pickup.client}</p>
+              </div>
+            </div>
+            <div className="relative mt-4 flex items-center rounded-2xl bg-white px-4 py-2 shadow-soft ring-1 ring-slate-200/70">
+              <span className="w-[72px] shrink-0 text-[13px] font-bold uppercase tracking-wider text-brand-orange-dark">{MODE_LABEL[generated.mode]}</span>
+              <p className="flex-1 text-right text-[34px] font-extrabold leading-[37px] tracking-tight tabular-nums text-brand-navy">{fmtDocket(generated.docketNumber)}</p>
+            </div>
           </div>
-          <SheetViewer docket={generated} />
+          <div className="relative -mt-5 space-y-4 rounded-t-[28px] bg-white px-5 pb-6 pt-5">
+            <div className="grid grid-cols-3 gap-2">
+              {[['Packages', generated.awbCount], ['Weight', `${generated.totalWeightKg} kg`], ['Consignee', (generated.consignee?.name || '').split(',')[0]]].map(([k, v]) => (
+                <div key={k} className="min-w-0 rounded-2xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{k}</p>
+                  <p className="truncate text-[15px] font-extrabold leading-snug">{v || '—'}</p>
+                </div>
+              ))}
+            </div>
+            <SheetViewer docket={generated} />
+          </div>
         </div>
-        <ActionBar>
+        <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
           {slot !== null && !allDocketsCreated(pickup)
-            ? <Button block icon="chevronRight" onClick={() => navigate(`/pickup/${pickup.id}/dockets`, { replace: true })}>Back to dockets ({pickup.dockets.filter(Boolean).length} of {docketSlots(pickup).length} done)</Button>
-            : <Button block icon="printer" onClick={() => navigate(`/pickup/${pickup.id}/print-labels`, { replace: true })}>Continue to print labels</Button>}
-          <Button block variant="secondary" size="md" icon="navigate" onClick={handleShare}>{shareNote || 'Share docket details'}</Button>
-        </ActionBar>
+            ? <button type="button" onClick={() => navigate(`/pickup/${pickup.id}/dockets`, { replace: true })} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Back to dockets ({pickup.dockets.filter(Boolean).length} of {docketSlots(pickup).length} done)<Icon name="chevronRight" className="h-5 w-5" /></button>
+            : <button type="button" onClick={() => navigate(`/pickup/${pickup.id}/print-labels`, { replace: true })} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Print labels<Icon name="chevronRight" className="h-5 w-5" /></button>}
+          <button type="button" onClick={handleShare} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50"><Icon name="navigate" className="h-[18px] w-[18px]" />{shareNote || 'Share docket details'}</button>
+        </div>
       </div>
     )
   }
 
   // ---- Wizard -------------------------------------------------------------------------------------
   const partBShown = !!vehicleNo || !!partB.vehicleNo ? (partB.by === 'us' || !sameVehicle(partB.vehicleNo, vehicleNo)) : true
-  const consigneeSource = ewayStatus === 'done' ? 'e-way bill' : ''
+  // Parties unlock once the e-way bill is fetched (or unverified), or the consignor declares none is required.
+  const partiesOpen = ewayStatus === 'done' || ewayStatus === 'unverified' || (ewayStatus === 'manual' && ewayDeclared)
+  const consigneeSource = ewayStatus === 'done' && normText(consigneeName.split(',')[0]) === normText((ewayData?.consignee?.name || '').split(',')[0]) ? 'e-way bill' : ''
   const bookedConsignee = slot !== null ? pickup.bookedConsignees?.[slot] || '' : ''
-  const consigneeMismatch = ewayStatus === 'done' && !!bookedConsignee && normText(bookedConsignee.split(',')[0]) !== normText(consigneeName.split(',')[0])
-  const STEPS = ['Shipment', 'Goods', 'Charges']
+  const consigneeMismatch = !!consigneeSource && !!bookedConsignee && normText(bookedConsignee.split(',')[0]) !== normText(consigneeName.split(',')[0])
+  const STEPS = ['E-way Bill', 'Goods', 'Terms']
   const weightOff = pickup.estWeightKg != null && enteredActual > 0 && Math.abs(enteredActual - pickup.estWeightKg) / pickup.estWeightKg > 0.1
   const goodsOk = !!actualWeightKg && !!packagesCount && packageRows.every((r) => r.boxId)
   // Everything the docket needs before it can be reviewed — each item jumps to the step that fixes it.
@@ -674,6 +748,8 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   ].filter(Boolean)
   const stepDone = [!!mode && ewayReady && !!consigneeName.trim(), goodsOk, false]
   const last = step === STEPS.length - 1
+  // Forward only once the steps before are complete; going back is always free.
+  const canGo = (i) => i <= step || stepDone.slice(0, i).every(Boolean)
   const card = 'space-y-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft'
   const miniHd = 'text-[12px] font-extrabold uppercase tracking-wider text-brand-orange-dark'
 
@@ -758,12 +834,9 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
       {ewayStatus === 'error' && <p className="rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">{ewayError}</p>}
       {ewayStatus === 'done' && ewayData && (
         <div className="space-y-2.5">
-          <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5">
-            <Icon name="checkCircle" className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-            <div className="min-w-0 text-[13px] text-emerald-800">
-              <p className="font-semibold">{ewayData.generatedBy ? 'Generated' : 'Verified'} · {ewayData.consignee.name}</p>
-              <p className="text-xs text-emerald-700">Invoice, consignee and goods filled · valid until {ewayData.validUntil}</p>
-            </div>
+          <div className="flex items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2">
+            <Icon name="checkCircle" className="h-5 w-5 shrink-0 text-emerald-600" />
+            <p className="min-w-0 self-center text-[14px] font-bold text-emerald-800">{ewayData.generatedBy ? 'Generated' : 'Fetched'} successfully</p>
             <button type="button" onClick={() => setEwayViewOpen(true)} className="ml-auto shrink-0 self-center rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold text-emerald-700 ring-1 ring-emerald-200 transition active:scale-95">View</button>
           </div>
         </div>
@@ -803,7 +876,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
 
   const multi = slot !== null
   const total = docketSlots(pickup).length
-  const ongoing = Math.min(total, docketSlots(pickup).filter((sl) => sl.done || sl.failed).length + 1) // the docket being worked on now
+  const ongoing = editing && slot !== null ? slot + 1 : Math.min(total, docketSlots(pickup).filter((sl) => sl.done || sl.failed).length + 1) // the docket being worked on now
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div ref={scrollRef} className="no-scrollbar flex-1 overflow-y-auto">
@@ -821,7 +894,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
           <div className="relative mt-4 grid grid-cols-3 rounded-2xl bg-white/70 p-1 ring-1 ring-orange-100">
             <span className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-xl bg-brand-orange shadow-[0_8px_18px_-8px_rgba(217,79,28,0.7)] transition-transform duration-300 ease-[cubic-bezier(.34,1.3,.64,1)]" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${step * 100}%)` }} />
             {STEPS.map((t, i) => (
-              <button key={t} type="button" onClick={() => setStep(i)} className={`relative z-10 flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[12.5px] font-bold transition-colors ${step === i ? 'text-white' : 'text-slate-500'}`}>
+              <button key={t} type="button" onClick={() => canGo(i) && setStep(i)} className={`relative z-10 flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[12.5px] font-bold transition-colors ${step === i ? 'text-white' : canGo(i) ? 'text-slate-500' : 'text-slate-300'}`}>
                 <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[10.5px] transition-colors ${stepDone[i] ? 'bg-emerald-500 text-white' : step === i ? 'bg-white/25 text-white' : 'bg-slate-200 text-slate-500'}`}>{stepDone[i] ? <Icon name="check" className="h-3 w-3" strokeWidth={3.2} /> : i + 1}</span>
                 <span className="truncate">{t}</span>
               </button>
@@ -838,8 +911,9 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
           <>
             <div className="flex items-center gap-3">
               <h3 className="shrink-0 text-[17px] font-extrabold tracking-tight">Mode</h3>
-              <ModeSlider value={mode} onChange={setMode} />
+              <ModeSlider value={mode} onChange={setMode} disabled={editing} />
             </div>
+            <div {...(!mode ? { inert: '' } : {})} className={`space-y-3.5 transition-opacity ${mode ? '' : 'pointer-events-none select-none opacity-40'}`}>
             <div className="flex items-center gap-2 px-1 text-[12.5px] text-slate-500">
               <Icon name="truck" className="h-4 w-4 shrink-0" strokeWidth={2} />
               <span className="truncate"><span className="font-bold tabular-nums text-slate-700">{vehicleNo || 'No vehicle'}</span>{[session?.name, session?.org].filter(Boolean).length ? ' · ' + [session?.name, session?.org].filter(Boolean).join(' · ') : ''}</span>
@@ -860,6 +934,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
               {ewayBlock}
             </div>
 
+            <div {...(!partiesOpen ? { inert: '' } : {})} className={`space-y-3.5 transition-opacity ${partiesOpen ? '' : 'pointer-events-none select-none opacity-40'}`}>
             <div className="space-y-2 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
               <BlockHead icon="user" title="Consignor" right={<span className="text-[12px] font-semibold text-slate-400">pickup from</span>} />
               <div className="min-w-0">
@@ -867,19 +942,21 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
                 <p className="text-[13px] leading-snug text-slate-500">{[consignorAddress, consignorCity, consignorPincode].filter(Boolean).join(', ')}</p>
               </div>
             </div>
-            <div className={`${card} !space-y-2`}>
-              <BlockHead icon="users" title="Consignee" right={consigneeSource ? <span className="text-[12px] font-semibold text-brand-orange-dark">from {consigneeSource}</span> : undefined} />
-              {consigneeName ? (
+            <div onClick={() => { if (!consigneeChange && !consigneeSource) setConsigneeChange(true) }} className={`${card} !space-y-2 ${!consigneeChange && !consigneeSource ? 'cursor-pointer active:bg-slate-50' : ''}`}>
+              <BlockHead icon="users" title="Consignee" right={consigneeSource ? <span className="text-[12px] font-semibold text-brand-orange-dark">from {consigneeSource}</span> : (!consigneeChange && !consigneeSource) ? <Icon name="search" className="h-[18px] w-[18px] text-slate-400" strokeWidth={2.2} /> : undefined} />
+              {consigneeName && !consigneeChange ? (
                 <div className="min-w-0">
                   <p className="text-[15px] font-bold leading-snug text-slate-800">{consigneeName.split(',')[0]}</p>
                   <p className="text-[13px] leading-snug text-slate-500">{[consigneeAddress, consigneeCity || consigneeName.split(',').slice(1).join(',').trim(), ewayData?.consignee?.state, consigneePincode].filter(Boolean).join(', ')}</p>
                   {consigneeGstin && <p className="mt-0.5 text-[12px] font-semibold tabular-nums text-slate-400">GSTIN {consigneeGstin}</p>}
                 </div>
               ) : (
-                <PartyPicker value={consigneeName} onPick={(c) => { setConsigneeName(c.name); setConsigneeAddress(c.address ?? ''); setConsigneeCity(c.city ?? ''); setConsigneePincode(c.pincode ?? '') }} />
+                <PartyPicker autoOpen={consigneeChange} value={consigneeName} onPick={(c) => { setConsigneeName(c.name); setConsigneeAddress(c.address ?? ''); setConsigneeCity(c.city ?? ''); setConsigneePincode(c.pincode ?? ''); setConsigneePicked(true); setConsigneeChange(false) }} />
               )}
               {consigneeMismatch && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">Consignee differs from the booking ({bookedConsignee}). E-way bill values have been used.</p>}
               {isOda && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">Pincode {consigneePincode} is an out-of-delivery area — ODA charge applies.</p>}
+            </div>
+            </div>
             </div>
           </>
         )}
@@ -950,9 +1027,9 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
                 </div>
               </div>
               <BoxSizeRows rows={packageRows} setRows={setPackageRows} totalBoxes={totalBoxes} cftToKg={cftToKg} />
-              {chargeableWeight > 0 && (
+              {goodsOk && packageRows.reduce((n, r) => n + (Number(r.qty) || 0), 0) === totalBoxes && chargeableWeight > 0 && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-navy px-4 py-2.5 text-white">
-                  <p className="text-[11.5px] text-white/65">Chargeable · actual {enteredActual} · vol {volKg.toFixed(1)}</p>
+                  <p className="text-[11.5px] text-white/65">Chargeable · min {MIN_CHARGEABLE_KG} · actual {enteredActual} · vol {volKg.toFixed(1)}</p>
                   <p className="text-[20px] font-extrabold tabular-nums leading-none">{chargeableWeight.toFixed(1)}<span className="ml-1 text-[12px] font-medium text-white/70">kg</span></p>
                 </div>
               )}
@@ -985,10 +1062,56 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
 
         {step === 2 && (
           <>
+            <div className={card}>
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-[17px] font-extrabold tracking-tight">Docket terms</h3>
+                <span className="flex items-center gap-3 text-[11.5px] font-semibold text-slate-500"><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-300" />Default</span><span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500" />Changed</span></span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  ['Payment', paymentTerm, setPaymentTerm, Object.values(PAYMENT_TERM).map((v) => ({ value: v, label: PAYMENT_TERM_LABEL[v] })), PAYMENT_TERM.TO_PAY],
+                  ['Risk', riskCover, setRiskCover, Object.values(RISK_COVER).map((v) => ({ value: v, label: RISK_COVER_LABEL[v] })), RISK_COVER.CARRIERS_RISK],
+                  ['Proof of delivery', podType, setPodType, Object.values(POD_TYPE).map((v) => ({ value: v, label: POD_TYPE_LABEL[v] })), POD_TYPE.EPOD],
+                  ['GST paid by', gstPayableBy, setGstPayableBy, [{ value: 'consignor', label: 'Consignor' }, { value: 'consignee', label: 'Consignee' }, { value: 'lt', label: 'LT' }], 'consignor'],
+                ].map(([label, value, set, options, def]) => {
+                  const cur = options.find((o) => o.value === value) ?? options[0]
+                  const changed = value !== def
+                  return (
+                    <label key={label} className={`relative block rounded-2xl px-3.5 py-2.5 text-left transition ${'bg-slate-50 ring-1 ring-slate-200'}`}>
+                      <span className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{label}<Icon name="chevronDown" className="h-4 w-4" strokeWidth={2.4} /></span>
+                      <span className={`mt-0.5 block truncate text-[17px] font-extrabold leading-tight ${changed ? 'text-red-600' : 'text-brand-navy'}`}>{cur.label}</span>
+                      <select aria-label={label} value={cur.value} onChange={(e) => set(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                        {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                    </label>
+                  )
+                })}
+              </div>
+              <div className="border-t border-slate-100 pt-3">
+                <Check checked={showInsurance || !!policyNo || !!insuredValue} onChange={(on) => { setShowInsurance(on); if (!on) { setPolicyNo(''); setInsuredValue('') } }}>
+                  <span className="text-[14.5px] font-bold text-brand-navy">Shipment has Insurance</span>
+                </Check>
+                {(showInsurance || !!policyNo || !!insuredValue) && (
+                  <div className="mt-2 grid grid-cols-2 gap-2.5">
+                    <Input label="Policy no." value={policyNo} onChange={(e) => setPolicyNo(e.target.value)} placeholder="P/123456" />
+                    <Fld label="Amount (₹)">
+                      <input className={INP} type="number" inputMode="decimal" min="0" value={insuredValue} onChange={(e) => setInsuredValue(e.target.value)} placeholder={invoiceValue ? String(invoiceValue) : '0'} />
+                    </Fld>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {!pricingAllowed ? (
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
+                <h3 className="text-[17px] font-extrabold tracking-tight text-slate-300">Pricing</h3>
+                <p className="mt-3 text-[14px] font-semibold text-slate-300">You’re not allowed to see the pricing of this docket</p>
+              </div>
+            ) : (
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft">
               <button type="button" onClick={() => setShowCharges((v) => !v)} className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left">
                 <span>
-                  <span className="flex items-center gap-2.5"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-brand-orange"><Icon name="rupee" className="h-[17px] w-[17px]" strokeWidth={2} /></span><span className="text-[16px] font-extrabold tracking-tight">Charges <span className="text-[12px] font-semibold text-slate-400">incl. GST</span></span></span>
+                  <span className="flex items-center gap-2.5"><span className="text-[17px] font-extrabold tracking-tight">Pricing <span className="text-[12px] font-semibold text-slate-400">incl. GST</span></span></span>
                   <span className="mt-2 block text-[28px] font-extrabold tabular-nums tracking-tight text-slate-900">{rs(pricing.total)}</span>
                 </span>
                 <span className="flex items-center gap-1 text-[13px] font-semibold text-brand-orange-dark">{showCharges ? 'Hide' : 'Breakup'}<Icon name="chevronDown" className={`h-4 w-4 transition-transform ${showCharges ? 'rotate-180' : ''}`} /></span>
@@ -1015,26 +1138,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
                 </div>
               )}
             </div>
-
-            <div className={card}>
-              <BlockHead icon="wallet" title="Docket terms" />
-              <div><span className={LBL}>Payment term</span><Seg equal value={paymentTerm} onChange={setPaymentTerm} options={Object.values(PAYMENT_TERM).map((v) => ({ value: v, label: PAYMENT_TERM_LABEL[v] }))} /></div>
-              <div><span className={LBL}>Risk cover</span><Seg equal value={riskCover} onChange={setRiskCover} options={Object.values(RISK_COVER).map((v) => ({ value: v, label: RISK_COVER_LABEL[v] }))} /></div>
-              <div><span className={LBL}>Proof of delivery</span><Seg equal value={podType} onChange={setPodType} options={Object.values(POD_TYPE).map((v) => ({ value: v, label: POD_TYPE_LABEL[v] }))} /></div>
-              <div><span className={LBL}>GST payable by</span><Seg equal value={gstPayableBy} onChange={setGstPayableBy} options={[{ value: 'consignor', label: 'Consignor' }, { value: 'consignee', label: 'Consignee' }, { value: 'lt', label: 'LT' }]} /></div>
-              <button type="button" onClick={() => setShowInsurance((v) => !v)} className="flex min-h-9 items-center gap-1 text-[13px] font-semibold text-slate-600">
-                Insurance &amp; client code <Icon name="chevronDown" className={`h-4 w-4 transition-transform ${showInsurance ? 'rotate-180' : ''}`} />
-              </button>
-              {showInsurance && (
-                <div className="space-y-3">
-                  <Input label="Policy name / no." value={policyNo} onChange={(e) => setPolicyNo(e.target.value)} placeholder="e.g. HDFC ERGO / P/123456" />
-                  <Fld label="Amount covered (₹)" hint={<button type="button" disabled={!invoiceValue} onClick={() => setInsuredValue(invoiceValue)} className="font-semibold text-brand-orange-dark disabled:opacity-40">= invoice</button>}>
-                    <input className={INP} type="number" inputMode="decimal" min="0" value={insuredValue} onChange={(e) => setInsuredValue(e.target.value)} placeholder="0" />
-                  </Fld>
-                  <Input label="Client code" value={clientCode} onChange={(e) => setClientCode(e.target.value.toUpperCase())} placeholder="Printed next to the consignor" />
-                </div>
-              )}
-            </div>
+            )}
           </>
         )}
       </div>
@@ -1043,8 +1147,9 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
       <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
         <div className="flex gap-2.5">
           {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="h-14 shrink-0 rounded-2xl bg-slate-100 px-5 text-[16px] font-bold text-brand-navy active:bg-slate-200">Back</button>}
-          {!last && <button type="button" onClick={() => setStep(step + 1)} className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl text-[17px] font-bold transition active:scale-[.98] ${missing.length === 0 ? 'bg-orange-100 text-brand-orange-dark' : 'bg-brand-orange text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)]'}`}>Next<Icon name="chevronRight" className="h-5 w-5" /></button>}
-          {(last || missing.length === 0) && <button type="button" disabled={missing.length > 0} onClick={() => setPreviewing(true)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition disabled:bg-slate-300 disabled:shadow-none active:scale-[.98]">{last ? 'Review docket' : 'Review'}<Icon name="chevronRight" className="h-5 w-5" /></button>}
+          <button type="button" disabled={missing.length > 0} onClick={() => setPreviewing(true)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-100 text-[17px] font-bold text-brand-orange-dark transition active:scale-[.98] disabled:bg-slate-100 disabled:text-slate-300">Preview</button>
+          {last && <button type="button" disabled={missing.length > 0} onClick={handleCreate} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none">Done<Icon name="check" className="h-5 w-5" strokeWidth={2.8} /></button>}
+          {!last && <button type="button" disabled={!stepDone[step]} onClick={() => setStep(step + 1)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none">Next<Icon name="chevronRight" className="h-5 w-5" /></button>}
         </div>
       </div>
       {ewayViewOpen && ewayData && (

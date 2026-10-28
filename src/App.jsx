@@ -11,6 +11,7 @@ import RoutePage from './pages/Route'
 import Exceptions from './pages/Exceptions'
 import PickupDetail from './pages/PickupDetail'
 import CreateDocket from './pages/CreateDocket'
+import DocketView from './pages/DocketView'
 import PrintLabels from './pages/PrintLabels'
 import ReportException from './pages/ReportException'
 import DocketsPlan from './pages/DocketsPlan'
@@ -116,6 +117,7 @@ export default function App() {
           <Route path="/scan" element={<RequireDriver><ScanEntry /></RequireDriver>} />
           <Route path="/pickup/:id" element={<RequireDriver><PickupDetail /></RequireDriver>} />
           <Route path="/pickup/:id/dockets" element={<RequireDriver><DocketsPlan /></RequireDriver>} />
+          <Route path="/pickup/:id/docket/:slot" element={<RequireDriver><DocketView /></RequireDriver>} />
           <Route path="/pickup/:id/details" element={<RequireDriver><CreateDocket /></RequireDriver>} />
           <Route path="/pickup/:id/print-labels" element={<RequireDriver><PrintLabels /></RequireDriver>} />
           <Route path="/pickup/:id/exception" element={<RequireDriver><ReportException /></RequireDriver>} />

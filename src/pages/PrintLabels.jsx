@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getPickup, preparePacks, buildSystemPacks, buildStockPacks } from '../data/prs'
-import TopBar from '../components/TopBar'
+import { fmtDocket, MODE_LABEL } from '../data/docketKit'
 import Icon from '../components/Icon'
-import { Button, ActionBar, Card } from '../components/ui'
 
 const DEFAULT_STOCK_RANGE = '900000001'
 
@@ -11,16 +10,16 @@ function Choice({ icon, title, sub, onClick }) {
   return (
     <button
       onClick={onClick}
-      className="w-full min-h-[64px] text-left rounded-2xl border border-slate-200 bg-white p-4 flex items-center gap-3 transition active:bg-slate-50"
+      className="flex w-full items-center gap-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 text-left shadow-soft transition active:scale-[.98] active:bg-slate-50"
     >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-        <Icon name={icon} className="w-5 h-5" />
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange">
+        <Icon name={icon} className="h-6 w-6" strokeWidth={2} />
       </span>
-      <span className="flex-1">
-        <span className="block text-sm font-semibold text-slate-900">{title}</span>
-        <span className="block text-xs text-slate-500 mt-0.5">{sub}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] font-extrabold leading-tight tracking-tight">{title}</span>
+        <span className="mt-0.5 block text-[13px] leading-snug text-slate-500">{sub}</span>
       </span>
-      <Icon name="chevronRight" className="w-4 h-4 text-slate-400" />
+      <Icon name="chevronRight" className="h-5 w-5 shrink-0 text-slate-300" strokeWidth={2.4} />
     </button>
   )
 }
@@ -96,110 +95,100 @@ export default function PrintLabels() {
     finish(buildStockPacks(stockRangeStart, expected, { linked: synced }))
   }
 
+  const primary = 'flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]'
+  const ghost = 'flex h-12 w-full items-center justify-center rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50'
+  const tile = 'block rounded-2xl bg-slate-50 px-4 py-2.5 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-orange'
+  const tileLbl = 'block text-[10.5px] font-bold uppercase tracking-wider text-slate-400'
+  const tileInp = 'w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none'
+  const note = 'rounded-xl px-3 py-2.5 text-[13px] font-medium'
+  const back = () => (step === 'choose' ? navigate(-1) : setStep('choose'))
+  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? 'Count vs printed' : step === 'stock-entry' ? 'Docket-book leaf' : 'Printer or app down'
+
   return (
-    <div className="flex-1 flex flex-col min-h-0">
-      <TopBar title="Print labels" back />
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-        <Card className="p-4 flex items-center justify-between">
-          <div>
-            <p className="text-sm font-semibold text-slate-900">{pickup.client}</p>
-            <p className="text-xs text-slate-500 mt-0.5">Docket {pickup.docketNumber}</p>
+    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
+      <div className="no-scrollbar flex-1 overflow-y-auto">
+        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-9 pt-2">
+          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+          <div className="relative flex items-center gap-3">
+            <button type="button" onClick={back} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
+            <div className="min-w-0">
+              <h1 className="text-[24px] font-extrabold leading-tight tracking-tight">Labels</h1>
+              <p className="truncate text-[13px] font-medium text-slate-500">{pickup.id} · {pickup.client}</p>
+            </div>
           </div>
-          <p className="text-sm font-semibold text-slate-900 tabular-nums">{expected} pkgs</p>
-        </Card>
+          <div className="relative mt-4 flex items-center rounded-2xl bg-white px-4 py-2 shadow-soft ring-1 ring-slate-200/70">
+            <span className="w-[72px] shrink-0 text-[13px] font-bold uppercase tracking-wider text-brand-orange-dark">{expected} pkgs</span>
+            <p className="flex-1 text-right text-[34px] font-extrabold leading-[37px] tracking-tight tabular-nums">{fmtDocket(pickup.docketNumber)}</p>
+          </div>
+        </div>
 
-        {step === 'choose' && isFullCase && (
-          <>
-            <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-500">Where were these printed?</p>
-            <Choice icon="printer" title="Pre-printed at office" sub="Labels were printed before you left. Count packs against them." onClick={() => { setPrintPlace('office'); setPrintedCount(String(expected)); setStep('reconcile') }} />
-            <Choice icon="pin" title="Print at site" sub="Count packs first, confirm, then print, stick and scan all." onClick={() => { setPrintPlace('site'); setPrintedCount(String(expected)); setStep('reconcile') }} />
-          </>
-        )}
+        <div className="relative -mt-5 space-y-3 rounded-t-[28px] bg-white px-5 pb-6 pt-5">
+          <h2 className="text-[17px] font-extrabold tracking-tight">{heading}</h2>
 
-        {step === 'choose' && !isFullCase && (
-          <>
-            <p className="text-[13px] font-semibold uppercase tracking-wide text-slate-500">How will you label these packages?</p>
-            <Choice icon="printer" title="Printer" sub="Collect details in-app, print, stick and scan all." onClick={handlePrinterConfirm} />
-            <Choice icon="tag" title="Stock stickers" sub="Use a pre-printed docket-book leaf instead." onClick={() => setStep('stock-entry')} />
-          </>
-        )}
+          {step === 'choose' && isFullCase && (
+            <>
+              <Choice icon="printer" title="Pre-printed at office" sub="Printed before you left. Count packs against them." onClick={() => { setPrintPlace('office'); setPrintedCount(String(expected)); setStep('reconcile') }} />
+              <Choice icon="pin" title="Print at site" sub="Count packs, confirm, then print, stick and scan." onClick={() => { setPrintPlace('site'); setPrintedCount(String(expected)); setStep('reconcile') }} />
+            </>
+          )}
 
-        {step === 'reconcile' && (
-          <Card className="p-4 space-y-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Count vs printed</p>
-              <p className="text-xs text-slate-500 mt-0.5">{printPlace === 'office' ? 'Go to site and count packs.' : 'Confirm the count in-app before printing.'}</p>
-            </div>
-            <label className="block">
-              <span className={LABEL}>Packs printed / pre-labelled</span>
-              <input type="number" inputMode="numeric" value={printedCount} onChange={(e) => setPrintedCount(e.target.value)} className={INPUT} />
-            </label>
-            <p className="text-xs text-slate-500">Actual pack count: <span className="font-medium text-slate-700">{expected}</span></p>
-            {Number(printedCount) < expected && Number(printedCount) > 0 && (
-              <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-2.5">
-                Fewer than expected. The shortfall ({expected - Number(printedCount)}) will use stock stickers.
-              </p>
-            )}
-            {Number(printedCount) > expected && (
-              <p className="text-xs text-sky-700 bg-sky-50 border border-sky-200 rounded-lg p-2.5">
-                More than expected. The extra labels will be voided; system count ({expected}) stays the truth.
-              </p>
-            )}
-          </Card>
-        )}
+          {step === 'choose' && !isFullCase && (
+            <>
+              <Choice icon="printer" title="Printer" sub="Collect details in-app, print, stick and scan all." onClick={handlePrinterConfirm} />
+              <Choice icon="tag" title="Stock stickers" sub="Use a pre-printed docket-book leaf instead." onClick={() => setStep('stock-entry')} />
+            </>
+          )}
 
-        {step === 'stock-entry' && (
-          <Card className="p-4 space-y-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-900">Docket-book leaf</p>
-              <p className="text-xs text-slate-500 mt-0.5">Hand-fill the docket no., pincode, date and mode on the leaf, then enter the starting serial below.</p>
-            </div>
-            <label className="block">
-              <span className={LABEL}>Starting stock serial (starts with 9)</span>
-              <input inputMode="numeric" value={stockRangeStart} onChange={(e) => setStockRangeStart(e.target.value)} className={INPUT} />
-            </label>
-            <p className="text-xs text-slate-500">{expected} consecutive serials will be used, one per pack.</p>
-          </Card>
-        )}
+          {step === 'reconcile' && (
+            <>
+              <p className="text-[13px] text-slate-500">{printPlace === 'office' ? 'Go to site and count the packs.' : 'Confirm the count before printing.'}</p>
+              <label className={tile}>
+                <span className={tileLbl}>Labels printed</span>
+                <input type="number" inputMode="numeric" value={printedCount} onChange={(e) => setPrintedCount(e.target.value)} className={tileInp} />
+              </label>
+              <p className="px-1 text-[13px] text-slate-500">Actual pack count <span className="font-extrabold text-brand-navy">{expected}</span></p>
+              {Number(printedCount) < expected && Number(printedCount) > 0 && (
+                <p className={`${note} bg-amber-50 text-amber-800`}>Fewer than expected. The {expected - Number(printedCount)} short will use stock stickers.</p>
+              )}
+              {Number(printedCount) > expected && (
+                <p className={`${note} bg-sky-50 text-sky-800`}>More than expected. Extra labels are voided; the system count ({expected}) stays.</p>
+              )}
+            </>
+          )}
 
-        {step === 'fallback' && (
-          <Card className="p-4 space-y-3 border-red-200">
-            <div>
-              <p className="text-sm font-semibold text-red-700">System or printer down</p>
-              <p className="text-xs text-slate-500 mt-0.5">Hand-fill stock stickers now and write the serial range on the docket leaf. Link them in-app once you're back online. The first hub will reprint system stickers.</p>
-            </div>
-            <label className="block">
-              <span className={LABEL}>Serial range written on the leaf</span>
-              <input inputMode="numeric" value={stockRangeStart} onChange={(e) => setStockRangeStart(e.target.value)} className={INPUT} />
-            </label>
-            {synced && (
-              <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">Linked. The first hub will reprint system stickers.</p>
-            )}
-          </Card>
-        )}
+          {step === 'stock-entry' && (
+            <>
+              <p className="text-[13px] text-slate-500">Hand-fill the docket no., pincode, date and mode on the leaf, then enter the first serial.</p>
+              <label className={tile}>
+                <span className={tileLbl}>Starting serial · starts with 9</span>
+                <input inputMode="numeric" value={stockRangeStart} onChange={(e) => setStockRangeStart(e.target.value)} className={tileInp} />
+              </label>
+              <p className="px-1 text-[13px] text-slate-500">{expected} serials in a row, one per pack.</p>
+            </>
+          )}
 
-        {step !== 'fallback' && (
-          <Button variant="danger" size="md" block onClick={() => setStep('fallback')}>
-            Printer or app failed at site
-          </Button>
-        )}
+          {step === 'fallback' && (
+            <>
+              <p className="text-[13px] text-slate-500">Hand-fill stock stickers and note the serial range on the leaf. Link them here once you're back online; the first hub reprints system stickers.</p>
+              <label className={tile}>
+                <span className={tileLbl}>Serial range on the leaf</span>
+                <input inputMode="numeric" value={stockRangeStart} onChange={(e) => setStockRangeStart(e.target.value)} className={tileInp} />
+              </label>
+              {synced && <p className={`${note} bg-emerald-50 text-emerald-800`}>Linked. The first hub will reprint system stickers.</p>}
+            </>
+          )}
+
+          {step !== 'fallback' && (
+            <button type="button" onClick={() => setStep('fallback')} className="block w-full pt-2 text-center text-[13px] font-semibold text-red-600 underline underline-offset-2">Printer or app failed at site</button>
+          )}
+        </div>
       </div>
 
-      {step === 'reconcile' && (
-        <ActionBar>
-          <Button block onClick={handlePrintedCountSubmit}>Continue to scanning</Button>
-        </ActionBar>
-      )}
-      {step === 'stock-entry' && (
-        <ActionBar>
-          <Button block onClick={handleStockConfirm}>Continue to scanning</Button>
-        </ActionBar>
-      )}
-      {step === 'fallback' && (
-        <ActionBar>
-          <Button block onClick={handleFallbackDone}>Continue to scanning</Button>
-          {!synced && <Button variant="secondary" block onClick={handleFallbackSync}>Sync now (back online)</Button>}
-        </ActionBar>
+      {(step === 'reconcile' || step === 'stock-entry' || step === 'fallback') && (
+        <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
+          <button type="button" onClick={step === 'reconcile' ? handlePrintedCountSubmit : step === 'stock-entry' ? handleStockConfirm : handleFallbackDone} className={primary}>Continue to scanning<Icon name="chevronRight" className="h-5 w-5" /></button>
+          {step === 'fallback' && !synced && <button type="button" onClick={handleFallbackSync} className={ghost}>Sync now (back online)</button>}
+        </div>
       )}
     </div>
   )
