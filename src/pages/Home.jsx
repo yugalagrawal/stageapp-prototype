@@ -169,8 +169,8 @@ export default function Home() {
                   <p className="mt-0.5 text-[14px] font-semibold text-brand-orange-dark">{current.client}</p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                <a href={`https://maps.google.com/?q=${encodeURIComponent(current.address + ', ' + current.city)}`} target="_blank" rel="noreferrer" aria-label="Navigate" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2} /></a>
-                <a href={`tel:${current.consignor.phone}`} aria-label={`Call ${current.consignor.name}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2} /></a>
+                <a href={`https://maps.google.com/?q=${encodeURIComponent(current.address + ', ' + current.city)}`} target="_blank" rel="noreferrer" aria-label="Navigate" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
+                <a href={`tel:${current.consignor.phone}`} aria-label={`Call ${current.consignor.name}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
                 </div>
               </div>
               <p className="mt-1.5 text-[14px] leading-snug text-slate-500">{current.address}</p>
@@ -182,8 +182,8 @@ export default function Home() {
                   ['box', current.estWeightKg ? `~${current.estWeightKg} kg` : '—'],
                   ['list', `~${estDockets(current)} ${estDockets(current) === 1 ? 'docket' : 'dockets'}`],
                 ].map(([icon, value]) => (
-                  <div key={icon} className="flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-50/70 px-2 ring-1 ring-orange-100">
-                    <Icon name={icon} className="h-4 w-4 shrink-0 text-brand-orange" strokeWidth={2} />
+                  <div key={icon} className="flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-50 px-2 ring-1 ring-slate-200">
+                    <Icon name={icon} className="h-4 w-4 shrink-0 text-brand-navy/60" strokeWidth={2} />
                     <span className="text-[13.5px] font-extrabold tracking-tight">{value}</span>
                   </div>
                 ))}
@@ -242,8 +242,8 @@ export default function Home() {
                           <span className="block truncate text-[13px] font-semibold text-brand-orange-dark">{p.client}</span>
                         </span>
                       </button>
-                      <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-[18px] w-[18px]" strokeWidth={2} /></a>
-                      <a href={`tel:${p.consignor.phone}`} aria-label={`Call ${p.consignor.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-[18px] w-[18px]" strokeWidth={2} /></a>
+                      <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
+                      <a href={`tel:${p.consignor.phone}`} aria-label={`Call ${p.consignor.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
                     </div>
                     <button onClick={() => navigate(`/pickup/${p.id}`)} className="mt-2 block w-full px-3.5 pb-2 text-left text-[13px] leading-snug text-slate-500"><span className="line-clamp-1">{p.address}</span></button>
                     <div className="px-3.5 pb-3.5">
@@ -253,7 +253,7 @@ export default function Home() {
                         <>
                           <div className="flex items-center gap-3 text-[12.5px] font-bold text-brand-navy">
                             {[['clock', pickupBefore(p.slot)], ['box', p.estWeightKg ? `~${p.estWeightKg} kg` : '—'], ['list', `~${estDockets(p)} ${estDockets(p) === 1 ? 'docket' : 'dockets'}`]].map(([icon, value]) => (
-                              <span key={icon} className="flex items-center gap-1 whitespace-nowrap"><Icon name={icon} className="h-3.5 w-3.5 text-brand-orange" strokeWidth={2} />{value}</span>
+                              <span key={icon} className="flex items-center gap-1 whitespace-nowrap"><Icon name={icon} className="h-3.5 w-3.5 text-brand-navy/60" strokeWidth={2} />{value}</span>
                             ))}
                           </div>
                           <button onClick={() => navigate(nextRouteFor(p))} className="mt-2.5 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-brand-orange text-[15.5px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">

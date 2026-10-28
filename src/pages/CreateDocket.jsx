@@ -199,6 +199,44 @@ function BoxSizeRows({ rows, setRows, totalBoxes, cftToKg }) {
 }
 
 // ---- Goods picker (pick fills description + HSN together) ------------------------------------------
+// Mode slider: a pill thumb glides between the four modes; tap, or press and drag across them.
+const MODE_ICON = {
+  surface: <Icon name="truck" className="h-[22px] w-[22px]" strokeWidth={2} />,
+  air: <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 10h4a2 2 0 0 1 0 4h-4l-4 7H9l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z" /></svg>,
+  rail: <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="3" width="14" height="14" rx="3" /><path d="M5 11h14M9 21l2-4M15 21l-2-4" /><circle cx="9" cy="14" r=".6" /><circle cx="15" cy="14" r=".6" /></svg>,
+  sea: <svg viewBox="0 0 24 24" className="h-[22px] w-[22px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 20c1 1 3 1 4 0s3-1 4 0 3 1 4 0 3-1 4 0 2 1 4 0M4 17l-1-5 18-5-2.3 8M12 3v4M8 8.5 7.5 12M15.5 8l-.5 3.5" /></svg>,
+}
+function ModeSlider({ value, onChange }) {
+  const items = Object.values(MODE)
+  const idx = items.indexOf(value)
+  const pick = (e) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const i = Math.min(items.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * items.length)))
+    if (items[i] !== value) onChange(items[i])
+  }
+  return (
+    <div
+      role="radiogroup" aria-label="Mode"
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); pick(e) }}
+      onPointerMove={(e) => { if (e.buttons) pick(e) }}
+      className="relative grid flex-1 touch-none select-none grid-cols-4 rounded-2xl bg-slate-100 p-1"
+    >
+      {idx >= 0 && (
+        <span
+          className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-xl bg-brand-orange shadow-[0_8px_18px_-8px_rgba(217,79,28,0.7)] transition-transform duration-300 ease-[cubic-bezier(.34,1.4,.64,1)]"
+          style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${idx * 100}%)` }}
+        />
+      )}
+      {items.map((m) => (
+        <button key={m} type="button" role="radio" aria-checked={m === value} className={`relative z-10 flex h-14 flex-col items-center justify-center gap-0.5 rounded-xl text-[12px] font-bold transition-colors ${m === value ? 'text-white' : 'text-slate-500'}`}>
+          {MODE_ICON[m]}
+          {MODE_LABEL[m]}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 function GoodsPicker({ value, onChange, onPick }) {
   const [open, setOpen] = useState(false)
   const results = searchGoods(value)
@@ -428,6 +466,8 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   const [ewayError, setEwayError] = useDraft(saved, 'ewayError', '')
   const [ewayData, setEwayData] = useDraft(saved, 'ewayData', null)
   const [ewayInfoOpen, setEwayInfoOpen] = useState(false)
+  const [genSoon, setGenSoon] = useState(false)
+  const [ewayViewOpen, setEwayViewOpen] = useState(false)
   const [ewayDeclared, setEwayDeclared] = useDraft(saved, 'ewayDeclared', false)
   const [ewayMandatorySpecial, setEwayMandatorySpecial] = useDraft(saved, 'ewayMandatorySpecial', '')
   const [partB, setPartB] = useDraft(saved, 'partB', { vehicleNo: null, by: null, busy: false, was: null })
@@ -493,8 +533,7 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   )
 
   const ewayNeed = ewayNeedCheck({ value: Number(invoiceValue) || 0, hsn: hsnCode, exempt: exemptGoodsFor(hsnCode), special: ewayMandatorySpecial })
-  useEffect(() => { if (ewayDeclared && ewayNeed.state !== 'ok') setEwayDeclared(false) }, [ewayDeclared, ewayNeed.state])
-  const ewayReady = ewayStatus !== 'manual' ? ewayStatus === 'done' || ewayStatus === 'unverified' : ewayNeed.state === 'ok' && ewayDeclared
+  const ewayReady = ewayStatus !== 'manual' ? ewayStatus === 'done' || ewayStatus === 'unverified' : true // None: nothing mandatory
   const canSubmit = !generated && !!mode && !!actualWeightKg && !!packagesCount && packageRows.every((r) => r.boxId) && consigneeName.trim() && ewayReady
 
   function applyEwayResult(r) {
@@ -621,37 +660,67 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
   // ---- Wizard -------------------------------------------------------------------------------------
   const partBShown = !!vehicleNo || !!partB.vehicleNo ? (partB.by === 'us' || !sameVehicle(partB.vehicleNo, vehicleNo)) : true
   const consigneeSource = ewayStatus === 'done' ? 'e-way bill' : ''
-  const STEPS = ['Shipment', 'Parties & goods', 'Charges']
+  const bookedConsignee = slot !== null ? pickup.bookedConsignees?.[slot] || '' : ''
+  const consigneeMismatch = ewayStatus === 'done' && !!bookedConsignee && normText(bookedConsignee.split(',')[0]) !== normText(consigneeName.split(',')[0])
+  const STEPS = ['Shipment', 'Goods', 'Charges']
   const weightOff = pickup.estWeightKg != null && enteredActual > 0 && Math.abs(enteredActual - pickup.estWeightKg) / pickup.estWeightKg > 0.1
   const goodsOk = !!actualWeightKg && !!packagesCount && packageRows.every((r) => r.boxId)
   // Everything the docket needs before it can be reviewed — each item jumps to the step that fixes it.
   const missing = [
     !mode && { label: 'Mode', step: 0 },
     !ewayReady && { label: 'E-way bill', step: 0 },
-    !consigneeName.trim() && { label: 'Consignee', step: 1 },
+    !consigneeName.trim() && { label: 'Consignee', step: 0 },
     !goodsOk && { label: 'Weight & boxes', step: 1 },
   ].filter(Boolean)
-  const stepDone = [!!mode && ewayReady, !!consigneeName.trim() && goodsOk, false]
+  const stepDone = [!!mode && ewayReady && !!consigneeName.trim(), goodsOk, false]
   const last = step === STEPS.length - 1
   const card = 'space-y-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft'
   const miniHd = 'text-[12px] font-extrabold uppercase tracking-wider text-brand-orange-dark'
 
+  function ewayRows() {
+    const d = ewayData
+    return [
+      ['E-way bill no.', d.ewayBillNo || ewayBillNo],
+      ['Generated on', d.generatedOn],
+      ['Valid until', d.validUntil],
+      ['Distance', d.distanceKm != null ? `${d.distanceKm} km` : ''],
+      ['From (consignor)', [consignorName, consignorCity, consignorPincode].filter(Boolean).join(', ')],
+      ['To (consignee)', [d.consignee?.name, d.consignee?.city, d.consignee?.pincode].filter(Boolean).join(', ')],
+      ['Consignee GSTIN', d.consignee?.gstin || 'URP'],
+      ['Invoice', [d.invoiceNo, d.invoiceDate].filter(Boolean).join(' · ')],
+      ['Invoice value', d.invoiceValue != null ? rs(d.invoiceValue) : ''],
+      ['Goods', d.goods?.description],
+      ['HSN', d.goods?.hsn],
+      ['Quantity', d.goods?.quantity],
+      ['Vehicle (Part B)', partB.vehicleNo || vehicleNo],
+      ['Transporter GSTIN', OUR_GSTIN],
+    ].filter(([, v]) => v !== '' && v != null)
+  }
+  function downloadEway() {
+    const rows = ewayRows().map(([k, v]) => `<tr><td style="padding:6px 12px;color:#64748b">${k}</td><td style="padding:6px 12px;font-weight:600">${v}</td></tr>`).join('')
+    const html = `<!doctype html><meta charset="utf-8"><title>E-way bill ${ewayData.ewayBillNo || ewayBillNo}</title><body style="font-family:system-ui;max-width:560px;margin:24px auto"><h2>E-way bill</h2><table style="border-collapse:collapse;width:100%">${rows}</table></body>`
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' }))
+    a.download = `eway-bill-${ewayData.ewayBillNo || ewayBillNo}.html`
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+
   const ewayBlock = ewayStatus !== 'manual' ? (
     <div className="space-y-3">
-      <Fld label={<span className="inline-flex items-center gap-1.5">E-way bill number<button type="button" onClick={(e) => { e.preventDefault(); setEwayInfoOpen(true) }} className="text-slate-400" aria-label="E-way bill cases"><Icon name="info" className="h-4 w-4" /></button></span>}>
-        <div className="flex gap-2">
-          <input
-            className={INP} inputMode="numeric" value={ewayBillNo} placeholder="12-digit number"
-            onChange={(e) => { setEwayBillNo(e.target.value.replace(/\D/g, '').slice(0, 12)); setEwayStatus('idle'); setEwayError(''); restoreFromPickup() }}
-          />
-          <Button size="md" className="h-11 shrink-0" disabled={!isPlausibleEwayBillNumber(ewayBillNo) || ewayStatus === 'loading'} onClick={handleFetch}>
-            {ewayStatus === 'loading' ? 'Fetching…' : 'Fetch'}
-          </Button>
-        </div>
-      </Fld>
+      <div className="relative">
+        <input
+          className={`${INP} pr-[92px] font-semibold tabular-nums tracking-wide`} inputMode="numeric" value={ewayBillNo} placeholder="Enter 12-digit number" aria-label="E-way bill number"
+          onChange={(e) => { setEwayBillNo(e.target.value.replace(/\D/g, '').slice(0, 12)); setEwayStatus('idle'); setEwayError(''); restoreFromPickup() }}
+        />
+        <button
+          type="button" disabled={!isPlausibleEwayBillNumber(ewayBillNo) || ewayStatus === 'loading'} onClick={handleFetch}
+          className="absolute right-1.5 top-1.5 h-9 rounded-xl bg-brand-orange px-4 text-[14px] font-bold text-white transition active:scale-95 disabled:bg-slate-100 disabled:text-slate-400"
+        >{ewayStatus === 'loading' ? 'Fetching…' : 'Fetch'}</button>
+      </div>
       {ewayStatus !== 'generate' && ewayStatus !== 'done' && (
-        <button type="button" onClick={() => { setEwayStatus('generate'); setEwayError('') }} className="min-h-8 text-[13px] font-semibold text-brand-orange-dark">
-          Don’t have one? Generate for the consignor
+        <button type="button" onClick={() => setGenSoon(true)} className="-mt-2 flex items-center gap-0.5 py-0.5 text-[12.5px] font-semibold text-brand-orange-dark">
+          Don’t have one? Generate for the consignor<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.4} />
         </button>
       )}
       {ewayStatus === 'generate' && (
@@ -695,36 +764,21 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
               <p className="font-semibold">{ewayData.generatedBy ? 'Generated' : 'Verified'} · {ewayData.consignee.name}</p>
               <p className="text-xs text-emerald-700">Invoice, consignee and goods filled · valid until {ewayData.validUntil}</p>
             </div>
+            <button type="button" onClick={() => setEwayViewOpen(true)} className="ml-auto shrink-0 self-center rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold text-emerald-700 ring-1 ring-emerald-200 transition active:scale-95">View</button>
           </div>
-          {partBShown && (
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3">
-              <div className="flex items-center gap-2">
-                <span className="rounded-md bg-amber-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white">PART B</span>
-                <span className="text-[13px] font-semibold text-slate-800">Vehicle on the bill</span>
-              </div>
-              {partB.by === 'us' && !partB.busy ? (
-                <p className="mt-1.5 text-xs font-medium text-emerald-700">✓ Updated to <span className="font-semibold">{partB.vehicleNo}</span>{partB.was && <span className="font-normal text-slate-500"> (was {partB.was})</span>}</p>
-              ) : (
-                <div className="mt-1.5 flex items-center justify-between gap-3">
-                  <p className="min-w-0 text-xs text-slate-500">Bill: <span className="font-medium text-slate-700">{partB.vehicleNo ?? 'none'}</span><br />Yours: <span className="font-medium text-slate-700">{vehicleNo || 'none'}</span></p>
-                  <Button size="sm" disabled={!vehicleNo || partB.busy} onClick={updatePartBVehicle}>{partB.busy ? 'Updating…' : 'Update vehicle'}</Button>
-                </div>
-              )}
-            </div>
-          )}
         </div>
       )}
     </div>
   ) : (
     <div className="space-y-3">
-      <p className={`rounded-lg px-3 py-2 text-[13px] font-medium ${ewayNeed.state === 'ok' ? 'bg-emerald-100 text-emerald-800' : ewayNeed.state === 'required' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
+      {ewayNeed.state !== 'pending' && <p className={`rounded-lg px-3 py-2 text-[13px] font-medium ${ewayNeed.state === 'ok' ? 'bg-emerald-100 text-emerald-800' : ewayNeed.state === 'required' ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-500'}`}>
         {ewayNeed.state === 'ok' ? `✓ Not required · ${ewayNeed.reason}` : ewayNeed.state === 'required' ? `Required · ${ewayNeed.msg}` : ewayNeed.msg}
-      </p>
+      </p>}
       {ewayNeed.note && <p className="text-xs text-amber-700">{ewayNeed.note}</p>}
-      <div className="grid grid-cols-2 gap-3">
-        <Input label="Invoice value (₹) *" type="number" inputMode="decimal" min="0" value={invoiceValue} onChange={(e) => setInvoiceValue(e.target.value)} placeholder="0" />
+      <div className="grid grid-cols-3 gap-2">
+        <Input label="Value (₹)" type="number" inputMode="decimal" min="0" value={invoiceValue} onChange={(e) => setInvoiceValue(e.target.value)} placeholder="0" />
         <Input
-          label="Goods HSN *" inputMode="numeric" placeholder="3304" value={hsnCode}
+          label="HSN" inputMode="numeric" placeholder="3304" value={hsnCode}
           hint={hsnCode ? (exemptGoodsFor(hsnCode) ? 'Exempt' : '') : undefined}
           onChange={(e) => {
             const code = e.target.value.replace(/\D/g, '').slice(0, 8)
@@ -733,19 +787,17 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
             if (hit && (!goodsDescription.trim() || goodsByHsn(hsnCode)?.name === goodsDescription)) setGoodsDescription(hit.name)
           }}
         />
+        <Select label="Job-work?" value={ewayMandatorySpecial} onChange={(e) => setEwayMandatorySpecial(e.target.value)}>
+          <option value="">Select</option>
+          <option value="none">No</option>
+          <option value="jobwork">Job-work</option>
+          <option value="handicraft">Handicraft</option>
+        </Select>
       </div>
-      <Select label="Inter-state job-work or handicraft? *" value={ewayMandatorySpecial} onChange={(e) => setEwayMandatorySpecial(e.target.value)}>
-        <option value="">Select</option>
-        <option value="none">No — neither</option>
-        <option value="jobwork">Inter-state job-work</option>
-        <option value="handicraft">Inter-state handicraft</option>
-      </Select>
-      {ewayNeed.state === 'ok' && (
-        <label className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] font-medium ${ewayDeclared ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700'}`}>
-          <input type="checkbox" checked={ewayDeclared} onChange={(e) => setEwayDeclared(e.target.checked)} className="mt-0.5 h-5 w-5 rounded accent-emerald-600" />
-          I declare no e-way bill is required for this docket.
-        </label>
-      )}
+      <label className={`flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] font-medium ${ewayDeclared ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-slate-200 bg-white text-slate-700'}`}>
+        <input type="checkbox" checked={ewayDeclared} onChange={(e) => setEwayDeclared(e.target.checked)} className="mt-0.5 h-5 w-5 rounded accent-emerald-600" />
+        Consignor declares no e-way bill is required.
+      </label>
     </div>
   )
 
@@ -763,175 +815,163 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
               <h1 className="truncate text-[24px] font-extrabold leading-tight tracking-tight">Create docket</h1>
               <p className="truncate text-[13px] font-medium text-slate-500">{pickup.id} · {pickup.client}</p>
             </div>
-            <div className="flex shrink-0 flex-col items-end gap-1.5 self-start">
-              {slot !== null && <span className="rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold tabular-nums shadow-soft ring-1 ring-slate-200/70">{ongoing}/{total} <span className="font-semibold text-slate-500">docket</span></span>}
-              {docketNumber && (
-                <div className="rounded-2xl bg-white px-3 py-1.5 text-right shadow-soft ring-1 ring-slate-200/70">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{MODE_LABEL[mode]}</p>
-                  <p className="text-[13px] font-extrabold tabular-nums">{fmtDocket(docketNumber)}</p>
-                </div>
-              )}
-            </div>
+            {slot !== null && <span className="shrink-0 self-start rounded-full bg-white px-2.5 py-1 text-[11.5px] font-extrabold tabular-nums shadow-soft ring-1 ring-slate-200/70">{ongoing}/{total} <span className="font-semibold text-slate-500">docket</span></span>}
           </div>
 
-          <div className="relative mt-4 flex rounded-2xl bg-white/70 p-1 ring-1 ring-orange-100">
+          <div className="relative mt-4 grid grid-cols-3 rounded-2xl bg-white/70 p-1 ring-1 ring-orange-100">
+            <span className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-xl bg-brand-orange shadow-[0_8px_18px_-8px_rgba(217,79,28,0.7)] transition-transform duration-300 ease-[cubic-bezier(.34,1.3,.64,1)]" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${step * 100}%)` }} />
             {STEPS.map((t, i) => (
-              <button key={t} type="button" onClick={() => setStep(i)} className={`flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl px-1 text-[13px] font-bold transition ${step === i ? 'bg-brand-orange text-white shadow-soft' : 'text-slate-500'}`}>
-                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${stepDone[i] ? 'bg-emerald-500 text-white' : step === i ? 'bg-white text-brand-orange' : 'bg-slate-200 text-slate-500'}`}>{stepDone[i] ? '✓' : i + 1}</span>
+              <button key={t} type="button" onClick={() => setStep(i)} className={`relative z-10 flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[12.5px] font-bold transition-colors ${step === i ? 'text-white' : 'text-slate-500'}`}>
+                <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[10.5px] transition-colors ${stepDone[i] ? 'bg-emerald-500 text-white' : step === i ? 'bg-white/25 text-white' : 'bg-slate-200 text-slate-500'}`}>{stepDone[i] ? <Icon name="check" className="h-3 w-3" strokeWidth={3.2} /> : i + 1}</span>
                 <span className="truncate">{t}</span>
               </button>
             ))}
+          </div>
+          <div className="relative mt-3 flex items-center rounded-2xl bg-white px-4 py-2 shadow-soft ring-1 ring-slate-200/70">
+            <span className="w-[72px] shrink-0 text-[13px] font-bold uppercase tracking-wider text-brand-orange-dark">{mode ? MODE_LABEL[mode] : ''}</span>
+            <p className={`flex-1 text-right text-[34px] font-extrabold leading-[37px] tracking-tight tabular-nums ${docketNumber ? 'text-brand-navy' : 'text-slate-300'}`}>{docketNumber ? fmtDocket(docketNumber) : '--- ---- ---'}</p>
           </div>
         </div>
 
       <div className="relative -mt-5 space-y-3.5 rounded-t-[28px] bg-white px-5 pb-8 pt-5">
         {step === 0 && (
           <>
-            <div className={card}>
-              <BlockHead icon="route" title="Service mode" />
-              <div className="grid grid-cols-4 gap-2">
-                {Object.values(MODE).map((m) => (
-                  <button key={m} type="button" onClick={() => setMode(m)} className={`h-12 rounded-xl border text-sm font-semibold transition ${mode === m ? 'border-brand-orange bg-brand-orange/10 text-brand-orange-dark' : 'border-slate-200 bg-white text-slate-600 active:bg-slate-50'}`}>{MODE_LABEL[m]}</button>
-                ))}
-              </div>
-              {!mode && <p className="text-xs text-slate-500">The docket number is generated from the mode.</p>}
+            <div className="flex items-center gap-3">
+              <h3 className="shrink-0 text-[17px] font-extrabold tracking-tight">Mode</h3>
+              <ModeSlider value={mode} onChange={setMode} />
             </div>
-            {(
-              <div className={card}>
-                <BlockHead icon="truck" title="Vehicle & e-way bill" />
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><Icon name="truck" className="h-[18px] w-[18px]" /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-bold tabular-nums text-slate-900">{vehicleNo || 'No vehicle'}</p>
-                    <p className="truncate text-xs text-slate-500">{[session?.name, session?.org].filter(Boolean).join(' · ')}</p>
-                  </div>
-                  <div className="inline-flex rounded-xl bg-slate-100 p-1 text-[13px] font-medium">
-                    {[['has', 'E-way bill'], ['none', 'None']].map(([k, label]) => {
-                      const active = (k === 'none') === (ewayStatus === 'manual')
-                      return (
-                        <button key={k} type="button" onClick={() => {
-                          if (active) return
-                          if (k === 'none') { restoreFromPickup(); setEwayStatus('manual'); setEwayError('') }
-                          else { setEwayStatus('idle'); setEwayMandatorySpecial(''); setEwayDeclared(false) }
-                        }} className={`min-h-9 rounded-lg px-3 transition ${active ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}>{label}</button>
-                      )
-                    })}
-                  </div>
+            <div className="flex items-center gap-2 px-1 text-[12.5px] text-slate-500">
+              <Icon name="truck" className="h-4 w-4 shrink-0" strokeWidth={2} />
+              <span className="truncate"><span className="font-bold tabular-nums text-slate-700">{vehicleNo || 'No vehicle'}</span>{[session?.name, session?.org].filter(Boolean).length ? ' · ' + [session?.name, session?.org].filter(Boolean).join(' · ') : ''}</span>
+            </div>
+            <div className={card}>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5">
+                  <h3 className="text-[17px] font-extrabold tracking-tight">E-way bill</h3>
+                  <button type="button" onClick={() => setEwayInfoOpen(true)} className="flex h-7 w-7 items-center justify-center text-slate-400" aria-label="E-way bill cases"><Icon name="info" className="h-[18px] w-[18px]" /></button>
                 </div>
-                <div className="border-t border-slate-100 pt-3.5">{ewayBlock}</div>
+                {ewayStatus !== 'done' && ewayStatus !== 'generate' && (
+                  <button type="button" onClick={() => {
+                    if (ewayStatus === 'manual') { setEwayStatus('idle'); setEwayMandatorySpecial(''); setEwayDeclared(false) }
+                    else { restoreFromPickup(); setEwayStatus('manual'); setEwayError('') }
+                  }} className="shrink-0 whitespace-nowrap text-right text-[11px] font-semibold text-red-600 underline underline-offset-2">{ewayStatus === 'manual' ? 'Click to enter an e-way bill' : 'Click if e-way bill not required'}</button>
+                )}
               </div>
-            )}
-            <div className={card}>
-              <BlockHead icon="list" title="Invoice & goods" />
-              <div className="grid grid-cols-2 gap-3">
-                <Input label="Invoice no." value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} placeholder="INV/26-27/001" />
-                <Input label="Date" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
-                {ewayStatus !== 'manual' && <Input label="Value incl. GST (₹)" type="number" inputMode="decimal" min="0" value={invoiceValue} onChange={(e) => setInvoiceValue(e.target.value)} placeholder="0" className="col-span-2" />}
-              </div>
-              <Fld label="Goods" hint="pick to fill HSN">
-                <GoodsPicker value={goodsDescription} onChange={setGoodsDescription} onPick={(g) => { setGoodsDescription(g.name); setHsnCode(g.hsn) }} />
-              </Fld>
-              {ewayStatus !== 'manual' && (
-                <Input
-                  label="HSN" inputMode="numeric" placeholder="3304" value={hsnCode}
-                  onChange={(e) => {
-                    const code = e.target.value.replace(/\D/g, '').slice(0, 8)
-                    setHsnCode(code)
-                    const hit = goodsByHsn(code)
-                    if (hit && (!goodsDescription.trim() || goodsByHsn(hsnCode)?.name === goodsDescription)) setGoodsDescription(hit.name)
-                  }}
-                />
-              )}
+              {ewayBlock}
             </div>
 
-          </>
-        )}
-
-        {step === 1 && (
-          <>
-            <div className={card}>
-              <BlockHead icon="users" title="Consignee" right={consigneeSource ? <span className="text-[12px] font-semibold text-brand-orange-dark">from {consigneeSource}</span> : <span className="text-[12px] font-semibold text-slate-400">deliver to</span>} />
-              <PartyPicker value={consigneeName} onPick={(c) => { setConsigneeName(c.name); setConsigneeAddress(c.address ?? ''); setConsigneeCity(c.city ?? ''); setConsigneePincode(c.pincode ?? '') }} />
-              {consigneeName && (
-                <p className="text-xs text-slate-500">{[consigneeAddress, consigneeCity, consigneePincode].filter(Boolean).join(', ')}</p>
+            <div className="space-y-2 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
+              <BlockHead icon="user" title="Consignor" right={<span className="text-[12px] font-semibold text-slate-400">pickup from</span>} />
+              <div className="min-w-0">
+                <p className="text-[15px] font-bold leading-snug text-slate-800">{consignorName}</p>
+                <p className="text-[13px] leading-snug text-slate-500">{[consignorAddress, consignorCity, consignorPincode].filter(Boolean).join(', ')}</p>
+              </div>
+            </div>
+            <div className={`${card} !space-y-2`}>
+              <BlockHead icon="users" title="Consignee" right={consigneeSource ? <span className="text-[12px] font-semibold text-brand-orange-dark">from {consigneeSource}</span> : undefined} />
+              {consigneeName ? (
+                <div className="min-w-0">
+                  <p className="text-[15px] font-bold leading-snug text-slate-800">{consigneeName.split(',')[0]}</p>
+                  <p className="text-[13px] leading-snug text-slate-500">{[consigneeAddress, consigneeCity || consigneeName.split(',').slice(1).join(',').trim(), ewayData?.consignee?.state, consigneePincode].filter(Boolean).join(', ')}</p>
+                  {consigneeGstin && <p className="mt-0.5 text-[12px] font-semibold tabular-nums text-slate-400">GSTIN {consigneeGstin}</p>}
+                </div>
+              ) : (
+                <PartyPicker value={consigneeName} onPick={(c) => { setConsigneeName(c.name); setConsigneeAddress(c.address ?? ''); setConsigneeCity(c.city ?? ''); setConsigneePincode(c.pincode ?? '') }} />
               )}
+              {consigneeMismatch && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">Consignee differs from the booking ({bookedConsignee}). E-way bill values have been used.</p>}
               {isOda && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">Pincode {consigneePincode} is an out-of-delivery area — ODA charge applies.</p>}
             </div>
-
-            <div className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
-              <BlockHead icon="user" title="Consignor" right={<span className="text-[12px] font-semibold text-slate-400">pickup from</span>} />
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-slate-800">{consignorName}</p>
-                  <p className="truncate text-xs text-slate-500">{consignorCity} · {consignorPincode}</p>
-                </div>
-                {!consignorEditable && <button type="button" onClick={() => setConfirmConsignorEdit(true)} className="min-h-9 shrink-0 px-2 text-[13px] font-semibold text-slate-500">Edit</button>}
-              </div>
-              {confirmConsignorEdit && (
-                <div className="mt-3 space-y-2.5 rounded-xl border border-amber-200 bg-amber-50 p-3">
-                  <p className="text-xs text-amber-800">The consignor comes from the pickup. Edit only if the pickup details are wrong.</p>
-                  <div className="flex gap-2">
-                    <Button size="md" variant="secondary" onClick={() => setConfirmConsignorEdit(false)}>Keep locked</Button>
-                    <Button size="md" onClick={() => { setConsignorEditable(true); setConfirmConsignorEdit(false) }}>Edit anyway</Button>
-                  </div>
-                </div>
-              )}
-              {consignorEditable && (
-                <div className="mt-3 space-y-2.5">
-                  <input className={INP} aria-label="Consignor name" value={consignorName} onChange={(e) => setConsignorName(e.target.value)} />
-                  <input className={INP} aria-label="Consignor address" value={consignorAddress} onChange={(e) => setConsignorAddress(e.target.value)} placeholder="Address" />
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <input className={INP} aria-label="Consignor city" value={consignorCity} onChange={(e) => setConsignorCity(e.target.value)} placeholder="City" />
-                    <input className={INP} aria-label="Consignor pincode" inputMode="numeric" value={consignorPincode} onChange={(e) => setConsignorPincode(e.target.value)} placeholder="Pincode" />
-                  </div>
-                </div>
-              )}
-            </div>
           </>
         )}
 
+
         {step === 1 && (
           <>
-            <div className={card}>
-              <BlockHead icon="box" title="Goods details" />
-              <div className="grid grid-cols-2 gap-3">
+            {ewayStatus === 'done' ? (
+              <div className={`${card} !space-y-2.5`}>
+                <div className="flex items-end justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Invoice <Icon name="checkCircle" className="h-3.5 w-3.5 text-emerald-500" strokeWidth={2.4} /></p>
+                    <p className="truncate text-[22px] font-extrabold leading-tight tracking-tight">{invoiceNo || '—'}</p>
+                  </div>
+                  {invoiceDate && <span className="shrink-0 pb-0.5 text-[12.5px] font-semibold text-slate-500">{new Date(invoiceDate).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</span>}
+                </div>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-4 border-t border-slate-100 pt-2.5">
+                  {[['Content', goodsDescription], ['HSN', hsnCode], ['Value', invoiceValue ? rs(invoiceValue) : '']].map(([k, v]) => (
+                    <div key={k} className="min-w-0">
+                      <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{k}</p>
+                      <p className="truncate whitespace-nowrap text-[13.5px] font-bold leading-snug tabular-nums">{v || '—'}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className={`${card} !space-y-2.5`}>
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="text-[17px] font-extrabold tracking-tight">Invoice</h3>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Input label="Invoice no." value={invoiceNo} onChange={(e) => setInvoiceNo(e.target.value)} placeholder="INV/26-27/001" />
+                  <Input label="Date" type="date" value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
+                  {ewayStatus !== 'manual' && <Input label="Value incl. GST (₹)" type="number" inputMode="decimal" min="0" value={invoiceValue} onChange={(e) => setInvoiceValue(e.target.value)} placeholder="0" />}
+                  {ewayStatus !== 'manual' && (
+                    <Input
+                      label="HSN" inputMode="numeric" placeholder="3304" value={hsnCode}
+                      onChange={(e) => {
+                        const code = e.target.value.replace(/\D/g, '').slice(0, 8)
+                        setHsnCode(code)
+                        const hit = goodsByHsn(code)
+                        if (hit && (!goodsDescription.trim() || goodsByHsn(hsnCode)?.name === goodsDescription)) setGoodsDescription(hit.name)
+                      }}
+                    />
+                  )}
+                </div>
+                <Fld label="Goods" hint="pick to fill HSN">
+                  <GoodsPicker value={goodsDescription} onChange={setGoodsDescription} onPick={(g) => { setGoodsDescription(g.name); setHsnCode(g.hsn) }} />
+                </Fld>
+              </div>
+            )}
+            <div className={`${card} !space-y-3`}>
+              <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Goods details</p>
+              <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <Input label="Actual weight (kg) *" type="number" inputMode="decimal" min="0" value={actualWeightKg} onChange={(e) => setActualWeightKg(e.target.value)} placeholder={pickup.estWeightKg != null ? String(pickup.estWeightKg) : '0.0'} />
-                  {weightOff && <p className="mt-1 text-[11px] text-amber-600">Booked as {pickup.estWeightKg} kg</p>}
+                  <label className="block rounded-2xl bg-slate-50 px-3.5 py-2 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-orange">
+                    <span className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Packages *</span>
+                    <input type="number" inputMode="numeric" min="1" value={packagesCount} onChange={(e) => setPackagesCount(e.target.value)} placeholder={pickup.packagesEstimate != null ? String(pickup.packagesEstimate) : '0'} className="w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none placeholder:text-slate-300" />
+                  </label>
+                  {pickup.packagesEstimate != null && totalBoxes > 0 && totalBoxes !== pickup.packagesEstimate && <p className="mt-1 px-1 text-[11px] text-amber-600">Booked as {pickup.packagesEstimate}</p>}
                 </div>
                 <div>
-                  <Input label="Packages *" type="number" inputMode="numeric" min="1" value={packagesCount} onChange={(e) => setPackagesCount(e.target.value)} placeholder={pickup.packagesEstimate != null ? String(pickup.packagesEstimate) : '0'} />
-                  {pickup.packagesEstimate != null && totalBoxes > 0 && totalBoxes !== pickup.packagesEstimate && <p className="mt-1 text-[11px] text-amber-600">Booked as {pickup.packagesEstimate}</p>}
+                  <label className="block rounded-2xl bg-slate-50 px-3.5 py-2 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-orange">
+                    <span className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Weight (kg) *</span>
+                    <input type="number" inputMode="decimal" min="0" value={actualWeightKg} onChange={(e) => setActualWeightKg(e.target.value)} placeholder={pickup.estWeightKg != null ? String(pickup.estWeightKg) : '0'} className="w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none placeholder:text-slate-300" />
+                  </label>
+                  {weightOff && <p className="mt-1 px-1 text-[11px] text-amber-600">Booked as {pickup.estWeightKg} kg</p>}
                 </div>
               </div>
               <BoxSizeRows rows={packageRows} setRows={setPackageRows} totalBoxes={totalBoxes} cftToKg={cftToKg} />
-              <Select label="Content type" value={contentType} onChange={(e) => setContentType(e.target.value)}>
-                    <option value="">Select the nature of goods</option>
-                    {CONTENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                  </Select>
-              <Input label="Content description" value={contentDescription} onChange={(e) => setContentDescription(e.target.value)} placeholder="e.g. Cosmetics" />
-            </div>
-
-            <div className="flex items-center justify-between gap-3 rounded-3xl bg-brand-navy px-5 py-4 text-white">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-wide text-white/60">Chargeable weight</p>
-                <p className="text-[11px] text-white/60">{chargeableWeight > 0 ? `Actual ${enteredActual} kg · Volumetric ${volKg.toFixed(1)} kg` : 'Higher of actual and volumetric'}</p>
+              {chargeableWeight > 0 && (
+                <div className="flex items-center justify-between gap-3 rounded-2xl bg-brand-navy px-4 py-2.5 text-white">
+                  <p className="text-[11.5px] text-white/65">Chargeable · actual {enteredActual} · vol {volKg.toFixed(1)}</p>
+                  <p className="text-[20px] font-extrabold tabular-nums leading-none">{chargeableWeight.toFixed(1)}<span className="ml-1 text-[12px] font-medium text-white/70">kg</span></p>
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2.5">
+                <Select label="Content type" value={contentType} onChange={(e) => setContentType(e.target.value)}>
+                  <option value="">Select</option>
+                  {CONTENT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </Select>
+                <Input label="Description" value={contentDescription} onChange={(e) => setContentDescription(e.target.value)} placeholder="e.g. Cosmetics" />
               </div>
-              <p className="text-2xl font-semibold tabular-nums">{chargeableWeight.toFixed(1)}<span className="ml-1 text-sm font-medium text-white/70">kg</span></p>
-            </div>
-
-            <div className={card}>
-              <BlockHead icon="alert" title="Handling" />
-              <div className="flex flex-wrap gap-2">
+              <div className="flex items-center gap-2 border-t border-slate-100 pt-3">
+                <span className="mr-1 text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Handling</span>
                 {['Fragile', 'Hazardous'].map((f) => {
                   const on = handling.includes(f)
-                  return (
-                    <button key={f} type="button" onClick={() => setHandling((h) => (on ? h.filter((x) => x !== f) : [...h, f]))} className={`min-h-10 rounded-full border px-4 text-sm font-medium transition ${on ? (f === 'Hazardous' ? 'border-rose-300 bg-rose-50 text-rose-700' : 'border-amber-300 bg-amber-50 text-amber-700') : 'border-slate-200 text-slate-600'}`}>{on ? '✓ ' : ''}{f}</button>
-                  )
+                  return <button key={f} type="button" onClick={() => setHandling((h) => (on ? h.filter((x) => x !== f) : [...h, f]))} className={`h-8 rounded-full px-3.5 text-[13px] font-bold ring-1 transition active:scale-95 ${on ? 'bg-orange-50 text-brand-orange-dark ring-brand-orange' : 'bg-white text-slate-500 ring-slate-200'}`}>{f}</button>
                 })}
               </div>
               {handling.includes('Hazardous') && (
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   <Select label="Hazard class" value={hazardClass} onChange={(e) => setHazardClass(e.target.value)}>
                     <option value="">Select</option>
                     {HAZARD_CLASSES.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -1001,17 +1041,47 @@ function DocketFlow({ pickup, session, navigate, slot = null }) {
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        {missing.length > 0 && (
-          <button type="button" onClick={() => setStep(missing[0].step)} className="block w-full text-center text-[12.5px] font-bold text-rose-600">
-            Still needed: {missing.map((x) => x.label).join(' · ')}
-          </button>
-        )}
         <div className="flex gap-2.5">
           {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="h-14 shrink-0 rounded-2xl bg-slate-100 px-5 text-[16px] font-bold text-brand-navy active:bg-slate-200">Back</button>}
           {!last && <button type="button" onClick={() => setStep(step + 1)} className={`flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl text-[17px] font-bold transition active:scale-[.98] ${missing.length === 0 ? 'bg-orange-100 text-brand-orange-dark' : 'bg-brand-orange text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)]'}`}>Next<Icon name="chevronRight" className="h-5 w-5" /></button>}
           {(last || missing.length === 0) && <button type="button" disabled={missing.length > 0} onClick={() => setPreviewing(true)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition disabled:bg-slate-300 disabled:shadow-none active:scale-[.98]">{last ? 'Review docket' : 'Review'}<Icon name="chevronRight" className="h-5 w-5" /></button>}
         </div>
       </div>
+      {ewayViewOpen && ewayData && (
+        <div className="absolute inset-0 z-30 flex flex-col bg-white pt-[62px] text-brand-navy">
+          <div className="flex items-center gap-3 px-5">
+            <button type="button" onClick={() => setEwayViewOpen(false)} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
+            <div className="min-w-0">
+              <h2 className="text-[20px] font-extrabold leading-tight tracking-tight">E-way bill</h2>
+              <p className="truncate text-[13px] font-semibold tabular-nums text-slate-500">{ewayData.ewayBillNo || ewayBillNo}</p>
+            </div>
+          </div>
+          <div className="no-scrollbar mt-4 flex-1 overflow-y-auto px-5 pb-4">
+            <div className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft">
+              {ewayRows().map(([k, v]) => (
+                <div key={k} className="flex items-start justify-between gap-4 px-4 py-3">
+                  <span className="shrink-0 text-[13px] text-slate-500">{k}</span>
+                  <span className="text-right text-[14px] font-bold">{String(v)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="shrink-0 border-t border-slate-200 px-5 pb-4 pt-3">
+            <button type="button" onClick={downloadEway} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Download</button>
+          </div>
+        </div>
+      )}
+      {genSoon && (
+        <div className="absolute inset-0 z-30 flex flex-col bg-white px-5 pb-6 pt-[70px] text-brand-navy">
+          <button type="button" onClick={() => setGenSoon(false)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
+          <div className="flex flex-1 flex-col items-center justify-center text-center">
+            <span className="flex h-20 w-20 items-center justify-center rounded-3xl bg-orange-50 text-brand-orange"><Icon name="tag" className="h-9 w-9" strokeWidth={1.8} /></span>
+            <h2 className="mt-5 text-[26px] font-extrabold tracking-tight">Coming soon</h2>
+            <p className="mt-1.5 max-w-[260px] text-[14.5px] text-slate-500">Generate e-way bill for the consignor.</p>
+          </div>
+          <button type="button" onClick={() => setGenSoon(false)} className="h-14 w-full rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] active:scale-[.98]">Back to docket</button>
+        </div>
+      )}
       {ewayInfoOpen && <EwayInfoSheet onClose={() => setEwayInfoOpen(false)} />}
     </div>
   )

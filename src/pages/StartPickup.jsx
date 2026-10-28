@@ -39,15 +39,15 @@ export default function StartPickup() {
                 <p className="mt-0.5 text-[14px] font-semibold text-brand-orange-dark">{p.client}</p>
               </div>
               <div className="flex shrink-0 gap-2">
-                <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95"><Icon name="pin" className="h-5 w-5" strokeWidth={2} /></a>
-                <a href={`tel:${p.consignor.phone}`} aria-label={`Call ${p.consignor.name}`} className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95"><Icon name="phone" className="h-5 w-5" strokeWidth={2} /></a>
+                <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
+                <a href={`tel:${p.consignor.phone}`} aria-label={`Call ${p.consignor.name}`} className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
               </div>
             </div>
             <p className="mt-1.5 text-[14px] leading-snug text-slate-500">{p.address}</p>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[['clock', pickupBefore(p.slot)], ['box', p.estWeightKg ? `~${p.estWeightKg} kg` : '—'], ['list', `~${estDockets(p)} ${estDockets(p) === 1 ? 'docket' : 'dockets'}`]].map(([icon, value]) => (
-                <div key={icon} className="flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-orange-50/70 px-2 ring-1 ring-orange-100">
-                  <Icon name={icon} className="h-4 w-4 shrink-0 text-brand-orange" strokeWidth={2} />
+                <div key={icon} className="flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-50 px-2 ring-1 ring-slate-200">
+                  <Icon name={icon} className="h-4 w-4 shrink-0 text-brand-navy/60" strokeWidth={2} />
                   <span className="text-[13.5px] font-extrabold tracking-tight">{value}</span>
                 </div>
               ))}

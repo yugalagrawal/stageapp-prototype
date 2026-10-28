@@ -95,6 +95,13 @@ export const EXCEPTION_BADGE = {
 let pickups = [
   {
     id: 'PU-10231',
+    // Demo: 5 consignees booked; two dockets were already raised from the Web console before the driver arrived.
+    bookedConsignees: ['Titan Eye Plus, Delhi', 'Lenskart Store, Noida', 'Vision Express, Gurugram', 'Specsmakers, Faridabad', 'Eyewear Hub, Ghaziabad'],
+    dockets: [
+      { consignee: { name: 'Titan Eye Plus, Delhi' }, actualWeightKg: 24, volumetricWeightKg: 26, packagesCount: 2, docketNumber: '4820017345', createdVia: { source: 'web', name: 'Neha Sharma', phone: '98765 43210' } },
+      undefined,
+      { consignee: { name: 'Vision Express, Gurugram' }, actualWeightKg: 18, volumetricWeightKg: 18, packagesCount: 1, docketNumber: '4820017346', createdVia: { source: 'web', name: 'Amit Verma', phone: '99887 76655' } },
+    ],
     prsId: 'PRS-101',
     sequence: 1,
     client: 'Lenskart Solutions Pvt Ltd',
@@ -110,10 +117,10 @@ let pickups = [
     status: PICKUP_STATUS.PENDING,
     exception: null,
     consignee: null,
-    actualWeightKg: null,
-    volumetricWeightKg: null,
-    packagesCount: null,
-    awbFamily: null,
+    actualWeightKg: 42,
+    volumetricWeightKg: 44,
+    packagesCount: 3,
+    awbFamily: nextAwbFamily(),
     docketNumber: null,
     scannedCount: 0,
     packs: [],
@@ -525,7 +532,8 @@ export function startPickup(id) {
 // ---- Dockets at one pickup -----------------------------------------------------------------
 // One pickup can carry several dockets (one per consignee). The minimum comes from the consignees
 // booked on the pickup; the driver can add more on site. `docketCount` is what the driver confirmed,
-// `dockets[i]` holds docket i once created.
+// `dockets[i]` holds docket i once created. `createdVia` = { source: 'phone' | 'web', name } — a docket
+// raised from the Web console beforehand arrives with source 'web' and the creator's name.
 export const minDockets = (p) => Math.max(1, p?.bookedConsignees?.length || 1)
 export const docketCount = (p) => Math.max(minDockets(p), p?.docketCount || 0)
 export function setDocketCount(id, n) {
@@ -551,7 +559,7 @@ export function saveFieldDetails(id, { consignee, actualWeightKg, volumetricWeig
   if (!p) return null
   if (slot !== null) {
     p.dockets = p.dockets || []
-    p.dockets[slot] = { consignee, actualWeightKg: Number(actualWeightKg) || 0, volumetricWeightKg: Number(volumetricWeightKg) || 0, packagesCount: Number(packagesCount) || 0, docketNumber, docket }
+    p.dockets[slot] = { consignee, actualWeightKg: Number(actualWeightKg) || 0, volumetricWeightKg: Number(volumetricWeightKg) || 0, packagesCount: Number(packagesCount) || 0, docketNumber, docket, createdVia: { source: 'phone', name: 'You' } }
     const made = p.dockets.filter(Boolean)
     p.consignee = consignee
     p.actualWeightKg = made.reduce((n, d) => n + d.actualWeightKg, 0)

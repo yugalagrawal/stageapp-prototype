@@ -24,16 +24,19 @@ export default function DocketsPlan() {
   const all = allDocketsCreated(p)
   const set = (n) => { setDocketCount(id, n); bump((x) => x + 1) }
   const locked = made > 0 // once a docket exists the count can only grow
-  const nameOf = (sl) => (sl.done ? sl.done.consignee?.name : null) || sl.booked || `Consignee ${sl.index + 1}`
+  const nameOf = (sl) => (sl.done ? sl.done.consignee?.name : null) || sl.booked || 'Consignee yet to be added'
   const query = q.trim().toLowerCase()
-  const shown = query ? slots.filter((sl) => nameOf(sl).toLowerCase().includes(query) || String(sl.index + 1) === query) : slots
+  const byWeb = (sl) => sl.done?.createdVia?.source === 'web'
+  const filtered = query ? slots.filter((sl) => nameOf(sl).toLowerCase().includes(query) || String(sl.index + 1) === query) : slots
+  const shown = filtered.filter((sl) => !byWeb(sl))
+  const existing = filtered.filter(byWeb)
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
         <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
           <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
-          <button onClick={() => navigate(`/pickup/${id}`)} aria-label="Back" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
+          <button onClick={() => navigate("/home")} aria-label="Back" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
           <h1 className="relative mt-4 text-[30px] font-extrabold leading-tight tracking-tight">How many dockets?</h1>
           <p className="relative text-[15px] font-medium text-slate-500">{p.id} · {p.client}</p>
         </div>
@@ -61,27 +64,73 @@ export default function DocketsPlan() {
               {q && <button type="button" onClick={() => setQ('')} aria-label="Clear search" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="x" className="h-3.5 w-3.5" strokeWidth={2.4} /></button>}
             </label>
             <div className="space-y-3">
-              {shown.length === 0 && <p className="py-6 text-center text-[15px] font-medium text-slate-500">No consignee found</p>}
+              {shown.length === 0 && existing.length === 0 && <p className="py-6 text-center text-[15px] font-medium text-slate-500">No consignee found</p>}
               {shown.map((sl) => (
-                <div key={sl.index} className={`${CARD} flex items-center gap-3.5 p-4`}>
-                  <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[16px] font-extrabold ${sl.done ? 'bg-emerald-50 text-emerald-600' : sl.failed ? 'bg-slate-100 text-rose-600' : 'bg-orange-50 text-brand-orange'}`}>
-                    {sl.done ? <Icon name="check" className="h-5 w-5" strokeWidth={2.6} /> : sl.failed ? <Icon name="x" className="h-5 w-5" strokeWidth={2.6} /> : sl.index + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{nameOf(sl)}</span>
-                    <span className={`block truncate text-[13px] ${sl.failed ? 'font-semibold text-rose-600' : !sl.done && hasDraft(id, sl.index) ? 'font-semibold text-amber-600' : 'text-slate-500'}`}>{sl.done ? `Docket ${fmtDocket(sl.done.docketNumber)}` : sl.failed ? 'Docket failed' : hasDraft(id, sl.index) ? 'In progress · saved' : 'Docket not created'}</span>
-                  </span>
+                <div key={sl.index} className={`${sl.booked || sl.done || sl.failed ? CARD : 'rounded-3xl border border-dashed border-slate-300 bg-slate-50/70'} p-4`}>
+                  <div className="flex items-center gap-3.5">
+                    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${sl.done ? 'bg-emerald-50 text-emerald-600' : sl.failed ? 'bg-slate-100 text-rose-600' : (sl.booked ? 'bg-amber-50 text-amber-600' : 'bg-white text-slate-400 ring-1 ring-slate-200')}`}>
+                      <Icon name={sl.done ? 'check' : sl.failed ? 'x' : sl.booked ? 'clock' : 'plus'} className="h-5 w-5" strokeWidth={2.4} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{sl.booked && !sl.done ? sl.booked.split(',')[0] : nameOf(sl)}</span>
+                      {(sl.done || sl.failed || hasDraft(id, sl.index) || (sl.booked || '').includes(',')) && (
+                        <span className={`block truncate text-[13px] ${sl.failed ? 'font-semibold text-rose-600' : !sl.done && hasDraft(id, sl.index) ? 'font-semibold text-amber-600' : 'text-slate-500'}`}>{sl.done ? `Docket ${fmtDocket(sl.done.docketNumber)}` : sl.failed ? 'Docket failed' : hasDraft(id, sl.index) ? 'In progress · saved' : sl.booked.split(',').slice(1).join(',').trim()}</span>
+                      )}
+                    </span>
+                  </div>
                   {!sl.done && !sl.failed && (
-                    <div className="flex shrink-0 items-center gap-2">
-                      <button onClick={() => fail(sl.index, true)} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-[12px] font-bold text-rose-600 transition active:scale-95 active:bg-slate-200">Failed</button>
-                      <button onClick={() => navigate(`/pickup/${id}/details?slot=${sl.index}`)} className="rounded-xl bg-brand-orange px-4 py-2.5 text-[14px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-95">{hasDraft(id, sl.index) ? 'Continue' : 'Create docket'}</button>
+                    <div className="mt-3 flex items-center gap-2">
+                      <button onClick={() => fail(sl.index, true)} className="h-11 rounded-xl bg-slate-100 px-4 text-[13.5px] font-bold text-rose-600 transition active:scale-95 active:bg-slate-200">Mark Fail</button>
+                      <button onClick={() => navigate(`/pickup/${id}/details?slot=${sl.index}`)} className="h-11 flex-1 rounded-xl bg-brand-orange text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">{hasDraft(id, sl.index) ? 'Continue' : 'Create docket'}</button>
                     </div>
                   )}
-                  {sl.failed && <button onClick={() => fail(sl.index, false)} className="shrink-0 rounded-lg bg-slate-100 px-3 py-1.5 text-[12.5px] font-bold text-brand-navy transition active:scale-95 active:bg-slate-200">Undo</button>}
+                  {sl.failed && (
+                    <div className="mt-3 flex items-center justify-between gap-3">
+                      <span className="text-[13px] font-semibold text-rose-600">Marked failed</span>
+                      <button onClick={() => fail(sl.index, false)} className="shrink-0 rounded-lg bg-slate-100 px-3 py-1.5 text-[12.5px] font-bold text-brand-navy transition active:scale-95 active:bg-slate-200">Undo</button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
           </div>
+
+          {existing.length > 0 && (
+            <div>
+              <h2 className="mb-3 text-[18px] font-extrabold tracking-tight">Already created <span className="text-[14px] font-semibold text-slate-400">{existing.length}</span></h2>
+              <div className="space-y-3">
+                {existing.map((sl) => (
+                  <div key={sl.index} className={`${CARD} p-4`}>
+                    <div className="flex items-center gap-3.5">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Icon name="check" className="h-5 w-5" strokeWidth={2.6} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{nameOf(sl)}</span>
+                        <span className="block truncate text-[13px] text-slate-500">Docket {fmtDocket(sl.done.docketNumber)}</span>
+                      </span>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                      <span className="min-w-0">
+                        <span className="block text-[11.5px] font-semibold uppercase tracking-wide text-slate-400">Created by</span>
+                        <span className="block truncate text-[14px] font-bold">{sl.done.createdVia.name}</span>
+                      </span>
+                      <a href={`tel:${sl.done.createdVia.phone}`} aria-label={`Call ${sl.done.createdVia.name}`} className="flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand-navy/10 px-3.5 text-[13.5px] font-bold tabular-nums text-brand-navy transition active:scale-95 active:bg-brand-navy/20"><Icon name="phone" className="h-4 w-4" strokeWidth={2.2} />{sl.done.createdVia.phone}</a>
+                    </div>
+                    {sl.failed ? (
+                      <div className="mt-3 flex items-center justify-between gap-3">
+                        <span className="text-[13px] font-semibold text-rose-600">Marked failed</span>
+                        <button onClick={() => fail(sl.index, false)} className="shrink-0 rounded-lg bg-slate-100 px-3 py-1.5 text-[12.5px] font-bold text-brand-navy transition active:scale-95 active:bg-slate-200">Undo</button>
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex items-center gap-2">
+                        <button onClick={() => fail(sl.index, true)} className="h-11 rounded-xl bg-slate-100 px-4 text-[13.5px] font-bold text-rose-600 transition active:scale-95 active:bg-slate-200">Mark Fail</button>
+                        <button onClick={() => navigate(`/pickup/${id}/print-labels`)} className="flex h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-brand-orange text-[15px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">View &amp; Scan<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.6} /></button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
