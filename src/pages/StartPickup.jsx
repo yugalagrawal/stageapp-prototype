@@ -35,8 +35,8 @@ export default function StartPickup() {
           <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[22px] font-extrabold leading-tight tracking-tight">{p.consignor.name}</p>
-                <p className="mt-0.5 text-[14px] font-semibold text-brand-orange-dark">{p.client}</p>
+                <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight">{p.client}</p>
+                <p className="mt-0.5 text-[14px] font-semibold text-brand-orange-dark">{p.consignor.name}</p>
               </div>
               <div className="flex shrink-0 gap-2">
                 <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>

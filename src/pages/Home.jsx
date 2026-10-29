@@ -165,8 +165,8 @@ export default function Home() {
             <div className="p-5">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[22px] font-extrabold leading-tight tracking-tight">{current.consignor.name}</p>
-                  <p className="mt-0.5 text-[14px] font-semibold text-brand-orange-dark">{current.client}</p>
+                  <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight">{current.client}</p>
+                  <p className="mt-0.5 text-[14px] font-semibold text-brand-orange-dark">{current.consignor.name}</p>
                 </div>
                 <div className="flex shrink-0 gap-2">
                 <a href={`https://maps.google.com/?q=${encodeURIComponent(current.address + ', ' + current.city)}`} target="_blank" rel="noreferrer" aria-label="Navigate" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
@@ -238,8 +238,8 @@ export default function Home() {
                           {isDone ? <Icon name="check" className="h-[18px] w-[18px]" strokeWidth={2.6} /> : p.sequence}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{p.consignor.name}</span>
-                          <span className="block truncate text-[13px] font-semibold text-brand-orange-dark">{p.client}</span>
+                          <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{p.client}</span>
+                          <span className="block truncate text-[13px] font-semibold text-brand-orange-dark">{p.consignor.name}</span>
                         </span>
                       </button>
                       <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
