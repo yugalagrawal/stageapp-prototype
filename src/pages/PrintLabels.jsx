@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getPickup, preparePacks, buildSystemPacks, buildStockPacks } from '../data/prs'
 import { fmtDocket, MODE_LABEL } from '../data/docketKit'
 import Icon from '../components/Icon'
+import PrintStep from '../components/PrintStep'
 
 const DEFAULT_STOCK_RANGE = '900000001'
 
@@ -52,6 +53,8 @@ export default function PrintLabels() {
   const [printedCount, setPrintedCount] = useState('')
   const [stockRangeStart, setStockRangeStart] = useState(DEFAULT_STOCK_RANGE)
   const [synced, setSynced] = useState(false)
+  const [toPrint, setToPrint] = useState(null) // packs waiting for the Bluetooth printer
+  const [footSlot, setFootSlot] = useState(null)
 
   if (!pickup) return null
 
@@ -64,15 +67,22 @@ export default function PrintLabels() {
     navigate(`/pickup/${id}/scan`)
   }
 
+  // Print at site / Printer: labels are printed over Bluetooth first, then stuck and scanned.
+  function startPrint(packs) {
+    if (!packs.some((x) => x.source === 'system')) return finish(packs) // all stock stickers: nothing to print
+    setToPrint(packs); setStep('print')
+  }
+
   function handlePrintedCountSubmit() {
+    const go = printPlace === 'site' ? startPrint : finish // pre-printed at office: nothing to print now
     const printed = Number(printedCount) || 0
     if (printed === expected) {
-      finish(buildSystemPacks(family, expected))
+      go(buildSystemPacks(family, expected))
     } else if (printed < expected) {
       // Same-labelled ones stick+scan as printed; the shortfall gets extra
       // stock stickers so scanning can still reach the real pack count.
       const extra = expected - printed
-      finish([
+      go([
         ...buildSystemPacks(family, printed),
         ...buildStockPacks(stockRangeStart, extra),
       ])
@@ -80,12 +90,12 @@ export default function PrintLabels() {
       // More printed than actually packed — void the unused ones in-app;
       // system total (packagesCount) is the truth, so only `expected` packs
       // are real.
-      finish(buildSystemPacks(family, expected))
+      go(buildSystemPacks(family, expected))
     }
   }
 
   function handlePrinterConfirm() {
-    finish(buildSystemPacks(family, expected))
+    startPrint(buildSystemPacks(family, expected))
   }
 
   function handleStockConfirm() {
@@ -107,7 +117,7 @@ export default function PrintLabels() {
   const tileInp = 'w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none'
   const note = 'rounded-xl px-3 py-2.5 text-[13px] font-medium'
   const back = () => (step === 'choose' ? navigate(-1) : setStep('choose'))
-  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? 'Count vs printed' : step === 'stock-entry' ? 'Docket-book leaf' : 'Printer or app down'
+  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? 'Count vs printed' : step === 'print' ? 'Print labels' : step === 'stock-entry' ? 'Docket-book leaf' : 'Printer or app down'
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -183,15 +193,18 @@ export default function PrintLabels() {
             </>
           )}
 
-          {step !== 'fallback' && (
+          {step === 'print' && footSlot && <PrintStep count={toPrint.filter((x) => x.source === 'system').length} slot={footSlot} onDone={() => finish(toPrint)} />}
+
+          {step !== 'fallback' && step !== 'print' && (
             <button type="button" onClick={() => setStep('fallback')} className="block w-full pt-2 text-center text-[13px] font-semibold text-red-600 underline underline-offset-2">Printer or app failed at site</button>
           )}
         </div>
       </div>
 
+      {step === 'print' && <div ref={setFootSlot} className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3" />}
       {(step === 'reconcile' || step === 'stock-entry' || step === 'fallback') && (
         <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          <button type="button" onClick={step === 'reconcile' ? handlePrintedCountSubmit : step === 'stock-entry' ? handleStockConfirm : handleFallbackDone} className={primary}>Continue to scanning<Icon name="chevronRight" className="h-5 w-5" /></button>
+          <button type="button" onClick={step === 'reconcile' ? handlePrintedCountSubmit : step === 'stock-entry' ? handleStockConfirm : handleFallbackDone} className={primary}>{step === 'reconcile' && printPlace === 'site' ? 'Continue to print' : 'Continue to scanning'}<Icon name="chevronRight" className="h-5 w-5" /></button>
           {step === 'fallback' && !synced && <button type="button" onClick={handleFallbackSync} className={ghost}>Sync now (back online)</button>}
         </div>
       )}
