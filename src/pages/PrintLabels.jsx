@@ -6,10 +6,11 @@ import Icon from '../components/Icon'
 
 const DEFAULT_STOCK_RANGE = '900000001'
 
-function Choice({ icon, title, sub, onClick }) {
+function Choice({ icon, title, sub, onClick, i = 0 }) {
   return (
     <button
       onClick={onClick}
+      style={{ animation: `scan-rise .45s ${150 + i * 110}ms cubic-bezier(.2,.8,.3,1) both` }}
       className="flex w-full items-center gap-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 text-left shadow-soft transition active:scale-[.98] active:bg-slate-50"
     >
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange">
@@ -131,15 +132,15 @@ export default function PrintLabels() {
 
           {step === 'choose' && isFullCase && (
             <>
-              <Choice icon="printer" title="Pre-printed at office" sub="Printed before you left. Count packs against them." onClick={() => { setPrintPlace('office'); setPrintedCount(String(expected)); setStep('reconcile') }} />
-              <Choice icon="pin" title="Print at site" sub="Count packs, confirm, then print, stick and scan." onClick={() => { setPrintPlace('site'); setPrintedCount(String(expected)); setStep('reconcile') }} />
+              <Choice i={0} icon="printer" title="Pre-printed at office" sub="Printed before you left. Count packs against them." onClick={() => { setPrintPlace('office'); setPrintedCount(String(expected)); setStep('reconcile') }} />
+              <Choice i={1} icon="pin" title="Print at site" sub="Count packs, confirm, then print, stick and scan." onClick={() => { setPrintPlace('site'); setPrintedCount(String(expected)); setStep('reconcile') }} />
             </>
           )}
 
           {step === 'choose' && !isFullCase && (
             <>
-              <Choice icon="printer" title="Printer" sub="Collect details in-app, print, stick and scan all." onClick={handlePrinterConfirm} />
-              <Choice icon="tag" title="Stock stickers" sub="Use a pre-printed docket-book leaf instead." onClick={() => setStep('stock-entry')} />
+              <Choice i={0} icon="printer" title="Printer" sub="Collect details in-app, print, stick and scan all." onClick={handlePrinterConfirm} />
+              <Choice i={1} icon="tag" title="Stock stickers" sub="Use a pre-printed docket-book leaf instead." onClick={() => setStep('stock-entry')} />
             </>
           )}
 

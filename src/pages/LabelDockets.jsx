@@ -24,7 +24,7 @@ export default function LabelDockets() {
         </div>
         <div className="relative -mt-6 space-y-3 rounded-t-[32px] bg-white px-5 pb-8 pt-6">
           {rows.map((r) => (
-            <button key={r.index} onClick={() => navigate(r.state === 'done' ? `/pickup/${id}/docket/${r.index}` : r.state === 'scanning' ? `/pickup/${id}/scan` : `/pickup/${id}/print-labels?docket=${r.index}`)} className={`${CARD} flex w-full items-center gap-3.5 p-4 text-left transition active:bg-slate-50`}>
+            <button key={r.index} onClick={() => navigate(r.state === 'done' ? `/pickup/${id}/docket/${r.index}` : r.state === 'scanning' ? `/pickup/${id}/scan` : `/pickup/${id}/print-labels?docket=${r.index}`)} style={{ animation: `scan-rise .45s ${100 + r.index * 90}ms cubic-bezier(.2,.8,.3,1) both` }} className={`${CARD} flex w-full items-center gap-3.5 p-4 text-left transition active:bg-slate-50`}>
               <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${r.state === 'done' ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}><Icon name={r.state === 'done' ? 'check' : 'tag'} className="h-5 w-5" strokeWidth={2.4} /></span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{(r.d.consignee?.name || '').split(',')[0] || 'Consignee'}</span>
