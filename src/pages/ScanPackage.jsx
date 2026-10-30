@@ -91,7 +91,7 @@ export default function ScanPackage() {
                   <span className="absolute -right-3 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-orange px-1.5 text-[11px] font-extrabold text-white shadow">{total}</span>
                 </div>
                 {/* three boxes, each gets a label */}
-                {[['multi-a', -74], ['multi-b', 0], ['multi-c', 74]].map(([anim, fx], i) => (
+                {(total >= 3 ? [['multi-a', -74], ['multi-b', 0], ['multi-c', 74]] : total === 2 ? [['multi-a', -40], ['multi-b', 40]] : [['multi-a', 0]]).map(([anim, fx], i) => (
                   <div key={i} className="absolute top-[74px] h-[54px] w-[64px]" style={{ left: 83 + fx }}>
                     <span className="absolute inset-0 rounded-md border-2 border-[#C99F63] bg-[#E9C99B]" />
                     <span className="absolute left-1/2 top-0 h-[10px] w-[16px] -translate-x-1/2 bg-[#F3E3C4] ring-1 ring-[#C99F63]" />
@@ -102,7 +102,6 @@ export default function ScanPackage() {
                     {stage === 'stuck' && <span className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-white shadow" style={{ animation: 'scan-pop .4s ease-out both' }}><Icon name="check" className="h-3 w-3" strokeWidth={3.6} /></span>}
                   </div>
                 ))}
-                <span className="absolute inset-x-0 bottom-0 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400">{total} {total === 1 ? 'box' : 'boxes'}</span>
               </div>
             )}
             {stage === 'scan' && (
