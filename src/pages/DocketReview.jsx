@@ -30,16 +30,17 @@ export default function DocketReview() {
   const { id } = useParams()
   const navigate = useNavigate()
   const pickup = getPickup(id)
-  const [showPacks, setShowPacks] = useState(false)
+  const [open, setOpen] = useState(null) // docket whose pack IDs are shown
   if (!pickup) return null
 
   // Next actionable stop in route order, so the primary action moves on to the run.
   const nextStop = getPickups().find((p) => p.id !== id && p.status !== PICKUP_STATUS.PICKED_UP && p.status !== PICKUP_STATUS.REACHED_MINI_HUB)
   const readyForMiniHub = isReadyForMiniHub()
-  const dockets = (pickup.dockets || []).filter(Boolean)
-  const cta = nextStop ? { label: `Go to stop ${nextStop.sequence}`, sub: nextStop.client, go: () => navigate(`/pickup/${nextStop.id}`) }
+  const rows = (pickup.dockets || []).map((d, i) => d && { d, i, packs: pickup.packs.filter((x) => x.docket === i) }).filter(Boolean)
+  const dockets = rows.map((r) => r.d)
+  const cta = nextStop ? { label: 'Go to next stop', sub: nextStop.client, go: () => navigate(`/pickup/${nextStop.id}`) }
     : readyForMiniHub ? { label: 'Continue to Mini Hub drop', go: () => navigate('/mini-hub-scan') }
-    : { label: 'Back to pickups', go: () => navigate('/home') }
+    : { label: 'See pickup list', go: () => navigate('/home') }
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -69,32 +70,38 @@ export default function DocketReview() {
           </div>
 
           <div style={rise(550)}>
-            <h2 className="mb-3 text-[18px] font-extrabold tracking-tight">Dockets <span className="text-[14px] font-semibold text-slate-400">{dockets.length}</span></h2>
+            <h2 className="mb-3 text-[18px] font-extrabold tracking-tight">Dockets <span className="text-[14px] font-semibold text-slate-400">{rows.length}</span></h2>
             <div className="space-y-2.5">
-              {dockets.map((d, i) => (
-                <div key={i} className={`${CARD} flex items-center gap-3.5 p-4`} style={rise(620 + i * 90)}>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Icon name="check" className="h-5 w-5" strokeWidth={2.6} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{(d.consignee?.name || '').split(',')[0] || 'Consignee'}</span>
-                    <span className="block truncate text-[13px] tabular-nums text-slate-500">{fmtDocket(d.docketNumber)} · {d.packagesCount} pkg · all scanned</span>
-                  </span>
-                </div>
-              ))}
+              {rows.map((r, n) => {
+                const isOpen = open === r.i
+                return (
+                  <div key={r.i} className={`${CARD} overflow-hidden`} style={rise(620 + n * 90)}>
+                    <button type="button" onClick={() => setOpen(isOpen ? null : r.i)} className="flex w-full items-center gap-3.5 p-4 text-left active:bg-slate-50">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><Icon name="check" className="h-5 w-5" strokeWidth={2.6} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{(r.d.consignee?.name || '').split(',')[0] || 'Consignee'}</span>
+                        <span className="block truncate text-[13px] tabular-nums text-slate-500">{fmtDocket(r.d.docketNumber)} · {r.d.packagesCount} pkg · all scanned</span>
+                      </span>
+                      <span className="flex shrink-0 items-center gap-1 text-[12.5px] font-bold text-slate-500">Labels<Icon name="chevronDown" className={`h-4 w-4 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} strokeWidth={2.6} /></span>
+                    </button>
+                    <div className="grid transition-all duration-300 ease-out" style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}>
+                      <div className="overflow-hidden">
+                        <div className="divide-y divide-slate-100 border-t border-slate-100 bg-slate-50/60">
+                          {r.packs.map((pack, i) => (
+                            <div key={pack.packId} className="flex items-center gap-3 px-4 py-2.5" style={isOpen ? { animation: `scan-rise .35s ${i * 40}ms ease-out both` } : undefined}>
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[11px] font-extrabold tabular-nums text-slate-500 ring-1 ring-slate-200">{i + 1}</span>
+                              <span className="flex-1 text-[14.5px] font-bold tabular-nums tracking-wide">{pack.packId}</span>
+                              <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${pack.source === 'stock' ? 'bg-amber-50 text-amber-700' : 'bg-white text-slate-500 ring-1 ring-slate-200'}`}>{pack.source === 'stock' ? 'Stock' : 'System'}</span>
+                              <Icon name="check" className="h-4 w-4 text-emerald-500" strokeWidth={3} />
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })}
             </div>
-          </div>
-
-          <div style={rise(760)}>
-            <button type="button" onClick={() => setShowPacks((v) => !v)} className="flex w-full items-center justify-between py-1 text-left">
-              <span className="text-[18px] font-extrabold tracking-tight">Pack IDs <span className="text-[14px] font-semibold text-slate-400">{pickup.packs.length}</span></span>
-              <Icon name="chevronDown" className={`h-5 w-5 text-slate-400 transition-transform ${showPacks ? 'rotate-180' : ''}`} strokeWidth={2.4} />
-            </button>
-            {showPacks && (
-              <div className="mt-2 flex flex-wrap gap-2">
-                {pickup.packs.map((pack, i) => (
-                  <span key={pack.packId} className="rounded-full bg-slate-100 px-3 py-1.5 text-[12.5px] font-bold tabular-nums text-slate-700 ring-1 ring-slate-200" style={{ animation: `scan-pop .35s ${Math.min(i, 20) * 25}ms ease-out both` }}>{pack.packId}</span>
-                ))}
-              </div>
-            )}
           </div>
         </div>
       </div>
@@ -104,7 +111,7 @@ export default function DocketReview() {
           <span className="flex items-center gap-2 text-[19px] font-bold leading-tight">{cta.label}<Icon name="chevronRight" className="h-5 w-5" /></span>
           {cta.sub && <span className="text-[12.5px] font-medium leading-tight text-white/80">{cta.sub}</span>}
         </button>
-        {(nextStop || readyForMiniHub) && <button type="button" onClick={() => navigate('/home')} className="flex h-12 w-full items-center justify-center rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50">Back to pickups</button>}
+        {(nextStop || readyForMiniHub) && <button type="button" onClick={() => navigate('/home')} className="flex h-12 w-full items-center justify-center rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50">See pickup list</button>}
       </div>
     </div>
   )
