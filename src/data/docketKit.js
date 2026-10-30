@@ -9,8 +9,14 @@ export const PAYMENT_TERM = { PAID: 'paid', TO_PAY: 'to_pay', TBB: 'tbb' }
 export const PAYMENT_TERM_LABEL = { paid: 'Paid', to_pay: 'To-Pay', tbb: 'TBB' }
 export const RISK_COVER = { OWNERS_RISK: 'owners_risk', CARRIERS_RISK: 'carriers_risk' }
 export const RISK_COVER_LABEL = { owners_risk: 'Owner', carriers_risk: 'Carrier' }
-export const POD_TYPE = { EPOD: 'epod', HARDCOPY: 'hardcopy', CONSIGNOR_DC: 'consignor_dc' }
-export const POD_TYPE_LABEL = { epod: 'ePOD', hardcopy: 'Hardcopy', consignor_dc: 'Consignor DC' }
+export const POD_TYPE = { EPOD: 'epod', HARDCOPY: 'hardcopy', CONSIGNOR_DC: 'consignor_dc', CONSIGNEE_GRN: 'consignee_grn' }
+export const POD_TYPE_LABEL = { epod: 'ePOD', hardcopy: 'Hardcopy', consignor_dc: 'Consignor DC', consignee_grn: 'Consignee GRN' }
+
+// Docket Terms + "Print on docket" start from the client's configuration (console: Client Config → Docket Settings).
+// Demo: Lenskart has its own set; every other client uses the standard one.
+const STANDARD_TERMS = { paymentTerm: 'to_pay', riskCover: 'carriers_risk', gstPayableBy: 'consignor', podType: 'epod', printPricing: true }
+const CLIENT_DOCKET_TERMS = { lenskart: { paymentTerm: 'paid', riskCover: 'carriers_risk', gstPayableBy: 'consignor', podType: 'consignee_grn', printPricing: true } }
+export const clientTermsFor = (clientId) => CLIENT_DOCKET_TERMS[clientId] ?? STANDARD_TERMS
 
 export const CONTENT_TYPES = ['General Cargo', 'Cosmetics', 'Electronics', 'Pharmaceuticals', 'Perishables (Non-Frozen)', 'Textiles & Apparel', 'Documents', 'Furniture', 'Other']
 export const HAZARD_CLASSES = [

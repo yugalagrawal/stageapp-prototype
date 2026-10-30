@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDraft, getDraft, draftKey, clearDraft } from '../data/docketDrafts'
-import { getPickup, saveFieldDetails, docketSlots, allDocketsCreated } from '../data/prs'
+import { getPickup, saveFieldDetails, docketSlots, finishDockets } from '../data/prs'
 import { getSession } from '../data/session'
 import TopBar from '../components/TopBar'
 import Icon from '../components/Icon'
@@ -9,7 +9,7 @@ import DocketSheet from '../components/DocketSheet'
 import { COPY_OPTIONS } from '../components/docketSheetHtml.js'
 import { Button, ActionBar, Card, Chip } from '../components/ui'
 import {
-  MODE, MODE_LABEL, PAYMENT_TERM, PAYMENT_TERM_LABEL, RISK_COVER, RISK_COVER_LABEL, POD_TYPE, POD_TYPE_LABEL,
+  MODE, MODE_LABEL, PAYMENT_TERM, PAYMENT_TERM_LABEL, RISK_COVER, RISK_COVER_LABEL, POD_TYPE, POD_TYPE_LABEL, clientTermsFor,
   CONTENT_TYPES, HAZARD_CLASSES, BOX_MASTER, addBoxToMaster, emptyPackageRow, packageVolumeCft,
   peekNextDocketNumber, allocateDocketNumber, fmtDocket,
   exemptGoodsFor, goodsByHsn, searchGoods,
@@ -461,10 +461,10 @@ export default function CreateDocket() {
   const pickup = getPickup(id)
   const session = getSession()
   if (!pickup) return null
-  return <DocketFlow key={`${id}-${slot}`} pickup={pickup} session={session} navigate={navigate} slot={slot} editing={editing} />
+  return <DocketFlow key={`${id}-${slot}`} pickup={pickup} session={session} navigate={navigate} slot={slot} editing={editing} bill={qs.get('bill') || ''} noBill={qs.get('nobill') === '1'} />
 }
 
-function DocketFlow({ pickup, session, navigate, slot = null, editing = false }) {
+function DocketFlow({ pickup, session, navigate, slot = null, editing = false, bill = '', noBill = false }) {
   const dKey = draftKey(pickup.id, slot)
   const saved = getDraft(dKey)
   if (saved.ewayStatus === 'loading') saved.ewayStatus = 'idle'
@@ -472,6 +472,9 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
   const clientId = clientIdOf(pickup.client)
   const vehicleNo = session?.vehicle ?? ''
   const pricingAllowed = pricingAllowedFor(clientId)
+  const cfg = clientTermsFor(clientId)
+  const [doneAsk, setDoneAsk] = useState(false)
+  const [termAsk, setTermAsk] = useState(null) // asks before a client-configured default is changed
 
   const [mode, setMode] = useDraft(saved, 'mode', '')
   const [step, setStep] = useDraft(saved, 'step', 0)
@@ -490,7 +493,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
   const [consignorPincode, setConsignorPincode] = useDraft(saved, 'consignorPincode', pickup.pincode)
   const [consignorEditable, setConsignorEditable] = useDraft(saved, 'consignorEditable', false)
   const [confirmConsignorEdit, setConfirmConsignorEdit] = useState(false)
-  const [consigneeName, setConsigneeName] = useDraft(saved, 'consigneeName', slot !== null ? pickup.bookedConsignees?.[slot] || '' : '')
+  const [consigneeName, setConsigneeName] = useDraft(saved, 'consigneeName', '')
   const [consigneeAddress, setConsigneeAddress] = useDraft(saved, 'consigneeAddress', '')
   const [consigneeCity, setConsigneeCity] = useDraft(saved, 'consigneeCity', '')
   const [consigneePincode, setConsigneePincode] = useDraft(saved, 'consigneePincode', '')
@@ -523,20 +526,20 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
 
   // Document
   const [invoiceNo, setInvoiceNo] = useDraft(saved, 'invoiceNo', '')
-  const [invoiceDate, setInvoiceDate] = useDraft(saved, 'invoiceDate', new Date().toISOString().slice(0, 10))
+  const [invoiceDate, setInvoiceDate] = useDraft(saved, 'invoiceDate', '')
   const [invoiceValue, setInvoiceValue] = useDraft(saved, 'invoiceValue', '')
   const [goodsDescription, setGoodsDescription] = useDraft(saved, 'goodsDescription', '')
   const [hsnCode, setHsnCode] = useDraft(saved, 'hsnCode', '')
 
   // Terms
-  const [paymentTerm, setPaymentTerm] = useDraft(saved, 'paymentTerm', PAYMENT_TERM.TO_PAY)
-  const [riskCover, setRiskCover] = useDraft(saved, 'riskCover', RISK_COVER.CARRIERS_RISK)
-  const [gstPayableBy, setGstPayableBy] = useDraft(saved, 'gstPayableBy', 'consignor')
-  const [podType, setPodType] = useDraft(saved, 'podType', POD_TYPE.EPOD)
+  const [paymentTerm, setPaymentTerm] = useDraft(saved, 'paymentTerm', cfg.paymentTerm)
+  const [riskCover, setRiskCover] = useDraft(saved, 'riskCover', cfg.riskCover)
+  const [gstPayableBy, setGstPayableBy] = useDraft(saved, 'gstPayableBy', cfg.gstPayableBy)
+  const [podType, setPodType] = useDraft(saved, 'podType', cfg.podType)
   const [policyNo, setPolicyNo] = useDraft(saved, 'policyNo', '')
   const [insuredValue, setInsuredValue] = useDraft(saved, 'insuredValue', '')
 
-  const [printPricing, setPrintPricing] = useDraft(saved, 'printPricing', true)
+  const [printPricing, setPrintPricing] = useDraft(saved, 'printPricing', cfg.printPricing)
   const [chargeOverride, setChargeOverride] = useDraft(saved, 'chargeOverride', {})
 
   const started = !!mode
@@ -571,6 +574,12 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
     [JSON.stringify(chargesOn), clientId, enteredActual, volKg, isOda] // eslint-disable-line react-hooks/exhaustive-deps
   )
 
+  // Arrived from the Dockets screen with a bill number (or "no e-way bill"): start from there.
+  useEffect(() => {
+    if (editing || ewayStatus !== 'idle' || ewayBillNo) return
+    if (bill) { setEwayBillNo(bill); handleFetch(bill) } else if (noBill) setEwayStatus('manual')
+  }, [])
+
   const ewayNeed = ewayNeedCheck({ value: Number(invoiceValue) || 0, hsn: hsnCode, exempt: exemptGoodsFor(hsnCode), special: ewayMandatorySpecial })
   const ewayReady = ewayStatus !== 'manual' ? ewayStatus === 'done' || ewayStatus === 'unverified' : true // None: nothing mandatory
   const canSubmit = !generated && !!mode && !!actualWeightKg && !!packagesCount && packageRows.every((r) => r.boxId) && consigneeName.trim() && ewayReady
@@ -578,7 +587,6 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
   function applyEwayResult(r) {
     setEwayData(r)
     setPartB(r.partB?.vehicleNo ? { vehicleNo: r.partB.vehicleNo, by: 'bill', busy: false, was: null } : { vehicleNo: null, by: null, busy: false, was: null })
-    if (r.goods?.quantity != null) setPackagesCount(String(r.goods.quantity))
     setConsigneeGstin(r.consignee.gstin)
     setConsigneeName(r.consignee.name)
     setConsigneeCity(r.consignee.city)
@@ -600,9 +608,9 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
     setHsnCode((v) => (v === ewayData.goods.hsn ? '' : v))
     setEwayData(null)
   }
-  async function handleFetch() {
+  async function handleFetch(no = ewayBillNo) {
     setEwayStatus('loading'); setEwayError('')
-    try { applyEwayResult(await fetchEwayBill(ewayBillNo)) } catch (err) {
+    try { applyEwayResult(await fetchEwayBill(no)) } catch (err) {
       if (err.code === 'NOT_ASSIGNED') { setEwayStatus('notAssigned'); setEwayError(err.message); return }
       setEwayStatus('error'); setEwayError(err.message)
     }
@@ -690,6 +698,9 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
 
   // ---- Created ------------------------------------------------------------------------------------
   if (generated) {
+    const raised = (pickup.dockets || []).map((d, index) => d && { ...d, index }).filter(Boolean)
+    const expectedN = Math.max(pickup.bookedConsignees?.length || 1, raised.length)
+    const finish = () => { finishDockets(pickup.id); navigate(`/pickup/${pickup.id}/print-labels`, { replace: true }) }
     return (
       <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
         <div className="no-scrollbar flex-1 overflow-y-auto">
@@ -708,23 +719,44 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
             </div>
           </div>
           <div className="relative -mt-5 space-y-4 rounded-t-[28px] bg-white px-5 pb-6 pt-5">
-            <div className="grid grid-cols-3 gap-2">
-              {[['Packages', generated.awbCount], ['Weight', `${generated.totalWeightKg} kg`], ['Consignee', (generated.consignee?.name || '').split(',')[0]]].map(([k, v]) => (
-                <div key={k} className="min-w-0 rounded-2xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200">
-                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{k}</p>
-                  <p className="truncate text-[15px] font-extrabold leading-snug">{v || '—'}</p>
-                </div>
-              ))}
+            <div className="space-y-3 rounded-3xl border border-emerald-200 bg-emerald-50/70 p-4">
+              <p className="text-[16px] font-extrabold tracking-tight text-emerald-900">Raised {raised.length}{expectedN > raised.length ? ` of ${expectedN} expected` : ''}</p>
+              <div className="divide-y divide-emerald-100 rounded-2xl bg-white ring-1 ring-emerald-100">
+                {raised.map((d, i) => (
+                  <button key={i} type="button" onClick={() => navigate(`/pickup/${pickup.id}/docket/${d.index}`, { replace: true })} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left active:bg-slate-50">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-extrabold tabular-nums">{fmtDocket(d.docketNumber)}</span>
+                      <span className="block truncate text-[12.5px] text-slate-500">{(d.consignee?.name || '').split(',')[0]}</span>
+                    </span>
+                    <Icon name="chevronRight" className="h-4 w-4 shrink-0 text-slate-300" strokeWidth={2.4} />
+                  </button>
+                ))}
+              </div>
+              <p className="text-[14px] font-semibold text-emerald-900">All dockets done for {pickup.id} · {pickup.client}?</p>
+              <div className="flex gap-2.5">
+                <button type="button" onClick={() => navigate(`/pickup/${pickup.id}/dockets`, { replace: true })} className="h-12 flex-1 rounded-xl bg-white text-[14.5px] font-bold text-brand-navy ring-1 ring-slate-300 transition active:scale-[.98]">Add e-way bill</button>
+                <button type="button" onClick={() => (raised.length < expectedN ? setDoneAsk(true) : finish())} className="h-12 flex-1 rounded-xl bg-emerald-600 text-[14.5px] font-bold text-white transition active:scale-[.98]">Mark all done</button>
+              </div>
             </div>
-            <SheetViewer docket={generated} />
+            <div className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
+              <h3 className="text-[17px] font-extrabold tracking-tight">Start Labelling</h3>
+              <p className="text-[13.5px] text-slate-500">Print labels or use pre-printed ones for the boxes.</p>
+              <button type="button" onClick={finish} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-5 w-5" /></button>
+            </div>
           </div>
         </div>
-        <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          {slot !== null && !allDocketsCreated(pickup)
-            ? <button type="button" onClick={() => navigate(`/pickup/${pickup.id}/dockets`, { replace: true })} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Back to dockets ({pickup.dockets.filter(Boolean).length} of {docketSlots(pickup).length} done)<Icon name="chevronRight" className="h-5 w-5" /></button>
-            : <button type="button" onClick={() => navigate(`/pickup/${pickup.id}/print-labels`, { replace: true })} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Print labels<Icon name="chevronRight" className="h-5 w-5" /></button>}
-          <button type="button" onClick={handleShare} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50"><Icon name="navigate" className="h-[18px] w-[18px]" />{shareNote || 'Share docket details'}</button>
-        </div>
+        {doneAsk && (
+          <div className="absolute inset-0 z-30 flex items-end bg-slate-900/40" onClick={() => setDoneAsk(false)}>
+            <div onClick={(e) => e.stopPropagation()} className="w-full rounded-t-3xl bg-white px-5 pb-8 pt-5 text-brand-navy">
+              <h3 className="text-[19px] font-extrabold tracking-tight">Mark all done?</h3>
+              <p className="mt-1.5 text-[14.5px] leading-snug text-slate-500">{expectedN - raised.length} expected {expectedN - raised.length === 1 ? 'docket is' : 'dockets are'} not raised yet.</p>
+              <div className="mt-5 flex gap-2.5">
+                <button type="button" onClick={() => setDoneAsk(false)} className="h-14 flex-1 rounded-2xl bg-slate-100 text-[16px] font-bold text-brand-navy active:bg-slate-200">Not yet</button>
+                <button type="button" onClick={finish} className="h-14 flex-1 rounded-2xl bg-brand-orange text-[16px] font-bold text-white active:scale-[.98]">Mark all done</button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     )
   }
@@ -734,10 +766,9 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
   // Parties unlock once the e-way bill is fetched (or unverified), or the consignor declares none is required.
   const partiesOpen = ewayStatus === 'done' || ewayStatus === 'unverified' || (ewayStatus === 'manual' && ewayDeclared)
   const consigneeSource = ewayStatus === 'done' && normText(consigneeName.split(',')[0]) === normText((ewayData?.consignee?.name || '').split(',')[0]) ? 'e-way bill' : ''
-  const bookedConsignee = slot !== null ? pickup.bookedConsignees?.[slot] || '' : ''
-  const consigneeMismatch = !!consigneeSource && !!bookedConsignee && normText(bookedConsignee.split(',')[0]) !== normText(consigneeName.split(',')[0])
+  const booked = pickup.bookedConsignees || []
+  const consigneeMismatch = !!consigneeSource && booked.length > 0 && !booked.some((b) => normText(b.split(',')[0]) === normText(consigneeName.split(',')[0]))
   const STEPS = ['E-way Bill', 'Goods', 'Terms']
-  const weightOff = pickup.estWeightKg != null && enteredActual > 0 && Math.abs(enteredActual - pickup.estWeightKg) / pickup.estWeightKg > 0.1
   const goodsOk = !!actualWeightKg && !!packagesCount && packageRows.every((r) => r.boxId)
   // Everything the docket needs before it can be reviewed — each item jumps to the step that fixes it.
   const missing = [
@@ -790,7 +821,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
           onChange={(e) => { setEwayBillNo(e.target.value.replace(/\D/g, '').slice(0, 12)); setEwayStatus('idle'); setEwayError(''); restoreFromPickup() }}
         />
         <button
-          type="button" disabled={!isPlausibleEwayBillNumber(ewayBillNo) || ewayStatus === 'loading'} onClick={handleFetch}
+          type="button" disabled={!isPlausibleEwayBillNumber(ewayBillNo) || ewayStatus === 'loading'} onClick={() => handleFetch()}
           className="absolute right-1.5 top-1.5 h-9 rounded-xl bg-brand-orange px-4 text-[14px] font-bold text-white transition active:scale-95 disabled:bg-slate-100 disabled:text-slate-400"
         >{ewayStatus === 'loading' ? 'Fetching…' : 'Fetch'}</button>
       </div>
@@ -909,15 +940,6 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
       <div className="relative -mt-5 space-y-3.5 rounded-t-[28px] bg-white px-5 pb-8 pt-5">
         {step === 0 && (
           <>
-            <div className="flex items-center gap-3">
-              <h3 className="shrink-0 text-[17px] font-extrabold tracking-tight">Mode</h3>
-              <ModeSlider value={mode} onChange={setMode} disabled={editing} />
-            </div>
-            <div {...(!mode ? { inert: '' } : {})} className={`space-y-3.5 transition-opacity ${mode ? '' : 'pointer-events-none select-none opacity-40'}`}>
-            <div className="flex items-center gap-2 px-1 text-[12.5px] text-slate-500">
-              <Icon name="truck" className="h-4 w-4 shrink-0" strokeWidth={2} />
-              <span className="truncate"><span className="font-bold tabular-nums text-slate-700">{vehicleNo || 'No vehicle'}</span>{[session?.name, session?.org].filter(Boolean).length ? ' · ' + [session?.name, session?.org].filter(Boolean).join(' · ') : ''}</span>
-            </div>
             <div className={card}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-1.5">
@@ -934,7 +956,13 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
               {ewayBlock}
             </div>
 
-            <div {...(!partiesOpen ? { inert: '' } : {})} className={`space-y-3.5 transition-opacity ${partiesOpen ? '' : 'pointer-events-none select-none opacity-40'}`}>
+            {partiesOpen && (
+              <div className="flex items-center gap-3">
+                <h3 className="shrink-0 text-[17px] font-extrabold tracking-tight">Mode</h3>
+                <ModeSlider value={mode} onChange={setMode} disabled={editing} />
+              </div>
+            )}
+            <div {...(!(partiesOpen && mode) ? { inert: '' } : {})} className={`space-y-3.5 transition-opacity ${partiesOpen && mode ? '' : 'pointer-events-none select-none opacity-40'}`}>
             <div className="space-y-2 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
               <BlockHead icon="user" title="Consignor" right={<span className="text-[12px] font-semibold text-slate-400">pickup from</span>} />
               <div className="min-w-0">
@@ -953,9 +981,8 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
               ) : (
                 <PartyPicker autoOpen={consigneeChange} value={consigneeName} onPick={(c) => { setConsigneeName(c.name); setConsigneeAddress(c.address ?? ''); setConsigneeCity(c.city ?? ''); setConsigneePincode(c.pincode ?? ''); setConsigneePicked(true); setConsigneeChange(false) }} />
               )}
-              {consigneeMismatch && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">Consignee differs from the booking ({bookedConsignee}). E-way bill values have been used.</p>}
+              {consigneeMismatch && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800">This consignee is not on the booking. E-way bill values have been used.</p>}
               {isOda && <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-700">Pincode {consigneePincode} is an out-of-delivery area — ODA charge applies.</p>}
-            </div>
             </div>
             </div>
           </>
@@ -1014,16 +1041,15 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
                 <div>
                   <label className="block rounded-2xl bg-slate-50 px-3.5 py-2 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-orange">
                     <span className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Packages *</span>
-                    <input type="number" inputMode="numeric" min="1" value={packagesCount} onChange={(e) => setPackagesCount(e.target.value)} placeholder={pickup.packagesEstimate != null ? String(pickup.packagesEstimate) : '0'} className="w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none placeholder:text-slate-300" />
+                    <input type="number" inputMode="numeric" min="1" value={packagesCount} onChange={(e) => setPackagesCount(e.target.value)} className="w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none placeholder:text-slate-300" />
                   </label>
-                  {pickup.packagesEstimate != null && totalBoxes > 0 && totalBoxes !== pickup.packagesEstimate && <p className="mt-1 px-1 text-[11px] text-amber-600">Booked as {pickup.packagesEstimate}</p>}
+                  {ewayData?.goods?.quantity != null && <p className="mt-1 px-1 text-[11px] text-slate-400">E-way bill: {ewayData.goods.quantity} pcs</p>}
                 </div>
                 <div>
                   <label className="block rounded-2xl bg-slate-50 px-3.5 py-2 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-orange">
                     <span className="block text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Weight (kg) *</span>
-                    <input type="number" inputMode="decimal" min="0" value={actualWeightKg} onChange={(e) => setActualWeightKg(e.target.value)} placeholder={pickup.estWeightKg != null ? String(pickup.estWeightKg) : '0'} className="w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none placeholder:text-slate-300" />
+                    <input type="number" inputMode="decimal" min="0" value={actualWeightKg} onChange={(e) => setActualWeightKg(e.target.value)} className="w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none placeholder:text-slate-300" />
                   </label>
-                  {weightOff && <p className="mt-1 px-1 text-[11px] text-amber-600">Booked as {pickup.estWeightKg} kg</p>}
                 </div>
               </div>
               <BoxSizeRows rows={packageRows} setRows={setPackageRows} totalBoxes={totalBoxes} cftToKg={cftToKg} />
@@ -1069,10 +1095,10 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  ['Payment', paymentTerm, setPaymentTerm, Object.values(PAYMENT_TERM).map((v) => ({ value: v, label: PAYMENT_TERM_LABEL[v] })), PAYMENT_TERM.TO_PAY],
-                  ['Risk', riskCover, setRiskCover, Object.values(RISK_COVER).map((v) => ({ value: v, label: RISK_COVER_LABEL[v] })), RISK_COVER.CARRIERS_RISK],
-                  ['Proof of delivery', podType, setPodType, Object.values(POD_TYPE).map((v) => ({ value: v, label: POD_TYPE_LABEL[v] })), POD_TYPE.EPOD],
-                  ['GST paid by', gstPayableBy, setGstPayableBy, [{ value: 'consignor', label: 'Consignor' }, { value: 'consignee', label: 'Consignee' }, { value: 'lt', label: 'LT' }], 'consignor'],
+                  ['Payment', paymentTerm, setPaymentTerm, Object.values(PAYMENT_TERM).map((v) => ({ value: v, label: PAYMENT_TERM_LABEL[v] })), cfg.paymentTerm],
+                  ['Risk', riskCover, setRiskCover, Object.values(RISK_COVER).map((v) => ({ value: v, label: RISK_COVER_LABEL[v] })), cfg.riskCover],
+                  ['Proof of delivery', podType, setPodType, Object.values(POD_TYPE).map((v) => ({ value: v, label: POD_TYPE_LABEL[v] })), cfg.podType],
+                  ['GST paid by', gstPayableBy, setGstPayableBy, [{ value: 'consignor', label: 'Consignor' }, { value: 'consignee', label: 'Consignee' }, { value: 'lt', label: 'LT' }], cfg.gstPayableBy],
                 ].map(([label, value, set, options, def]) => {
                   const cur = options.find((o) => o.value === value) ?? options[0]
                   const changed = value !== def
@@ -1080,7 +1106,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
                     <label key={label} className={`relative block rounded-2xl px-3.5 py-2.5 text-left transition ${'bg-slate-50 ring-1 ring-slate-200'}`}>
                       <span className="flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-slate-400">{label}<Icon name="chevronDown" className="h-4 w-4" strokeWidth={2.4} /></span>
                       <span className={`mt-0.5 block truncate text-[17px] font-extrabold leading-tight ${changed ? 'text-red-600' : 'text-brand-navy'}`}>{cur.label}</span>
-                      <select aria-label={label} value={cur.value} onChange={(e) => set(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
+                      <select aria-label={label} value={cur.value} onChange={(e) => (e.target.value !== def && value === def ? setTermAsk({ label, def: options.find((o) => o.value === def)?.label, next: options.find((o) => o.value === e.target.value)?.label, apply: () => set(e.target.value) }) : set(e.target.value))} className="absolute inset-0 h-full w-full cursor-pointer opacity-0">
                         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                       </select>
                     </label>
@@ -1134,7 +1160,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
                   })}
                   <div className="flex min-h-10 items-center justify-between px-4 text-sm"><span className="text-slate-500">Subtotal</span><span className="font-medium tabular-nums">{rs(pricing.subtotal)}</span></div>
                   <div className="flex min-h-10 items-center justify-between px-4 text-sm"><span className="text-slate-500">GST @18%</span><span className="font-medium tabular-nums">{rs(pricing.gst)}</span></div>
-                  <div className="px-4 py-1"><Check checked={printPricing} onChange={setPrintPricing}><span className="text-[13px] text-slate-600">Print charges on docket</span></Check></div>
+                  <div className="px-4 py-1"><Check checked={printPricing} onChange={(on) => (on !== cfg.printPricing ? setTermAsk({ label: 'Print charges on docket', def: cfg.printPricing ? 'On' : 'Off', next: on ? 'On' : 'Off', apply: () => setPrintPricing(on) }) : setPrintPricing(on))}><span className="text-[13px] text-slate-600">Print charges on docket</span></Check></div>
                 </div>
               )}
             </div>
@@ -1152,6 +1178,18 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false })
           {!last && <button type="button" disabled={!stepDone[step]} onClick={() => setStep(step + 1)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none">Next<Icon name="chevronRight" className="h-5 w-5" /></button>}
         </div>
       </div>
+      {termAsk && (
+        <div className="absolute inset-0 z-30 flex items-end bg-slate-900/40" onClick={() => setTermAsk(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full rounded-t-3xl bg-white px-5 pb-8 pt-5 text-brand-navy">
+            <h3 className="text-[19px] font-extrabold tracking-tight">Change {termAsk.label}?</h3>
+            <p className="mt-1.5 text-[14.5px] leading-snug text-slate-500">Client configuration says <b className="text-brand-navy">{termAsk.def}</b>. Change to <b className="text-brand-navy">{termAsk.next}</b> for this docket?</p>
+            <div className="mt-5 flex gap-2.5">
+              <button type="button" onClick={() => setTermAsk(null)} className="h-14 flex-1 rounded-2xl bg-slate-100 text-[16px] font-bold text-brand-navy active:bg-slate-200">Keep {termAsk.def}</button>
+              <button type="button" onClick={() => { termAsk.apply(); setTermAsk(null) }} className="h-14 flex-1 rounded-2xl bg-brand-orange text-[16px] font-bold text-white active:scale-[.98]">Change</button>
+            </div>
+          </div>
+        </div>
+      )}
       {ewayViewOpen && ewayData && (
         <div className="absolute inset-0 z-30 flex flex-col bg-white pt-[62px] text-brand-navy">
           <div className="flex items-center gap-3 px-5">

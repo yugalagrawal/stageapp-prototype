@@ -98,9 +98,9 @@ let pickups = [
     // Demo: 5 consignees booked; two dockets were already raised from the Web console before the driver arrived.
     bookedConsignees: ['Titan Eye Plus, Delhi', 'Lenskart Store, Noida', 'Vision Express, Gurugram', 'Specsmakers, Faridabad', 'Eyewear Hub, Ghaziabad'],
     dockets: [
-      { consignee: { name: 'Titan Eye Plus, Delhi' }, actualWeightKg: 24, volumetricWeightKg: 26, packagesCount: 2, docketNumber: '4820017345', createdVia: { source: 'web', name: 'Neha Sharma', phone: '98765 43210' } },
+      { consignee: { name: 'Titan Eye Plus, Delhi' }, actualWeightKg: 24, volumetricWeightKg: 26, packagesCount: 2, docketNumber: '4820017345', ewayBillNo: '123456789005', createdVia: { source: 'web', name: 'Neha Sharma', phone: '98765 43210' } },
       undefined,
-      { consignee: { name: 'Vision Express, Gurugram' }, actualWeightKg: 18, volumetricWeightKg: 18, packagesCount: 1, docketNumber: '4820017346', createdVia: { source: 'web', name: 'Amit Verma', phone: '99887 76655' } },
+      { consignee: { name: 'Vision Express, Gurugram' }, actualWeightKg: 18, volumetricWeightKg: 18, packagesCount: 1, docketNumber: '4820017346', ewayBillNo: '123456789006', createdVia: { source: 'web', name: 'Amit Verma', phone: '99887 76655' } },
     ],
     prsId: 'PRS-101',
     sequence: 1,
@@ -544,6 +544,12 @@ export function setDocketCount(id, n) {
 export const docketSlots = (p) => Array.from({ length: docketCount(p) }, (_, i) => ({ index: i, booked: p.bookedConsignees?.[i] || null, done: p.dockets?.[i] || null, failed: !!p.failedDockets?.[i] }))
 // Every docket is either created or marked failed.
 export const allDocketsCreated = (p) => docketSlots(p).every((sl) => sl.done || sl.failed)
+// "All dockets done" with consignees still unraised: the driver moves on to labelling with what exists.
+export function finishDockets(id) {
+  const p = getPickup(id)
+  if (p && (p.dockets || []).some(Boolean)) p.status = PICKUP_STATUS.LABEL_PENDING
+  return p
+}
 // A docket that could not be raised (consignee refused, goods not ready…). Reversible until the pickup moves on.
 export function setDocketFailed(id, i, failed) {
   const p = getPickup(id)
