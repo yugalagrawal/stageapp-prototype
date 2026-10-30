@@ -188,13 +188,15 @@ export default function PrintLabels() {
                 <div className="flex items-center justify-between rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
                   <div>
                     <p className="text-[15px] font-bold">{site ? 'Labels to print' : 'Labels you have'}</p>
-                    <p className="text-[13px] text-slate-500">Docket has <span className="font-extrabold text-brand-navy">{expected}</span> {expected === 1 ? 'package' : 'packages'}</p>
+                    <p className="text-[13px] text-slate-500">{site ? 'One for every package of the docket' : <>Docket has <span className="font-extrabold text-brand-navy">{expected}</span> {expected === 1 ? 'package' : 'packages'}</>}</p>
                   </div>
+                  {site ? <span className="text-[28px] font-extrabold tabular-nums">{expected}</span> : (
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => setPrintedCount(String(Math.max(1, n - 1)))} disabled={n <= 1} aria-label="Fewer" className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-[22px] font-bold text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 disabled:opacity-35">−</button>
                     <span className="w-8 text-center text-[28px] font-extrabold tabular-nums">{n}</span>
                     <button type="button" onClick={() => setPrintedCount(String(Math.min(site ? expected : 99, n + 1)))} disabled={site && n >= expected} aria-label="More" className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-orange text-[22px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(217,79,28,.7)] transition active:scale-95 disabled:opacity-35">+</button>
                   </div>
+                  )}
                 </div>
                 {n < expected && n > 0 && <p className={`${note} bg-amber-50 text-amber-800`}>{expected - n} short. {expected - n === 1 ? 'That one' : 'Those'} will use a pre-printed stock sticker.</p>}
                 {n > expected && <p className={`${note} bg-sky-50 text-sky-800`}>More than the docket. Extra labels are voided; the system count ({expected}) stays.</p>}
