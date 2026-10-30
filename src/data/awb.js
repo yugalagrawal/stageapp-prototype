@@ -50,3 +50,13 @@ export function buildStockPackId(rangeStart, offset) {
   const serial = String(n).padStart(9, '0')
   return `${serial}${luhnCheckDigit(serial)}`
 }
+
+// A stock sticker's serial is read off the sticker when it is scanned — never typed. Demo: the next serial of the
+// driver's leaf, with a gap now and then because a leaf is not always in pure sequence.
+let stockSeq = 904021300
+let stockCalls = 0
+export function scanStockSerial() {
+  stockCalls += 1
+  stockSeq += stockCalls % 4 === 0 ? 2 : 1
+  return buildStockPackId(stockSeq, 0)
+}

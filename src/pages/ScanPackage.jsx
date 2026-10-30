@@ -58,9 +58,11 @@ export default function ScanPackage() {
     setBusy(true)
     setFlash((n) => n + 1)
     const next = mine.find((x) => !x.scanned)
-    setLast(next)
+    const stockPending = !next.packId // stock sticker: serial is read by the scan
+    setLast(stockPending ? null : next)
     timers.current.push(setTimeout(() => {
       const updated = scanNextPackage(id)
+      if (stockPending) setLast({ packId: next.packId })
       bump((n) => n + 1)
       const finished = updated.status === PICKUP_STATUS.PICKED_UP || updated.status === PICKUP_STATUS.LABEL_PENDING
       if (finished) {
@@ -94,7 +96,7 @@ export default function ScanPackage() {
           <div className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(90%_80%_at_50%_30%,#FFF7F0_0%,#FDE8D8_100%)] ring-1 ring-orange-100" style={{ height: 250 }}>
             <div className="pointer-events-none absolute inset-0 opacity-[.35]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
             {/* how-to loop: label floats in, sticks on the box, laser reads it */}
-            <div key={`how${next?.packId}`} className="absolute left-1/2 top-1/2 h-[150px] w-[220px] -translate-x-1/2 -translate-y-[44%]">
+            <div key={`how${next?.packId ?? done}`} className="absolute left-1/2 top-1/2 h-[150px] w-[220px] -translate-x-1/2 -translate-y-[44%]">
               <svg viewBox="0 0 220 150" className="absolute inset-0 h-full w-full">
                 <ellipse cx="110" cy="142" rx="86" ry="6" fill="#D94F1C" opacity=".12" />
                 <rect x="14" y="22" width="192" height="114" rx="8" fill="#E9C99B" stroke="#C99F63" strokeWidth="2.5" />
@@ -106,10 +108,10 @@ export default function ScanPackage() {
               {stage === 'stick' && <span className="absolute left-1/2 top-[86px] -ml-[54px] -mt-[29px] h-[58px] w-[108px] rounded-md border-2 border-dashed border-brand-orange" style={{ animation: 'how-target 1.4s ease-in-out infinite' }} />}
               {stage === 'stick' && <span className="absolute left-1/2 top-[132px] -ml-2.5 text-brand-orange" style={{ animation: 'how-arrow 1s ease-in-out infinite' }}><Icon name="chevronDown" className="h-5 w-5" strokeWidth={3} /></span>}
               {/* sticker */}
-              <div key={`${next?.packId}${stage}`} className="absolute left-1/2 top-[86px] -ml-[52px] -mt-[27px] h-[54px] w-[104px]" style={{ animation: stage === 'stick' ? 'how-hover 1.6s ease-in-out infinite' : stage === 'stuck' ? 'how-stick .6s ease-out forwards' : undefined }}>
+              <div key={`${next?.packId ?? done}${stage}`} className="absolute left-1/2 top-[86px] -ml-[52px] -mt-[27px] h-[54px] w-[104px]" style={{ animation: stage === 'stick' ? 'how-hover 1.6s ease-in-out infinite' : stage === 'stuck' ? 'how-stick .6s ease-out forwards' : undefined }}>
                 <div className="relative h-full w-full overflow-hidden rounded-md bg-white px-2 pb-1 pt-1.5 shadow-[0_6px_14px_-4px_rgba(26,43,74,.45)] ring-1 ring-slate-300">
-                  <Barcode code={next?.packId} className="h-[28px] w-full" />
-                  <p className="mt-0.5 text-center text-[8px] font-bold tracking-[.12em] tabular-nums text-slate-600">{next?.packId}</p>
+                  <Barcode code={next?.packId || '900000000'} className="h-[28px] w-full" />
+                  <p className="mt-0.5 text-center text-[8px] font-bold tracking-[.12em] tabular-nums text-slate-600">{next?.packId ?? 'PRE-PRINTED'}</p>
                   {stage === 'scan' && <span className="absolute bottom-0 top-0 w-[3px] bg-emerald-400" style={{ animation: 'how-sweep 1.1s ease-in-out infinite alternate', boxShadow: '0 0 10px 2px rgba(16,185,129,.7)' }} />}
                 </div>
               </div>
@@ -155,14 +157,14 @@ export default function ScanPackage() {
                 <Icon name="chevronRight" className="h-4 w-4 text-slate-300" strokeWidth={2.6} />
                 <span className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold transition-all duration-300 ${stage === 'scan' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-50 text-slate-400'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${stage === 'scan' ? 'bg-emerald-500' : 'bg-slate-300'}`}>2</span>Scan it</span>
               </div>
-              <p key={stage} className="text-center text-[17px] font-extrabold tracking-tight" style={{ animation: 'scan-rise .35s ease-out' }}>{stage === 'scan' ? 'Now scan the barcode' : 'Stick this label on the box'} <span className="font-semibold text-slate-400">· {remaining} left</span></p>
+              <p key={stage} className="text-center text-[17px] font-extrabold tracking-tight" style={{ animation: 'scan-rise .35s ease-out' }}>{stage === 'scan' ? (next && next.source === 'stock' ? 'Scan it to read its serial' : 'Now scan the barcode') : (next && next.source === 'stock' ? 'Stick a pre-printed sticker on the box' : 'Stick this label on the box')} <span className="font-semibold text-slate-400">· {remaining} left</span></p>
             </div>
           ) : <p className="text-center text-[14.5px] font-semibold text-slate-500">Done</p>}
 
           {/* one pip per package */}
           <div className="flex flex-wrap justify-center gap-2">
             {mine.map((x, i) => (
-              <span key={x.packId} className={`relative flex h-8 w-8 items-center justify-center rounded-full text-[11.5px] font-extrabold tabular-nums transition-colors duration-300 ${x.scanned ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400 ring-1 ring-slate-200'}`} style={x.scanned && i === done - 1 ? { animation: 'scan-pop .5s ease-out' } : undefined}>
+              <span key={i} className={`relative flex h-8 w-8 items-center justify-center rounded-full text-[11.5px] font-extrabold tabular-nums transition-colors duration-300 ${x.scanned ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400 ring-1 ring-slate-200'}`} style={x.scanned && i === done - 1 ? { animation: 'scan-pop .5s ease-out' } : undefined}>
                 {x.scanned ? <Icon name="check" className="h-4 w-4" strokeWidth={3.2} /> : i + 1}
                 {x.scanned && i === done - 1 && <span className="absolute inset-0 rounded-full bg-emerald-400" style={{ animation: 'scan-ping .8s ease-out forwards' }} />}
               </span>

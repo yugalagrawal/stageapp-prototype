@@ -33,7 +33,7 @@
 // wouldn't stop a partner from still trying the rest of their run.
 import { getSession } from './session.js'
 import { PARTNER_USERS } from './directory.js'
-import { nextAwbFamily, buildAwb, buildStockPackId, DOCKET_SUFFIX } from './awb.js'
+import { nextAwbFamily, buildAwb, buildStockPackId, scanStockSerial, DOCKET_SUFFIX } from './awb.js'
 
 export const PICKUP_STATUS = {
   PENDING: 'pending',
@@ -639,7 +639,7 @@ export function buildSystemPacks(awbFamily, count, { linked = true } = {}) {
 
 export function buildStockPacks(rangeStart, count, { linked = true } = {}) {
   return Array.from({ length: count }, (_, i) => ({
-    packId: buildStockPackId(rangeStart, i),
+    packId: rangeStart == null ? null : buildStockPackId(rangeStart, i), // null = serial is read when the sticker is scanned
     source: 'stock',
     linked,
   }))
@@ -654,6 +654,7 @@ export function scanNextPackage(id) {
   if (!p) return p
   const next = p.packs.find((pack) => !pack.scanned)
   if (!next) return p
+  if (!next.packId) next.packId = scanStockSerial()
   next.scanned = true
   p.scannedCount += 1
   const rows = labelRows(p)

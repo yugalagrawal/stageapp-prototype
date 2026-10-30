@@ -48,7 +48,7 @@ export default function PrintLabels() {
   const [qs] = useSearchParams()
   const slot = qs.get('docket') === null ? null : Number(qs.get('docket'))
   const dk = slot !== null ? pickup?.dockets?.[slot] : null // labelling one docket at a time
-  const [step, setStep] = useState('choose') // choose | reconcile | stock-entry | fallback
+  const [step, setStep] = useState('choose') // choose | reconcile | print | fallback
   const [printPlace, setPrintPlace] = useState(null) // Case 1: 'office' | 'site'
   const [printedCount, setPrintedCount] = useState('')
   const [stockRangeStart, setStockRangeStart] = useState(DEFAULT_STOCK_RANGE)
@@ -84,7 +84,7 @@ export default function PrintLabels() {
       const extra = expected - printed
       go([
         ...buildSystemPacks(family, printed),
-        ...buildStockPacks(stockRangeStart, extra),
+        ...buildStockPacks(null, extra),
       ])
     } else {
       // More printed than actually packed — void the unused ones in-app;
@@ -99,7 +99,7 @@ export default function PrintLabels() {
   }
 
   function handleStockConfirm() {
-    finish(buildStockPacks(stockRangeStart, expected))
+    finish(buildStockPacks(null, expected)) // serials are captured by scanning each sticker
   }
 
   function handleFallbackSync() {
@@ -117,7 +117,7 @@ export default function PrintLabels() {
   const tileInp = 'w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none'
   const note = 'rounded-xl px-3 py-2.5 text-[13px] font-medium'
   const back = () => (step === 'choose' ? navigate(-1) : setStep('choose'))
-  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? 'Count vs printed' : step === 'print' ? 'Print labels' : step === 'stock-entry' ? 'Docket-book leaf' : 'Printer or app down'
+  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? 'Count vs printed' : step === 'print' ? 'Print labels' : 'Printer or app down'
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -150,7 +150,7 @@ export default function PrintLabels() {
           {step === 'choose' && !isFullCase && (
             <>
               <Choice i={0} icon="printer" title="Printer" sub="Collect details in-app, print, stick and scan all." onClick={handlePrinterConfirm} />
-              <Choice i={1} icon="tag" title="Stock stickers" sub="Use a pre-printed docket-book leaf instead." onClick={() => setStep('stock-entry')} />
+              <Choice i={1} icon="tag" title="Stock stickers" sub="Stick pre-printed ones. Serials are read when you scan." onClick={handleStockConfirm} />
             </>
           )}
 
@@ -168,17 +168,6 @@ export default function PrintLabels() {
               {Number(printedCount) > expected && (
                 <p className={`${note} bg-sky-50 text-sky-800`}>More than expected. Extra labels are voided; the system count ({expected}) stays.</p>
               )}
-            </>
-          )}
-
-          {step === 'stock-entry' && (
-            <>
-              <p className="text-[13px] text-slate-500">Hand-fill the docket no., pincode, date and mode on the leaf, then enter the first serial.</p>
-              <label className={tile}>
-                <span className={tileLbl}>Starting serial · starts with 9</span>
-                <input inputMode="numeric" value={stockRangeStart} onChange={(e) => setStockRangeStart(e.target.value)} className={tileInp} />
-              </label>
-              <p className="px-1 text-[13px] text-slate-500">{expected} serials in a row, one per pack.</p>
             </>
           )}
 
@@ -202,9 +191,9 @@ export default function PrintLabels() {
       </div>
 
       {step === 'print' && <div ref={setFootSlot} className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3" />}
-      {(step === 'reconcile' || step === 'stock-entry' || step === 'fallback') && (
+      {(step === 'reconcile' || step === 'fallback') && (
         <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          <button type="button" onClick={step === 'reconcile' ? handlePrintedCountSubmit : step === 'stock-entry' ? handleStockConfirm : handleFallbackDone} className={primary}>{step === 'reconcile' && printPlace === 'site' ? 'Continue to print' : 'Continue to scanning'}<Icon name="chevronRight" className="h-5 w-5" /></button>
+          <button type="button" onClick={step === 'reconcile' ? handlePrintedCountSubmit : handleFallbackDone} className={primary}>{step === 'reconcile' && printPlace === 'site' ? 'Print labels' : 'Stick & scan'}<Icon name="chevronRight" className="h-5 w-5" /></button>
           {step === 'fallback' && !synced && <button type="button" onClick={handleFallbackSync} className={ghost}>Sync now (back online)</button>}
         </div>
       )}
