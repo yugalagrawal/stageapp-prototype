@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { getPickup, minDockets, docketCount, setDocketCount, docketSlots, finishDockets, PICKUP_STATUS } from '../data/prs'
+import { getPickup, docketCount, setDocketCount, docketSlots, finishDockets, PICKUP_STATUS } from '../data/prs'
 import { fmtDocket, isPlausibleEwayBillNumber } from '../data/docketKit'
 import { hasDraft, getDraft, draftKey } from '../data/docketDrafts'
 
@@ -9,7 +9,6 @@ import { hasDraft, getDraft, draftKey } from '../data/docketDrafts'
 // from the bill and is matched to the consignees booked on the pickup (shown as "still to raise").
 const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
 
-const norm = (x) => String(x ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
 const first = (x) => String(x || '').split(',')[0]
 const fmtBill = (n) => String(n || '').replace(/(\d{4})(?=\d)/g, '$1 ')
 
@@ -18,18 +17,13 @@ export default function DocketsPlan() {
   const navigate = useNavigate()
   const [, bump] = useState(0)
   const [bill, setBill] = useState('')
-  const [reasonOpen, setReasonOpen] = useState(false)
-  const [doneAsk, setDoneAsk] = useState(false)
   const p = getPickup(id)
   if (!p) return null
   const slots = docketSlots(p)
   const made = slots.filter((s) => s.done)
   const byWeb = (sl) => sl.done?.createdVia?.source === 'web'
-  const expected = Math.max(minDockets(p), made.length)
   const billOf = (sl) => sl.done?.docket?.ewayBillNo || sl.done?.ewayBillNo || ''
   const progress = slots.filter((s) => !s.done && !s.failed && hasDraft(id, s.index))
-  // Booked consignees whose bill has not been raised yet (matched by name) and that were not failed.
-  const waiting = (p.bookedConsignees || []).filter((b) => !made.some((sl) => norm(first(sl.done.consignee?.name)) === norm(first(b))))
 
   // The next docket goes to the first free slot (grows the count when every slot is used).
   const freeSlot = () => {
@@ -56,7 +50,7 @@ export default function DocketsPlan() {
           <div className={`${CARD} space-y-3 p-4`}>
             <div className="flex items-baseline justify-between gap-3">
               <h2 className="text-[18px] font-extrabold tracking-tight">E-way bill</h2>
-              <span className="text-[13px] font-semibold text-slate-500">Expected {expected} · Raised <span className="text-brand-navy">{made.length}</span></span>
+              <span className="text-[13px] font-semibold text-slate-500">Raised <span className="text-brand-navy">{made.length}</span></span>
             </div>
             <p className="text-[13.5px] leading-snug text-slate-500">One docket for each e-way bill.</p>
             <div className="relative">
@@ -120,24 +114,6 @@ export default function DocketsPlan() {
             </div>
           )}
 
-          {waiting.length > 0 && (
-            <div>
-              <h2 className="mb-1 text-[18px] font-extrabold tracking-tight">Still to raise <span className="text-[14px] font-semibold text-slate-400">{waiting.length}</span></h2>
-              <p className="mb-3 text-[13.5px] text-slate-500">Consignees booked on this pickup. Enter their e-way bill above.</p>
-              <div className="space-y-2.5">
-                {waiting.map((name) => (
-                  <div key={name} className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Icon name="clock" className="h-[18px] w-[18px]" strokeWidth={2.4} /></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[15.5px] font-bold leading-tight">{first(name)}</span>
-                      {name.includes(',') && <span className="block truncate text-[12.5px] text-slate-500">{name.split(',').slice(1).join(',').trim()}</span>}
-                    </span>
-                    <button onClick={() => setReasonOpen(true)} className="h-9 shrink-0 rounded-lg bg-white px-3 text-[13px] font-bold text-rose-600 ring-1 ring-slate-200 transition active:scale-95">Mark Fail</button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -148,30 +124,7 @@ export default function DocketsPlan() {
       )}
       {p.status !== PICKUP_STATUS.LABEL_PENDING && made.length > 0 && (
         <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          <button onClick={() => (waiting.length > 0 ? setDoneAsk(true) : (finishDockets(id), navigate(`/pickup/${id}/print-labels`)))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Mark all done<Icon name="chevronRight" className="h-6 w-6" /></button>
-        </div>
-      )}
-      {doneAsk && (
-        <div className="absolute inset-0 z-30 flex items-end bg-slate-900/40" onClick={() => setDoneAsk(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full rounded-t-3xl bg-white px-5 pb-8 pt-5 text-brand-navy">
-            <h3 className="text-[19px] font-extrabold tracking-tight">Mark all done?</h3>
-            <p className="mt-1.5 text-[14.5px] leading-snug text-slate-500">{waiting.length} booked {waiting.length === 1 ? 'consignee has' : 'consignees have'} no docket yet.</p>
-            <div className="mt-5 flex gap-2.5">
-              <button onClick={() => setDoneAsk(false)} className="h-14 flex-1 rounded-2xl bg-slate-100 text-[16px] font-bold text-brand-navy active:bg-slate-200">Not yet</button>
-              <button onClick={() => { finishDockets(id); navigate(`/pickup/${id}/print-labels`) }} className="h-14 flex-1 rounded-2xl bg-brand-orange text-[16px] font-bold text-white active:scale-[.98]">Mark all done</button>
-            </div>
-          </div>
-        </div>
-      )}
-      {reasonOpen && (
-        <div className="absolute inset-0 z-30 flex items-end bg-slate-900/40" onClick={() => setReasonOpen(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full rounded-t-3xl bg-white px-5 pb-8 pt-5 text-brand-navy">
-            <div className="flex items-center justify-between gap-3">
-              <h3 className="text-[19px] font-extrabold tracking-tight">Select reason</h3>
-              <button type="button" onClick={() => setReasonOpen(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon name="x" className="h-5 w-5" strokeWidth={2.4} /></button>
-            </div>
-            <p className="py-10 text-center text-[22px] font-extrabold tracking-tight text-slate-300">Coming soon</p>
-          </div>
+          <button onClick={() => (finishDockets(id), navigate(`/pickup/${id}/print-labels`))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Mark all done<Icon name="chevronRight" className="h-6 w-6" /></button>
         </div>
       )}
     </div>

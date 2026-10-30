@@ -473,7 +473,6 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
   const vehicleNo = session?.vehicle ?? ''
   const pricingAllowed = pricingAllowedFor(clientId)
   const cfg = clientTermsFor(clientId)
-  const [doneAsk, setDoneAsk] = useState(false)
   const [termAsk, setTermAsk] = useState(null) // asks before a client-configured default is changed
 
   const [mode, setMode] = useDraft(saved, 'mode', '')
@@ -699,7 +698,6 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
   // ---- Created ------------------------------------------------------------------------------------
   if (generated) {
     const raised = (pickup.dockets || []).map((d, index) => d && { ...d, index }).filter(Boolean)
-    const expectedN = Math.max(pickup.bookedConsignees?.length || 1, raised.length)
     const finish = () => { finishDockets(pickup.id); navigate(`/pickup/${pickup.id}/print-labels`, { replace: true }) }
     return (
       <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -720,7 +718,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
           </div>
           <div className="relative -mt-5 space-y-4 rounded-t-[28px] bg-white px-5 pb-6 pt-5">
             <div className="space-y-3 rounded-3xl border border-emerald-200 bg-emerald-50/70 p-4">
-              <p className="text-[16px] font-extrabold tracking-tight text-emerald-900">Raised {raised.length}{expectedN > raised.length ? ` of ${expectedN} expected` : ''}</p>
+              <p className="text-[16px] font-extrabold tracking-tight text-emerald-900">Raised {raised.length}</p>
               <div className="divide-y divide-emerald-100 rounded-2xl bg-white ring-1 ring-emerald-100">
                 {raised.map((d, i) => (
                   <button key={i} type="button" onClick={() => navigate(`/pickup/${pickup.id}/docket/${d.index}`, { replace: true })} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left active:bg-slate-50">
@@ -735,7 +733,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
               <p className="text-[14px] font-semibold text-emerald-900">All dockets done for {pickup.id} · {pickup.client}?</p>
               <div className="flex gap-2.5">
                 <button type="button" onClick={() => navigate(`/pickup/${pickup.id}/dockets`, { replace: true })} className="h-12 flex-1 rounded-xl bg-white text-[14.5px] font-bold text-brand-navy ring-1 ring-slate-300 transition active:scale-[.98]">Add e-way bill</button>
-                <button type="button" onClick={() => (raised.length < expectedN ? setDoneAsk(true) : finish())} className="h-12 flex-1 rounded-xl bg-emerald-600 text-[14.5px] font-bold text-white transition active:scale-[.98]">Mark all done</button>
+                <button type="button" onClick={() => finish()} className="h-12 flex-1 rounded-xl bg-emerald-600 text-[14.5px] font-bold text-white transition active:scale-[.98]">Mark all done</button>
               </div>
             </div>
             <div className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
@@ -745,18 +743,6 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
             </div>
           </div>
         </div>
-        {doneAsk && (
-          <div className="absolute inset-0 z-30 flex items-end bg-slate-900/40" onClick={() => setDoneAsk(false)}>
-            <div onClick={(e) => e.stopPropagation()} className="w-full rounded-t-3xl bg-white px-5 pb-8 pt-5 text-brand-navy">
-              <h3 className="text-[19px] font-extrabold tracking-tight">Mark all done?</h3>
-              <p className="mt-1.5 text-[14.5px] leading-snug text-slate-500">{expectedN - raised.length} expected {expectedN - raised.length === 1 ? 'docket is' : 'dockets are'} not raised yet.</p>
-              <div className="mt-5 flex gap-2.5">
-                <button type="button" onClick={() => setDoneAsk(false)} className="h-14 flex-1 rounded-2xl bg-slate-100 text-[16px] font-bold text-brand-navy active:bg-slate-200">Not yet</button>
-                <button type="button" onClick={finish} className="h-14 flex-1 rounded-2xl bg-brand-orange text-[16px] font-bold text-white active:scale-[.98]">Mark all done</button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     )
   }
