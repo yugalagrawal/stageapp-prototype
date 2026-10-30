@@ -143,8 +143,8 @@ export default function PrintLabels() {
 
           {step === 'choose' && isFullCase && (
             <>
-              <Choice i={0} icon="printer" title="Pre-printed at office" sub="Printed before you left. Count packs against them." onClick={() => { setPrintPlace('office'); setPrintedCount(String(expected)); setStep('reconcile') }} />
-              <Choice i={1} icon="pin" title="Print at site" sub="Count packs, confirm, then print, stick and scan." onClick={() => { setPrintPlace('site'); setPrintedCount(String(expected)); setStep('reconcile') }} />
+              <Choice i={0} icon="printer" title="Pre-printed at office" sub="Printed before you left. Stick them, then scan." onClick={() => finish(buildSystemPacks(family, expected))} />
+              <Choice i={1} icon="pin" title="Print at site" sub="Print here, stick them, then scan." onClick={() => { setPrintPlace('site'); setPrintedCount(String(expected)); setStep('reconcile') }} />
             </>
           )}
 
