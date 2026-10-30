@@ -7,7 +7,20 @@ import Confetti from '../components/Confetti'
 
 // Print Labels has already resolved the pack list for this docket. Each tap = "stick the label, then scan it":
 // the viewfinder flashes, a label flies into its slot, the ring fills. The docket itself was raised earlier.
-const CIRCENCE = 339.3
+// Deterministic barcode bars from the pack id, so each label looks different.
+function Barcode({ code, className = '' }) {
+  let x = 0
+  const bars = []
+  const digits = String(code || '0000000000')
+  for (let i = 0; i < 30; i++) {
+    const d = Number(digits[i % digits.length]) || 0
+    const w = 1 + ((d + i) % 3)
+    if (i % 2 === 0) bars.push(<rect key={i} x={x} y="0" width={w} height="30" fill="#1A2B4A" />)
+    x += w + (i % 2 === 0 ? 0 : 0.2)
+  }
+  return <svg viewBox={`0 0 ${x} 30`} preserveAspectRatio="none" className={className}>{bars}</svg>
+}
+
 const CORNER = 'absolute h-7 w-7 border-brand-orange'
 
 export default function ScanPackage() {
@@ -30,6 +43,7 @@ export default function ScanPackage() {
   const remaining = total - done
   const dk = slot !== null ? pickup.dockets?.[slot] : null
   const docketNo = dk ? dk.docketNumber : pickup.docketNumber
+  const next = mine.find((x) => !x.scanned)
   const scannedPacks = mine.filter((x) => x.scanned).reverse() // newest first
 
   function handleScan() {
@@ -72,17 +86,30 @@ export default function ScanPackage() {
           {/* viewfinder */}
           <div className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(90%_80%_at_50%_30%,#FFF7F0_0%,#FDE8D8_100%)] ring-1 ring-orange-100" style={{ height: 250 }}>
             <div className="pointer-events-none absolute inset-0 opacity-[.35]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
-            {/* ring + count */}
-            <div className="absolute left-1/2 top-1/2 h-[170px] w-[170px] -translate-x-1/2 -translate-y-1/2">
-              <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
-                <circle cx="60" cy="60" r="54" fill="none" stroke="#fff" strokeWidth="9" />
-                <circle cx="60" cy="60" r="54" fill="none" stroke="#10B981" strokeWidth="9" strokeLinecap="round" strokeDasharray={CIRCENCE} strokeDashoffset={CIRCENCE * (1 - pct)} style={{ transition: 'stroke-dashoffset .7s cubic-bezier(.3,.9,.3,1)' }} />
+            {/* how-to loop: label floats in, sticks on the box, laser reads it */}
+            <div key={`how${next?.packId}`} className="absolute left-1/2 top-1/2 h-[150px] w-[220px] -translate-x-1/2 -translate-y-[44%]">
+              <svg viewBox="0 0 220 150" className="absolute inset-0 h-full w-full" style={{ animation: 'how-box 5.4s ease-in-out infinite' }}>
+                <ellipse cx="110" cy="142" rx="86" ry="6" fill="#D94F1C" opacity=".12" />
+                <rect x="14" y="22" width="192" height="114" rx="8" fill="#E9C99B" stroke="#C99F63" strokeWidth="2.5" />
+                <path d="M14 46h192" stroke="#C99F63" strokeWidth="2" opacity=".7" />
+                <rect x="92" y="22" width="36" height="24" fill="#F3E3C4" stroke="#C99F63" strokeWidth="1.5" />
+                <path d="M26 122h30M26 112h18" stroke="#C99F63" strokeWidth="2.5" strokeLinecap="round" opacity=".6" />
               </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span key={done} className="text-[52px] font-extrabold leading-none tracking-tight tabular-nums" style={done ? { animation: 'scan-pop .45s ease-out' } : undefined}>{done}</span>
-                <span className="mt-0.5 text-[13px] font-bold uppercase tracking-wider text-slate-400">of {total}</span>
+              {/* sticker */}
+              <div className="absolute left-1/2 top-[86px] -ml-[52px] -mt-[27px] h-[54px] w-[104px]" style={{ animation: 'how-label 5.4s cubic-bezier(.4,.1,.3,1) infinite' }}>
+                <div className="relative h-full w-full overflow-hidden rounded-md bg-white px-2 pb-1 pt-1.5 shadow-[0_6px_14px_-4px_rgba(26,43,74,.45)] ring-1 ring-slate-300">
+                  <Barcode code={next?.packId} className="h-[28px] w-full" />
+                  <p className="mt-0.5 text-center text-[8px] font-bold tracking-[.12em] tabular-nums text-slate-600">{next?.packId}</p>
+                  <span className="absolute bottom-0 left-0 top-0 w-[3px] bg-emerald-400" style={{ animation: 'how-laser 5.4s linear infinite', boxShadow: '0 0 10px 2px rgba(16,185,129,.7)' }} />
+                </div>
               </div>
-              {!win && <span className="absolute inset-0 rounded-full" style={{ animation: 'scan-glow 2.4s ease-in-out infinite' }} />}
+              <span className="pointer-events-none absolute left-1/2 top-[86px] -ml-5 -mt-5 h-10 w-10 rounded-full bg-brand-orange/40 ring-2 ring-brand-orange" style={{ animation: 'how-tap 5.4s ease-out infinite' }} />
+              <span className="pointer-events-none absolute left-1/2 top-[86px] -ml-4 -mt-4 flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg" style={{ animation: 'how-beep 5.4s ease-out infinite' }}><Icon name="check" className="h-4 w-4" strokeWidth={3.4} /></span>
+            </div>
+            {/* count */}
+            <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-white/90 py-1 pl-1.5 pr-3 shadow-soft ring-1 ring-orange-100">
+              <svg viewBox="0 0 40 40" className="h-8 w-8 -rotate-90"><circle cx="20" cy="20" r="16" fill="none" stroke="#E2E8F0" strokeWidth="5" /><circle cx="20" cy="20" r="16" fill="none" stroke="#10B981" strokeWidth="5" strokeLinecap="round" strokeDasharray="100.5" strokeDashoffset={100.5 * (1 - pct)} style={{ transition: 'stroke-dashoffset .7s cubic-bezier(.3,.9,.3,1)' }} /></svg>
+              <span key={done} className="text-[15px] font-extrabold tabular-nums" style={done ? { animation: 'scan-pop .45s ease-out' } : undefined}>{done}<span className="font-semibold text-slate-400"> / {total}</span></span>
             </div>
             {/* corner brackets, snap in on every scan */}
             <div key={`b${flash}`} className="pointer-events-none absolute inset-5" style={{ animation: flash ? 'scan-brackets .5s ease-out' : undefined }}>
@@ -91,8 +118,6 @@ export default function ScanPackage() {
               <span className={`${CORNER} bottom-0 left-0 rounded-bl-2xl border-b-[4px] border-l-[4px]`} />
               <span className={`${CORNER} bottom-0 right-0 rounded-br-2xl border-b-[4px] border-r-[4px]`} />
             </div>
-            {/* laser */}
-            {!win && remaining > 0 && <span className="pointer-events-none absolute left-7 right-7 h-[3px] rounded-full bg-brand-orange shadow-[0_0_18px_4px_rgba(217,79,28,.45)]" style={{ animation: `scan-laser ${busy ? '.5s' : '1.8s'} ease-in-out infinite alternate` }} />}
             {/* flash + flying label */}
             {flash > 0 && <span key={`f${flash}`} className="pointer-events-none absolute inset-0 bg-white" style={{ animation: 'scan-flash .55s ease-out forwards' }} />}
             {last && <span key={`l${flash}`} className="pointer-events-none absolute bottom-5 left-1/2 z-10 flex items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12px] font-extrabold tabular-nums shadow-[0_8px_20px_-6px_rgba(26,43,74,.45)] ring-1 ring-slate-200" style={{ animation: 'scan-fly .8s cubic-bezier(.3,.8,.3,1) forwards' }}><Icon name="tag" className="h-3.5 w-3.5 text-brand-orange" strokeWidth={2.4} />{last.packId}</span>}
@@ -108,7 +133,13 @@ export default function ScanPackage() {
             )}
           </div>
 
-          <p className="text-center text-[14.5px] font-semibold text-slate-500">{remaining > 0 ? <>Stick the label, then scan it · <span className="text-brand-navy">{remaining} left</span></> : 'Done'}</p>
+          {remaining > 0 ? (
+            <div className="flex items-center justify-center gap-2.5">
+              <span className="flex items-center gap-2 rounded-full bg-orange-50 py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold text-brand-orange-dark" style={{ animation: 'how-step1 5.4s linear infinite' }}><span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-orange text-[12px] text-white">1</span>Stick on box</span>
+              <Icon name="chevronRight" className="h-4 w-4 text-slate-300" strokeWidth={2.6} />
+              <span className="flex items-center gap-2 rounded-full bg-emerald-50 py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold text-emerald-700" style={{ animation: 'how-step2 5.4s linear infinite' }}><span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-[12px] text-white">2</span>Scan it</span>
+            </div>
+          ) : <p className="text-center text-[14.5px] font-semibold text-slate-500">Done</p>}
 
           {/* one pip per package */}
           <div className="flex flex-wrap justify-center gap-2">

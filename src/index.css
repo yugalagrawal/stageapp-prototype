@@ -82,3 +82,12 @@ body {
 @keyframes scan-rise { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
 @keyframes scan-ring { from { stroke-dashoffset: 339.3; } }
 @keyframes scan-tick { from { stroke-dashoffset: 34; } to { stroke-dashoffset: 0; } }
+
+/* Scan how-to loop: label floats in → sticks on the box → laser reads it (5.4s) */
+@keyframes how-label { 0% { opacity: 0; transform: translate(95px, -95px) rotate(18deg) scale(1.15); } 12% { opacity: 1; } 38% { opacity: 1; transform: translate(95px, -75px) rotate(14deg) scale(1.12); } 56% { transform: translate(0, 0) rotate(0) scale(1); } 61% { transform: translate(0, 0) scale(.92); } 67% { transform: translate(0, 0) scale(1.03); } 71% { transform: scale(1); } 93% { opacity: 1; } 100% { opacity: 0; transform: translate(0, 0) scale(1); } }
+@keyframes how-tap { 0%, 54% { opacity: 0; transform: scale(.4); } 58% { opacity: .9; transform: scale(1); } 68% { opacity: 0; transform: scale(2.2); } 100% { opacity: 0; } }
+@keyframes how-laser { 0%, 72% { opacity: 0; left: 0; } 74% { opacity: 1; left: 0; } 88% { opacity: 1; left: calc(100% - 3px); } 90%, 100% { opacity: 0; left: calc(100% - 3px); } }
+@keyframes how-beep { 0%, 88% { opacity: 0; transform: scale(.3); } 92% { opacity: 1; transform: scale(1.25); } 96% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
+@keyframes how-step1 { 0%, 66% { opacity: 1; } 70%, 100% { opacity: .35; } }
+@keyframes how-step2 { 0%, 68% { opacity: .35; } 72%, 94% { opacity: 1; } 100% { opacity: .35; } }
+@keyframes how-box { 0%, 56%, 74%, 100% { transform: translateY(0); } 62% { transform: translateY(2px); } }
