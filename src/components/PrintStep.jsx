@@ -39,7 +39,7 @@ export default function PrintStep({ count, slot, onDone, onTrouble }) {
 
   const btn = 'flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]'
   const footer = phase === 'ready' ? <button type="button" onClick={print} className={btn}><Icon name="printer" className="h-6 w-6" strokeWidth={2.2} />Print {count} {count === 1 ? 'label' : 'labels'}</button>
-    : phase === 'done' ? <button type="button" onClick={onDone} className={btn}>Stick &amp; scan<Icon name="chevronRight" className="h-6 w-6" /></button>
+    : phase === 'done' ? <button type="button" onClick={onDone} className={btn}>Stick on boxes<Icon name="chevronRight" className="h-6 w-6" /></button>
     : phase === 'printing' ? <button type="button" disabled className={`${btn} !bg-slate-200 !text-slate-400 !shadow-none`}>Printing {Math.min(n + 1, count)} of {count}…</button>
     : null
 
