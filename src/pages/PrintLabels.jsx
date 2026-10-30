@@ -4,6 +4,7 @@ import { getPickup, preparePacks, buildSystemPacks, buildStockPacks } from '../d
 import { fmtDocket, MODE_LABEL } from '../data/docketKit'
 import Icon from '../components/Icon'
 import PrintStep from '../components/PrintStep'
+import Barcode from '../components/Barcode'
 
 const DEFAULT_STOCK_RANGE = '900000001'
 
@@ -117,7 +118,7 @@ export default function PrintLabels() {
   const tileInp = 'w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none'
   const note = 'rounded-xl px-3 py-2.5 text-[13px] font-medium'
   const back = () => (step === 'choose' ? navigate(-1) : setStep('choose'))
-  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? 'Count vs printed' : step === 'print' ? 'Print labels' : 'Printer or app down'
+  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? (printPlace === 'site' ? 'Labels to print' : 'Count the labels') : step === 'print' ? 'Print labels' : 'Printer or app down'
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -154,22 +155,52 @@ export default function PrintLabels() {
             </>
           )}
 
-          {step === 'reconcile' && (
-            <>
-              <p className="text-[13px] text-slate-500">{printPlace === 'office' ? 'Go to site and count the packs.' : 'Confirm the count before printing.'}</p>
-              <label className={tile}>
-                <span className={tileLbl}>Labels printed</span>
-                <input type="number" inputMode="numeric" value={printedCount} onChange={(e) => setPrintedCount(e.target.value)} className={tileInp} />
-              </label>
-              <p className="px-1 text-[13px] text-slate-500">Actual pack count <span className="font-extrabold text-brand-navy">{expected}</span></p>
-              {Number(printedCount) < expected && Number(printedCount) > 0 && (
-                <p className={`${note} bg-amber-50 text-amber-800`}>Fewer than expected. The {expected - Number(printedCount)} short will use stock stickers.</p>
-              )}
-              {Number(printedCount) > expected && (
-                <p className={`${note} bg-sky-50 text-sky-800`}>More than expected. Extra labels are voided; the system count ({expected}) stays.</p>
-              )}
-            </>
-          )}
+          {step === 'reconcile' && (() => {
+            const n = Number(printedCount) || 0
+            const site = printPlace === 'site'
+            const consignee = (dk?.consignee?.name || pickup.consignee?.name || '').split(',')[0]
+            const city = dk?.consignee?.city || (dk?.consignee?.name || '').split(',').slice(1).join(',').trim()
+            const mode = dk?.docket?.mode ? MODE_LABEL[dk.docket.mode] : ''
+            const sample = buildSystemPacks(family, 1)[0].packId
+            return (
+              <>
+                <p className="text-[13.5px] text-slate-500">{site ? 'One label for every package of this docket.' : 'Count the pre-printed labels you have with you.'}</p>
+                {/* fanned label preview */}
+                <div className="relative mx-auto mt-2 h-[200px] w-full max-w-[300px]" style={{ animation: 'scan-rise .45s ease-out both' }}>
+                  {[2, 1].map((k) => <span key={k} className="absolute left-1/2 h-[150px] w-[250px] -translate-x-1/2 rounded-2xl bg-white shadow-soft ring-1 ring-slate-200" style={{ top: 14 - k * 7 + 0, transform: `translateX(-50%) rotate(${k % 2 ? 4 : -4}deg) translateY(${k * -2}px)`, opacity: n >= k + 1 ? 1 : .35 }} />)}
+                  <div className="absolute left-1/2 top-[26px] h-[150px] w-[250px] -translate-x-1/2 overflow-hidden rounded-2xl bg-white p-3.5 shadow-[0_14px_30px_-12px_rgba(26,43,74,.45)] ring-1 ring-slate-300">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="min-w-0">
+                        <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight">{consignee || 'Consignee'}</span>
+                        <span className="block truncate text-[11.5px] text-slate-500">{city || ' '}</span>
+                      </span>
+                      <span className="shrink-0 rounded-md bg-orange-50 px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-brand-orange-dark">{mode || 'Docket'}</span>
+                    </div>
+                    <Barcode code={sample} className="mt-2.5 h-[44px] w-full" />
+                    <div className="mt-1.5 flex items-end justify-between">
+                      <span className="text-[11px] font-bold tabular-nums tracking-[.12em] text-slate-600">{sample}</span>
+                      <span className="text-[12px] font-extrabold tabular-nums text-brand-navy">Box 1 <span className="font-semibold text-slate-400">of {expected}</span></span>
+                    </div>
+                  </div>
+                  <span className="absolute right-3 top-0 flex h-9 min-w-9 items-center justify-center rounded-full bg-brand-orange px-2.5 text-[16px] font-extrabold tabular-nums text-white shadow-[0_8px_18px_-6px_rgba(217,79,28,.7)]">×{n}</span>
+                </div>
+                {/* how many */}
+                <div className="flex items-center justify-between rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
+                  <div>
+                    <p className="text-[15px] font-bold">{site ? 'Labels to print' : 'Labels you have'}</p>
+                    <p className="text-[13px] text-slate-500">Docket has <span className="font-extrabold text-brand-navy">{expected}</span> {expected === 1 ? 'package' : 'packages'}</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <button type="button" onClick={() => setPrintedCount(String(Math.max(1, n - 1)))} disabled={n <= 1} aria-label="Fewer" className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-[22px] font-bold text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 disabled:opacity-35">−</button>
+                    <span className="w-8 text-center text-[28px] font-extrabold tabular-nums">{n}</span>
+                    <button type="button" onClick={() => setPrintedCount(String(Math.min(site ? expected : 99, n + 1)))} disabled={site && n >= expected} aria-label="More" className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-orange text-[22px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(217,79,28,.7)] transition active:scale-95 disabled:opacity-35">+</button>
+                  </div>
+                </div>
+                {n < expected && n > 0 && <p className={`${note} bg-amber-50 text-amber-800`}>{expected - n} short. {expected - n === 1 ? 'That one' : 'Those'} will use a pre-printed stock sticker.</p>}
+                {n > expected && <p className={`${note} bg-sky-50 text-sky-800`}>More than the docket. Extra labels are voided; the system count ({expected}) stays.</p>}
+              </>
+            )
+          })()}
 
           {step === 'fallback' && (
             <>

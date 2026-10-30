@@ -4,23 +4,10 @@ import { getPickup, scanNextPackage, PICKUP_STATUS } from '../data/prs'
 import { fmtDocket } from '../data/docketKit'
 import Icon from '../components/Icon'
 import Confetti from '../components/Confetti'
+import Barcode from '../components/Barcode'
 
 // Print Labels has already resolved the pack list for this docket. Each tap = "stick the label, then scan it":
 // the viewfinder flashes, a label flies into its slot, the ring fills. The docket itself was raised earlier.
-// Deterministic barcode bars from the pack id, so each label looks different.
-function Barcode({ code, className = '' }) {
-  let x = 0
-  const bars = []
-  const digits = String(code || '0000000000')
-  for (let i = 0; i < 30; i++) {
-    const d = Number(digits[i % digits.length]) || 0
-    const w = 1 + ((d + i) % 3)
-    if (i % 2 === 0) bars.push(<rect key={i} x={x} y="0" width={w} height="30" fill="#1A2B4A" />)
-    x += w + (i % 2 === 0 ? 0 : 0.2)
-  }
-  return <svg viewBox={`0 0 ${x} 30`} preserveAspectRatio="none" className={className}>{bars}</svg>
-}
-
 const CORNER = 'absolute h-7 w-7 border-brand-orange'
 
 export default function ScanPackage() {
