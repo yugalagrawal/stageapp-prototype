@@ -4,6 +4,7 @@ import { getPickup, scanNextPackage, PICKUP_STATUS } from '../data/prs'
 import TopBar from '../components/TopBar'
 import { Card, Chip, ProgressBar, Button, ActionBar } from '../components/ui'
 import Icon from '../components/Icon'
+import { fmtDocket } from '../data/docketKit'
 
 // Print Labels has already resolved the full pack list (system pack IDs
 // and/or stock stickers) by this point — this screen is purely "paste the
@@ -26,6 +27,8 @@ export default function ScanPackage() {
     const updated = scanNextPackage(id)
     if (updated.status === PICKUP_STATUS.PICKED_UP) {
       navigate(`/pickup/${id}/docket`, { replace: true })
+    } else if (updated.status === PICKUP_STATUS.LABEL_PENDING) {
+      navigate(`/pickup/${id}/labelling`, { replace: true }) // this docket is done: back to the other dockets
     } else {
       bump((n) => n + 1)
     }
@@ -85,7 +88,7 @@ export default function ScanPackage() {
 
       <ActionBar>
         <Button block icon="scan" onClick={handleScan}>Scan next label</Button>
-        <p className="text-center text-xs text-slate-500">Docket <span className="font-medium text-slate-700 tabular-nums">{pickup.docketNumber}</span></p>
+        <p className="text-center text-xs text-slate-500">Docket <span className="font-medium text-slate-700 tabular-nums">{fmtDocket(pickup.scanSlot != null ? pickup.dockets[pickup.scanSlot]?.docketNumber : pickup.docketNumber)}</span></p>
       </ActionBar>
     </div>
   )

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Icon from '../components/Icon'
-import { getPickup, docketCount, setDocketCount, docketSlots, finishDockets, PICKUP_STATUS } from '../data/prs'
+import { getPickup, docketCount, setDocketCount, docketSlots, finishDockets, labelRoute, PICKUP_STATUS } from '../data/prs'
 import { fmtDocket, isPlausibleEwayBillNumber } from '../data/docketKit'
-import { hasDraft, getDraft, draftKey } from '../data/docketDrafts'
+import { hasDraft, getDraft, draftKey, clearDraft } from '../data/docketDrafts'
 
 // After Start Pickup: e-way bill first. The driver enters one e-way bill per docket; the consignee comes
 // from the bill and is matched to the consignees booked on the pickup (shown as "still to raise").
@@ -17,6 +17,7 @@ export default function DocketsPlan() {
   const navigate = useNavigate()
   const [, bump] = useState(0)
   const [bill, setBill] = useState('')
+  const [removing, setRemoving] = useState(null) // slot whose saved draft is being removed
   const p = getPickup(id)
   if (!p) return null
   const slots = docketSlots(p)
@@ -68,13 +69,14 @@ export default function DocketsPlan() {
                 {progress.map((sl) => {
                   const d = getDraft(draftKey(id, sl.index))
                   return (
-                    <div key={sl.index} className={`${CARD} flex items-center gap-3.5 p-4`}>
+                    <div key={sl.index} className={`${CARD} flex items-center gap-2.5 p-4`}>
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Icon name="clock" className="h-5 w-5" strokeWidth={2.4} /></span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{d.ewayBillNo ? fmtBill(d.ewayBillNo) : 'No e-way bill'}</span>
                         <span className="block truncate text-[13px] font-semibold text-amber-600">{d.consigneeName ? first(d.consigneeName) + ' · saved' : 'Saved'}</span>
                       </span>
                       <button onClick={() => navigate(`/pickup/${id}/details?slot=${sl.index}`)} className="h-11 shrink-0 rounded-xl bg-brand-orange px-5 text-[15px] font-bold text-white transition active:scale-95">Continue</button>
+                      <button onClick={() => setRemoving(sl.index)} aria-label="Remove draft" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-rose-600 transition active:scale-95 active:bg-slate-200"><Icon name="trash" className="h-5 w-5" strokeWidth={2} /></button>
                     </div>
                   )
                 })}
@@ -119,12 +121,24 @@ export default function DocketsPlan() {
 
       {p.status === PICKUP_STATUS.LABEL_PENDING && (
         <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          <button onClick={() => navigate(`/pickup/${id}/print-labels`)} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Print Stickers<Icon name="chevronRight" className="h-6 w-6" /></button>
+          <button onClick={() => navigate(labelRoute(p))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-6 w-6" /></button>
         </div>
       )}
       {p.status !== PICKUP_STATUS.LABEL_PENDING && made.length > 0 && (
         <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          <button onClick={() => (finishDockets(id), navigate(`/pickup/${id}/print-labels`))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Mark all done<Icon name="chevronRight" className="h-6 w-6" /></button>
+          <button onClick={() => (finishDockets(id), navigate(labelRoute(p)))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Mark all done<Icon name="chevronRight" className="h-6 w-6" /></button>
+        </div>
+      )}
+      {removing !== null && (
+        <div className="absolute inset-0 z-30 flex items-end bg-slate-900/40" onClick={() => setRemoving(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full rounded-t-3xl bg-white px-5 pb-8 pt-5 text-brand-navy">
+            <h3 className="text-[19px] font-extrabold tracking-tight">Remove this docket?</h3>
+            <p className="mt-1.5 text-[14.5px] leading-snug text-slate-500">What you entered for it will be deleted.</p>
+            <div className="mt-5 flex gap-2.5">
+              <button onClick={() => setRemoving(null)} className="h-14 flex-1 rounded-2xl bg-slate-100 text-[16px] font-bold text-brand-navy active:bg-slate-200">Keep</button>
+              <button onClick={() => { clearDraft(draftKey(id, removing)); setRemoving(null) }} className="h-14 flex-1 rounded-2xl bg-rose-600 text-[16px] font-bold text-white active:scale-[.98]">Remove</button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { PICKUP_STATUS } from '../data/prs'
+import { PICKUP_STATUS, labelRoute } from '../data/prs'
 
 // Parcel count is often unknown at booking and weight is only an estimate, so
 // neither is a headline number: weight shows as "~120 kg", parcels only when known.
@@ -25,7 +25,7 @@ export function plainStatus(p) {
 export function nextRouteFor(p) {
   if (p.status === PICKUP_STATUS.PENDING) return `/pickup/${p.id}/start`
   if (p.status === PICKUP_STATUS.DETAILS_PENDING) return `/pickup/${p.id}/dockets`
-  if (p.status === PICKUP_STATUS.LABEL_PENDING) return `/pickup/${p.id}/print-labels`
+  if (p.status === PICKUP_STATUS.LABEL_PENDING) return labelRoute(p)
   if (p.status === PICKUP_STATUS.SCANNING) return `/pickup/${p.id}/scan`
   return `/pickup/${p.id}`
 }

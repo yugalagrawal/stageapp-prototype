@@ -52,7 +52,7 @@ export default function DocketView() {
         </div>
       </div>
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        <button type="button" onClick={() => navigate(`/pickup/${id}/print-labels`)} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-5 w-5" /></button>
+        <button type="button" onClick={() => navigate(`/pickup/${id}/print-labels?docket=${slot}`)} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-5 w-5" /></button>
       </div>
     </div>
   )

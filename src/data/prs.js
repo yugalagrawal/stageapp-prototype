@@ -601,13 +601,30 @@ export function saveFieldDetails(id, { consignee, actualWeightKg, volumetricWeig
 // flowchart. packagesCount is re-derived from packs.length so a Case-1
 // "printed MORE than needed" reconciliation (excess labels voided) is
 // reflected as the real, smaller system count.
-export function preparePacks(id, packs) {
+export function preparePacks(id, packs, slot = null) {
   const p = getPickup(id)
   if (!p) return null
-  p.packs = packs
-  p.packagesCount = packs.length
+  if (slot === null) {
+    p.packs = packs
+  } else {
+    // One docket at a time: its packs join the ones already labelled for the other dockets.
+    p.packs = [...(p.packs || []).filter((x) => x.docket !== slot), ...packs.map((x) => ({ ...x, docket: slot }))]
+    p.scanSlot = slot
+  }
+  p.packagesCount = p.packs.length
   p.status = PICKUP_STATUS.SCANNING
   return p
+}
+
+// Where each raised docket stands in labelling: not labelled yet, labelled (scan pending) or fully scanned.
+export function labelRows(p) {
+  return (p.dockets || []).map((d, index) => d && { index, d, packs: (p.packs || []).filter((x) => x.docket === index) }).filter(Boolean)
+    .map((r) => ({ ...r, state: r.packs.length === 0 ? 'todo' : r.packs.every((x) => x.scanned) ? 'done' : 'scanning' }))
+}
+// Where "Start Labelling" goes: straight to the docket when there is only one, else ask which docket.
+export function labelRoute(p) {
+  const rows = labelRows(p)
+  return rows.length === 1 ? `/pickup/${p.id}/print-labels?docket=${rows[0].index}` : `/pickup/${p.id}/labelling`
 }
 
 // Builds a fresh all-system packs list for the common case (no stock
@@ -639,8 +656,12 @@ export function scanNextPackage(id) {
   if (!next) return p
   next.scanned = true
   p.scannedCount += 1
-  if (p.scannedCount === p.packagesCount) {
+  const rows = labelRows(p)
+  const tagged = p.packs.some((x) => x.docket !== undefined)
+  if (p.scannedCount === p.packagesCount && (!tagged || rows.every((r) => r.state === 'done'))) {
     p.status = PICKUP_STATUS.PICKED_UP
+  } else if (tagged && p.scannedCount === p.packagesCount) {
+    p.status = PICKUP_STATUS.LABEL_PENDING // this docket is done; the others still need labels
   }
   return p
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDraft, getDraft, draftKey, clearDraft } from '../data/docketDrafts'
-import { getPickup, saveFieldDetails, docketSlots, finishDockets } from '../data/prs'
+import { getPickup, saveFieldDetails, docketSlots, finishDockets, labelRoute } from '../data/prs'
 import { getSession } from '../data/session'
 import TopBar from '../components/TopBar'
 import Icon from '../components/Icon'
@@ -698,7 +698,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
   // ---- Created ------------------------------------------------------------------------------------
   if (generated) {
     const raised = (pickup.dockets || []).map((d, index) => d && { ...d, index }).filter(Boolean)
-    const finish = () => { finishDockets(pickup.id); navigate(`/pickup/${pickup.id}/print-labels`, { replace: true }) }
+    const finish = () => { finishDockets(pickup.id); navigate(labelRoute(pickup), { replace: true }) }
     return (
       <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
         <div className="no-scrollbar flex-1 overflow-y-auto">

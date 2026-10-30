@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { getPickup, preparePacks, buildSystemPacks, buildStockPacks } from '../data/prs'
 import { fmtDocket, MODE_LABEL } from '../data/docketKit'
 import Icon from '../components/Icon'
@@ -43,6 +43,9 @@ export default function PrintLabels() {
   const { id } = useParams()
   const navigate = useNavigate()
   const pickup = getPickup(id)
+  const [qs] = useSearchParams()
+  const slot = qs.get('docket') === null ? null : Number(qs.get('docket'))
+  const dk = slot !== null ? pickup?.dockets?.[slot] : null // labelling one docket at a time
   const [step, setStep] = useState('choose') // choose | reconcile | stock-entry | fallback
   const [printPlace, setPrintPlace] = useState(null) // Case 1: 'office' | 'site'
   const [printedCount, setPrintedCount] = useState('')
@@ -51,36 +54,37 @@ export default function PrintLabels() {
 
   if (!pickup) return null
 
-  const expected = pickup.packagesCount
+  const expected = dk ? dk.packagesCount : pickup.packagesCount
+  const family = dk ? String(dk.docketNumber) : pickup.awbFamily
   const isFullCase = pickup.infoCompleteness === 'full'
 
   function finish(packs) {
-    preparePacks(id, packs)
+    preparePacks(id, packs, slot)
     navigate(`/pickup/${id}/scan`)
   }
 
   function handlePrintedCountSubmit() {
     const printed = Number(printedCount) || 0
     if (printed === expected) {
-      finish(buildSystemPacks(pickup.awbFamily, expected))
+      finish(buildSystemPacks(family, expected))
     } else if (printed < expected) {
       // Same-labelled ones stick+scan as printed; the shortfall gets extra
       // stock stickers so scanning can still reach the real pack count.
       const extra = expected - printed
       finish([
-        ...buildSystemPacks(pickup.awbFamily, printed),
+        ...buildSystemPacks(family, printed),
         ...buildStockPacks(stockRangeStart, extra),
       ])
     } else {
       // More printed than actually packed — void the unused ones in-app;
       // system total (packagesCount) is the truth, so only `expected` packs
       // are real.
-      finish(buildSystemPacks(pickup.awbFamily, expected))
+      finish(buildSystemPacks(family, expected))
     }
   }
 
   function handlePrinterConfirm() {
-    finish(buildSystemPacks(pickup.awbFamily, expected))
+    finish(buildSystemPacks(family, expected))
   }
 
   function handleStockConfirm() {
@@ -118,7 +122,7 @@ export default function PrintLabels() {
           </div>
           <div className="relative mt-4 flex items-center rounded-2xl bg-white px-4 py-2 shadow-soft ring-1 ring-slate-200/70">
             <span className="w-[72px] shrink-0 text-[13px] font-bold uppercase tracking-wider text-brand-orange-dark">{expected} pkgs</span>
-            <p className="flex-1 text-right text-[34px] font-extrabold leading-[37px] tracking-tight tabular-nums">{fmtDocket(pickup.docketNumber)}</p>
+            <p className="flex-1 text-right text-[34px] font-extrabold leading-[37px] tracking-tight tabular-nums">{fmtDocket(dk ? dk.docketNumber : pickup.docketNumber)}</p>
           </div>
         </div>
 
