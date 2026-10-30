@@ -128,6 +128,11 @@ let pickups = [
   {
     id: 'PU-10232',
     bookedConsignees: ['Myntra Warehouse', 'Ajio Store'],
+    // Demo: two dockets were already raised from the Web console before the driver arrived.
+    dockets: [
+      { consignee: { name: 'Myntra Warehouse, Bengaluru' }, actualWeightKg: 120, volumetricWeightKg: 134, packagesCount: 6, docketNumber: '4820017351', ewayBillNo: '123456789007', createdVia: { source: 'web', name: 'Neha Sharma', phone: '98765 43210' } },
+      { consignee: { name: 'Ajio Store, Mumbai' }, actualWeightKg: 96, volumetricWeightKg: 90, packagesCount: 5, docketNumber: '4820017352', ewayBillNo: '123456789008', createdVia: { source: 'web', name: 'Amit Verma', phone: '99887 76655' } },
+    ],
     prsId: 'PRS-101',
     sequence: 2,
     client: 'Nykaa Fashion',
