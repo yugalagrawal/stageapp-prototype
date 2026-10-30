@@ -17,7 +17,6 @@ import LabelDockets from './pages/LabelDockets'
 import ReportException from './pages/ReportException'
 import DocketsPlan from './pages/DocketsPlan'
 import ScanPackage from './pages/ScanPackage'
-import ScanEntry from './pages/ScanEntry'
 import MiniHubScan from './pages/MiniHubScan'
 import DocketReview from './pages/DocketReview'
 import PickupHistory from './pages/PickupHistory'
@@ -115,7 +114,7 @@ export default function App() {
           <Route path="/history" element={<RequirePrimary><PrimaryHistory /></RequirePrimary>} />
           <Route path="/route" element={<RequireDriver><RoutePage /></RequireDriver>} />
           <Route path="/exceptions" element={<RequireDriver><Exceptions /></RequireDriver>} />
-          <Route path="/scan" element={<RequireDriver><ScanEntry /></RequireDriver>} />
+          <Route path="/scan" element={<Navigate to="/home" replace />} />
           <Route path="/pickup/:id" element={<RequireDriver><PickupDetail /></RequireDriver>} />
           <Route path="/pickup/:id/dockets" element={<RequireDriver><DocketsPlan /></RequireDriver>} />
           <Route path="/pickup/:id/docket/:slot" element={<RequireDriver><DocketView /></RequireDriver>} />

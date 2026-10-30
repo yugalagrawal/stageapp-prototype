@@ -12,7 +12,6 @@ const DRIVER_MENU = [
   { title: 'Work', items: [
     { to: '/home', label: "Today's pickups", icon: 'box' },
     { to: '/route', label: 'Route', icon: 'route' },
-    { to: '/scan', label: 'Scan packages', icon: 'scan' },
     { to: '/exceptions', label: 'Exceptions', icon: 'alert', badgeKey: 'exceptions' },
     { to: '/pickup-history', label: 'Pickup history', icon: 'history' },
   ] },
