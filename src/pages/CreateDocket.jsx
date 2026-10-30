@@ -1117,7 +1117,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
             {!pricingAllowed ? (
               <div className="rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
                 <h3 className="text-[17px] font-extrabold tracking-tight text-slate-300">Pricing</h3>
-                <p className="mt-3 text-[14px] font-semibold text-slate-300">You’re not allowed to see the pricing of this docket</p>
+                <p className="mt-3 text-[14px] font-semibold text-slate-300">The pricing is based on the Client Contract</p>
               </div>
             ) : (
             <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft">
