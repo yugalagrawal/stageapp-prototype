@@ -32,6 +32,7 @@ export default function ScanPackage() {
   const [flash, setFlash] = useState(0) // changes on every scan → restarts the CSS animations
   const [last, setLast] = useState(null) // the pack just scanned (label that flies up)
   const [win, setWin] = useState(false)
+  const [stage, setStage] = useState('stick') // stick → (stuck) → scan, then back to stick for the next label
   const timers = useRef([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   if (!pickup) return null
@@ -46,8 +47,14 @@ export default function ScanPackage() {
   const next = mine.find((x) => !x.scanned)
   const scannedPacks = mine.filter((x) => x.scanned).reverse() // newest first
 
+  function handleStuck() {
+    if (busy || stage !== 'stick') return
+    setStage('stuck')
+    timers.current.push(setTimeout(() => setStage('scan'), 650))
+  }
+
   function handleScan() {
-    if (busy || remaining === 0) return
+    if (busy || remaining === 0 || stage !== 'scan') return
     setBusy(true)
     setFlash((n) => n + 1)
     const next = mine.find((x) => !x.scanned)
@@ -59,7 +66,7 @@ export default function ScanPackage() {
       if (finished) {
         setWin(true)
         timers.current.push(setTimeout(() => navigate(updated.status === PICKUP_STATUS.PICKED_UP ? `/pickup/${id}/docket` : `/pickup/${id}/labelling`, { replace: true }), 1500))
-      } else setBusy(false)
+      } else { setBusy(false); setStage('stick') }
     }, 520))
   }
 
@@ -88,23 +95,31 @@ export default function ScanPackage() {
             <div className="pointer-events-none absolute inset-0 opacity-[.35]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
             {/* how-to loop: label floats in, sticks on the box, laser reads it */}
             <div key={`how${next?.packId}`} className="absolute left-1/2 top-1/2 h-[150px] w-[220px] -translate-x-1/2 -translate-y-[44%]">
-              <svg viewBox="0 0 220 150" className="absolute inset-0 h-full w-full" style={{ animation: 'how-box 5.4s ease-in-out infinite' }}>
+              <svg viewBox="0 0 220 150" className="absolute inset-0 h-full w-full">
                 <ellipse cx="110" cy="142" rx="86" ry="6" fill="#D94F1C" opacity=".12" />
                 <rect x="14" y="22" width="192" height="114" rx="8" fill="#E9C99B" stroke="#C99F63" strokeWidth="2.5" />
                 <path d="M14 46h192" stroke="#C99F63" strokeWidth="2" opacity=".7" />
                 <rect x="92" y="22" width="36" height="24" fill="#F3E3C4" stroke="#C99F63" strokeWidth="1.5" />
                 <path d="M26 122h30M26 112h18" stroke="#C99F63" strokeWidth="2.5" strokeLinecap="round" opacity=".6" />
               </svg>
+              {/* where it goes (stick stage) */}
+              {stage === 'stick' && <span className="absolute left-1/2 top-[86px] -ml-[54px] -mt-[29px] h-[58px] w-[108px] rounded-md border-2 border-dashed border-brand-orange" style={{ animation: 'how-target 1.4s ease-in-out infinite' }} />}
+              {stage === 'stick' && <span className="absolute left-1/2 top-[132px] -ml-2.5 text-brand-orange" style={{ animation: 'how-arrow 1s ease-in-out infinite' }}><Icon name="chevronDown" className="h-5 w-5" strokeWidth={3} /></span>}
               {/* sticker */}
-              <div className="absolute left-1/2 top-[86px] -ml-[52px] -mt-[27px] h-[54px] w-[104px]" style={{ animation: 'how-label 5.4s cubic-bezier(.4,.1,.3,1) infinite' }}>
+              <div key={`${next?.packId}${stage}`} className="absolute left-1/2 top-[86px] -ml-[52px] -mt-[27px] h-[54px] w-[104px]" style={{ animation: stage === 'stick' ? 'how-hover 1.6s ease-in-out infinite' : stage === 'stuck' ? 'how-stick .6s ease-out forwards' : undefined }}>
                 <div className="relative h-full w-full overflow-hidden rounded-md bg-white px-2 pb-1 pt-1.5 shadow-[0_6px_14px_-4px_rgba(26,43,74,.45)] ring-1 ring-slate-300">
                   <Barcode code={next?.packId} className="h-[28px] w-full" />
                   <p className="mt-0.5 text-center text-[8px] font-bold tracking-[.12em] tabular-nums text-slate-600">{next?.packId}</p>
-                  <span className="absolute bottom-0 left-0 top-0 w-[3px] bg-emerald-400" style={{ animation: 'how-laser 5.4s linear infinite', boxShadow: '0 0 10px 2px rgba(16,185,129,.7)' }} />
+                  {stage === 'scan' && <span className="absolute bottom-0 top-0 w-[3px] bg-emerald-400" style={{ animation: 'how-sweep 1.1s ease-in-out infinite alternate', boxShadow: '0 0 10px 2px rgba(16,185,129,.7)' }} />}
                 </div>
               </div>
-              <span className="pointer-events-none absolute left-1/2 top-[86px] -ml-5 -mt-5 h-10 w-10 rounded-full bg-brand-orange/40 ring-2 ring-brand-orange" style={{ animation: 'how-tap 5.4s ease-out infinite' }} />
-              <span className="pointer-events-none absolute left-1/2 top-[86px] -ml-4 -mt-4 flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg" style={{ animation: 'how-beep 5.4s ease-out infinite' }}><Icon name="check" className="h-4 w-4" strokeWidth={3.4} /></span>
+              {/* focus brackets round the sticker (scan stage) */}
+              {stage === 'scan' && (
+                <span className="pointer-events-none absolute left-1/2 top-[86px] -ml-[62px] -mt-[37px] h-[74px] w-[124px]" style={{ animation: 'how-focus 1.1s ease-in-out infinite' }}>
+                  <span className="absolute left-0 top-0 h-4 w-4 rounded-tl-lg border-l-[3px] border-t-[3px] border-emerald-500" /><span className="absolute right-0 top-0 h-4 w-4 rounded-tr-lg border-r-[3px] border-t-[3px] border-emerald-500" />
+                  <span className="absolute bottom-0 left-0 h-4 w-4 rounded-bl-lg border-b-[3px] border-l-[3px] border-emerald-500" /><span className="absolute bottom-0 right-0 h-4 w-4 rounded-br-lg border-b-[3px] border-r-[3px] border-emerald-500" />
+                </span>
+              )}
             </div>
             {/* count */}
             <div className="absolute left-3 top-3 flex items-center gap-2 rounded-full bg-white/90 py-1 pl-1.5 pr-3 shadow-soft ring-1 ring-orange-100">
@@ -134,10 +149,13 @@ export default function ScanPackage() {
           </div>
 
           {remaining > 0 ? (
-            <div className="flex items-center justify-center gap-2.5">
-              <span className="flex items-center gap-2 rounded-full bg-orange-50 py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold text-brand-orange-dark" style={{ animation: 'how-step1 5.4s linear infinite' }}><span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-orange text-[12px] text-white">1</span>Stick on box</span>
-              <Icon name="chevronRight" className="h-4 w-4 text-slate-300" strokeWidth={2.6} />
-              <span className="flex items-center gap-2 rounded-full bg-emerald-50 py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold text-emerald-700" style={{ animation: 'how-step2 5.4s linear infinite' }}><span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-[12px] text-white">2</span>Scan it</span>
+            <div className="space-y-3">
+              <div className="flex items-center justify-center gap-2.5">
+                <span className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold transition-all duration-300 ${stage === 'stick' ? 'bg-orange-50 text-brand-orange-dark ring-1 ring-orange-200' : 'bg-slate-50 text-slate-400'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${stage === 'stick' ? 'bg-brand-orange' : 'bg-emerald-500'}`}>{stage === 'stick' ? 1 : <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3.4} />}</span>Stick on box</span>
+                <Icon name="chevronRight" className="h-4 w-4 text-slate-300" strokeWidth={2.6} />
+                <span className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold transition-all duration-300 ${stage === 'scan' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-50 text-slate-400'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${stage === 'scan' ? 'bg-emerald-500' : 'bg-slate-300'}`}>2</span>Scan it</span>
+              </div>
+              <p key={stage} className="text-center text-[17px] font-extrabold tracking-tight" style={{ animation: 'scan-rise .35s ease-out' }}>{stage === 'scan' ? 'Now scan the barcode' : 'Stick this label on the box'} <span className="font-semibold text-slate-400">· {remaining} left</span></p>
             </div>
           ) : <p className="text-center text-[14.5px] font-semibold text-slate-500">Done</p>}
 
@@ -170,7 +188,9 @@ export default function ScanPackage() {
       </div>
 
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        <button type="button" onClick={handleScan} disabled={busy || remaining === 0} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />{remaining > 0 ? 'Scan next label' : 'Done'}</button>
+        {stage === 'scan' && remaining > 0
+          ? <button type="button" onClick={handleScan} disabled={busy} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(5,150,105,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />Scan label</button>
+          : <button type="button" onClick={handleStuck} disabled={busy || stage !== 'stick' || remaining === 0} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><Icon name="tag" className="h-6 w-6" strokeWidth={2.2} />{remaining > 0 ? 'I\u2019ve stuck the label' : 'Done'}</button>}
       </div>
     </div>
   )
