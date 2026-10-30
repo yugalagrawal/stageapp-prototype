@@ -1,4 +1,4 @@
-import { PICKUP_STATUS, labelRoute } from '../data/prs'
+import { PICKUP_STATUS, labelRoute, labelRows } from '../data/prs'
 
 // Parcel count is often unknown at booking and weight is only an estimate, so
 // neither is a headline number: weight shows as "~120 kg", parcels only when known.
@@ -58,3 +58,24 @@ export const WORK = {
   LH: { tag: 'Long Haul', noun: 'Trips', next: 'Next hub', seq: 'Manifest sequence' },
 }
 export const workOf = (run) => WORK[(run?.id || '').slice(0, 3)] || (run?.id?.startsWith('LH') ? WORK.LH : WORK.PRS)
+
+// Where a pickup is right now, in plain words — used by the Scan shortcut to resume it.
+export function stepLabel(p) {
+  const made = (p.dockets || []).filter(Boolean).length
+  switch (p.status) {
+    case PICKUP_STATUS.PENDING: return 'Not started'
+    case PICKUP_STATUS.DETAILS_PENDING: return made ? `Dockets · ${made} raised` : 'Create dockets'
+    case PICKUP_STATUS.LABEL_PENDING: {
+      const rows = labelRows(p)
+      return `Labelling · ${rows.filter((r) => r.state === 'done').length} of ${rows.length} dockets`
+    }
+    case PICKUP_STATUS.SCANNING: {
+      const mine = (p.packs || []).filter((x) => p.scanSlot == null || x.docket === p.scanSlot)
+      const d = p.scanSlot != null ? p.dockets?.[p.scanSlot] : null
+      return `Scanning${d ? ' · ' + (d.consignee?.name || '').split(',')[0] : ''} · ${mine.filter((x) => x.scanned).length} of ${mine.length}`
+    }
+    default: return 'Done'
+  }
+}
+// Pickups that are mid-way (started, not yet fully scanned).
+export const isActive = (p) => [PICKUP_STATUS.DETAILS_PENDING, PICKUP_STATUS.LABEL_PENDING, PICKUP_STATUS.SCANNING].includes(p.status)
