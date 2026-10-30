@@ -8,6 +8,7 @@ import BottomNav from '../components/BottomNav'
 import PrimaryNav from '../components/PrimaryNav'
 import Icon from '../components/Icon'
 import KycDoc from './primary/KycDoc'
+import MenuButton from '../components/MenuButton'
 
 // My Profile — peach header, stats card, grouped detail rows (same language as Home / Trips / Finance).
 function Row({ icon, label, value, onClick, href, tag, wrap = false }) {
@@ -38,7 +39,7 @@ function Field({ label, value }) {
 
 function Group({ title, children }) {
   return (
-    <section className="mt-7">
+    <section className="mt-7" style={{ animation: 'scan-rise .5s .15s cubic-bezier(.2,.8,.3,1) both' }}>
       <h2 className="mb-3 text-[20px] font-extrabold tracking-tight">{title}</h2>
       <div className="divide-y divide-slate-100 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-soft">{children}</div>
     </section>
@@ -73,7 +74,7 @@ export default function Profile() {
   }
 
   const statsCard = (
-<div className="-mt-9 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_34px_-14px_rgba(168,55,16,.35)]">
+<div className="-mt-9 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_34px_-14px_rgba(168,55,16,.35)]" style={{ animation: 'scan-rise .5s cubic-bezier(.2,.8,.3,1) both' }}>
             {primary && <p className="border-b border-slate-100 px-4 py-2.5 text-[13px] font-extrabold tracking-tight text-slate-500">My Fleet</p>}
             <div className="flex divide-x divide-slate-100">
               {stats.map((s) => (
@@ -89,10 +90,10 @@ export default function Profile() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
+        <div className={`relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 ${primary ? 'pb-12' : 'pb-16'} pt-2`}>
           <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
           <div className="relative flex items-center justify-between">
-            <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
+            {primary ? <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button> : <MenuButton />}
             <h1 className="text-[17px] font-extrabold tracking-tight">My Profile</h1>
             <span className="w-11" />
           </div>
@@ -185,10 +186,16 @@ export default function Profile() {
               </section>
             </>
           ) : (
-            <Group title="Work">
-              <Row icon="truck" label="Vehicle" value={partner?.vehicle} />
-              <Row icon="warehouse" label="Partner" value={partner?.org} />
-            </Group>
+            <>
+              <Group title="Work">
+                <Row icon="truck" label="Vehicle" value={partner?.vehicle} />
+                <Row icon="warehouse" label="Partner" value={partner?.org} />
+              </Group>
+              <Group title="Settings">
+                <Row icon="globe" label="Language" value="English" onClick={() => navigate('/language')} />
+                <Row icon="bell" label="Notifications" value="Manage alerts" onClick={() => navigate('/notifications')} />
+              </Group>
+            </>
           )}
 
 
