@@ -32,7 +32,7 @@ export default function ScanPackage() {
   const [flash, setFlash] = useState(0) // changes on every scan → restarts the CSS animations
   const [last, setLast] = useState(null) // the pack just scanned (label that flies up)
   const [win, setWin] = useState(false)
-  const [stage, setStage] = useState('stick') // stick → (stuck) → scan, then back to stick for the next label
+  const [stage, setStage] = useState(() => (pickup && pickup.packs.some((x) => x.scanned && (pickup.scanSlot == null || x.docket === pickup.scanSlot)) ? 'scan' : 'stick')) // stick all labels once → then one tap per scan
   const timers = useRef([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   if (!pickup) return null
@@ -68,7 +68,7 @@ export default function ScanPackage() {
       if (finished) {
         setWin(true)
         timers.current.push(setTimeout(() => navigate(updated.status === PICKUP_STATUS.PICKED_UP ? `/pickup/${id}/docket` : `/pickup/${id}/labelling`, { replace: true }), 1500))
-      } else { setBusy(false); setStage('stick') }
+      } else setBusy(false)
     }, 520))
   }
 
@@ -108,7 +108,7 @@ export default function ScanPackage() {
               {stage === 'stick' && <span className="absolute left-1/2 top-[86px] -ml-[54px] -mt-[29px] h-[58px] w-[108px] rounded-md border-2 border-dashed border-brand-orange" style={{ animation: 'how-target 1.4s ease-in-out infinite' }} />}
               {stage === 'stick' && <span className="absolute left-1/2 top-[132px] -ml-2.5 text-brand-orange" style={{ animation: 'how-arrow 1s ease-in-out infinite' }}><Icon name="chevronDown" className="h-5 w-5" strokeWidth={3} /></span>}
               {/* sticker */}
-              <div key={`${next?.packId ?? done}${stage}`} className="absolute left-1/2 top-[86px] -ml-[52px] -mt-[27px] h-[54px] w-[104px]" style={{ animation: stage === 'stick' ? 'how-hover 1.6s ease-in-out infinite' : stage === 'stuck' ? 'how-stick .6s ease-out forwards' : undefined }}>
+              <div key={`${next?.packId ?? done}${stage}`} className="absolute left-1/2 top-[86px] -ml-[52px] -mt-[27px] h-[54px] w-[104px]" style={{ animation: stage === 'stick' ? 'how-hover 1.6s ease-in-out infinite' : stage === 'stuck' ? 'how-stick .6s ease-out forwards' : 'scan-rise .35s ease-out' }}>
                 <div className="relative h-full w-full overflow-hidden rounded-md bg-white px-2 pb-1 pt-1.5 shadow-[0_6px_14px_-4px_rgba(26,43,74,.45)] ring-1 ring-slate-300">
                   <Barcode code={next?.packId || '900000000'} className="h-[28px] w-full" />
                   <p className="mt-0.5 text-center text-[8px] font-bold tracking-[.12em] tabular-nums text-slate-600">{next?.packId ?? 'PRE-PRINTED'}</p>
@@ -153,11 +153,11 @@ export default function ScanPackage() {
           {remaining > 0 ? (
             <div className="space-y-3">
               <div className="flex items-center justify-center gap-2.5">
-                <span className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold transition-all duration-300 ${stage === 'stick' ? 'bg-orange-50 text-brand-orange-dark ring-1 ring-orange-200' : 'bg-slate-50 text-slate-400'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${stage === 'stick' ? 'bg-brand-orange' : 'bg-emerald-500'}`}>{stage === 'stick' ? 1 : <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3.4} />}</span>Stick on box</span>
+                <span className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold transition-all duration-300 ${stage === 'stick' ? 'bg-orange-50 text-brand-orange-dark ring-1 ring-orange-200' : 'bg-slate-50 text-slate-400'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${stage === 'stick' ? 'bg-brand-orange' : 'bg-emerald-500'}`}>{stage === 'stick' ? 1 : <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3.4} />}</span>Stick on boxes</span>
                 <Icon name="chevronRight" className="h-4 w-4 text-slate-300" strokeWidth={2.6} />
-                <span className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold transition-all duration-300 ${stage === 'scan' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-50 text-slate-400'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${stage === 'scan' ? 'bg-emerald-500' : 'bg-slate-300'}`}>2</span>Scan it</span>
+                <span className={`flex items-center gap-2 rounded-full py-1.5 pl-1.5 pr-3.5 text-[14px] font-bold transition-all duration-300 ${stage === 'scan' ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : 'bg-slate-50 text-slate-400'}`}><span className={`flex h-6 w-6 items-center justify-center rounded-full text-[12px] text-white ${stage === 'scan' ? 'bg-emerald-500' : 'bg-slate-300'}`}>2</span>Scan them</span>
               </div>
-              <p key={stage} className="text-center text-[17px] font-extrabold tracking-tight" style={{ animation: 'scan-rise .35s ease-out' }}>{stage === 'scan' ? (next && next.source === 'stock' ? 'Scan it to read its serial' : 'Now scan the barcode') : (next && next.source === 'stock' ? 'Stick a pre-printed sticker on the box' : 'Stick this label on the box')} <span className="font-semibold text-slate-400">· {remaining} left</span></p>
+              <p key={stage} className="text-center text-[17px] font-extrabold tracking-tight" style={{ animation: 'scan-rise .35s ease-out' }}>{stage === 'scan' ? (next && next.source === 'stock' ? 'Scan each sticker to read its serial' : 'Scan each label') : (next && next.source === 'stock' ? `Stick all ${total} pre-printed stickers on the boxes` : `Stick all ${total} labels on the boxes`)} <span className="font-semibold text-slate-400">· {remaining} left</span></p>
             </div>
           ) : <p className="text-center text-[14.5px] font-semibold text-slate-500">Done</p>}
 
@@ -192,7 +192,7 @@ export default function ScanPackage() {
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
         {stage === 'scan' && remaining > 0
           ? <button type="button" onClick={handleScan} disabled={busy} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(5,150,105,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />Scan label</button>
-          : <button type="button" onClick={handleStuck} disabled={busy || stage !== 'stick' || remaining === 0} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><Icon name="tag" className="h-6 w-6" strokeWidth={2.2} />{remaining > 0 ? 'I\u2019ve stuck the label' : 'Done'}</button>}
+          : <button type="button" onClick={handleStuck} disabled={busy || stage !== 'stick' || remaining === 0} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><Icon name="tag" className="h-6 w-6" strokeWidth={2.2} />{remaining > 0 ? 'I\u2019ve stuck all labels' : 'Done'}</button>}
       </div>
     </div>
   )
