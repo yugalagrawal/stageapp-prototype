@@ -19,7 +19,7 @@ function greeting() {
   return 'Good evening'
 }
 
-const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
+const CARD = 'rounded-3xl border border-[#EBE7E2] bg-white shadow-soft'
 
 
 function Ring({ pct }) {
@@ -29,7 +29,7 @@ function Ring({ pct }) {
     <div className="relative h-[72px] w-[72px] shrink-0">
       <svg viewBox="0 0 72 72" className="h-[72px] w-[72px] -rotate-90">
         <circle cx="36" cy="36" r={r} fill="none" strokeWidth="8" className="stroke-orange-100" />
-        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-brand-orange transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-[#F97316] transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-[17px] font-extrabold tracking-tight">{pct}<span className="text-[10px] font-semibold text-slate-400">%</span></span>
     </div>
@@ -52,12 +52,11 @@ export default function Home() {
   const time = now.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase()
 
   const hero = (issueTo, children) => (
-    <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-14 pt-2">
-      <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+    <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-14 pt-2">
       <div className="relative flex items-center justify-between">
         <button onClick={() => drawer?.open()} className="flex min-w-0 items-center gap-3 text-left" aria-label="Open menu">
           <span className="relative">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-orange-light to-brand-orange text-[20px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.7)]">{partner?.name?.[0]}</span>
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F97316] text-[20px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.7)]">{partner?.name?.[0]}</span>
             <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           </span>
           <span className="min-w-0">
@@ -69,16 +68,16 @@ export default function Home() {
       </div>
       <div className="relative mt-3 flex items-center justify-between gap-3">
         <p className="min-w-0 truncate text-[13px] font-medium text-slate-500">{partner?.org}</p>
-        <p className="shrink-0 text-[14px] font-bold text-brand-navy">{date}<span className="font-medium text-slate-400"> · </span>{time}</p>
+        <p className="shrink-0 text-[14px] font-bold text-[#0F172A]">{date}<span className="font-medium text-slate-400"> · </span>{time}</p>
       </div>
       {children}
     </div>
   )
 
   const shell = (inner) => (
-    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
+    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-[#FBFAF8] pb-[22px] pt-[54px] text-[#0F172A]">
       <div className="no-scrollbar flex-1 overflow-y-auto">{inner}</div>
-      <BottomNav />
+      <BottomNav fresh />
     </div>
   )
 
@@ -86,10 +85,9 @@ export default function Home() {
     return shell(
       <>
         {hero(null)}
-        <div className="relative -mt-9 rounded-t-[32px] bg-white px-5 pb-8 pt-8">
+        <div className="relative -mt-9 rounded-t-[32px] bg-[#FBFAF8] px-5 pb-8 pt-8">
           <div className={`${CARD} relative flex flex-col items-center overflow-hidden px-6 pb-8 pt-10 text-center`}>
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_60%_at_50%_0%,#FFF3EA_0%,transparent_100%)]" />
-            <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-orange-50 text-brand-orange ring-8 ring-orange-50/60"><Icon name="trip" className="h-11 w-11" strokeWidth={1.6} /></span>
+            <span className="relative flex h-24 w-24 items-center justify-center rounded-full bg-[#FEEFE3] text-[#F97316] ring-8 ring-orange-50/60"><Icon name="trip" className="h-11 w-11" strokeWidth={1.6} /></span>
             <p className="relative mt-6 text-[22px] font-extrabold tracking-tight">No trips assigned yet</p>
             <p className="relative mt-2 max-w-[260px] text-[15px] leading-snug text-slate-500">New trips will appear here as soon as {partner?.org || 'your partner'} assigns one.</p>
             <span className="relative mt-6 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 text-[13.5px] font-bold text-emerald-700 ring-1 ring-emerald-200"><span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" /></span>On duty · Waiting for a trip</span>
@@ -120,9 +118,9 @@ export default function Home() {
   return shell(
     <>
       {hero(current ? `/pickup/${current.id}/exception` : null)}
-      <div className="relative -mt-9 rounded-t-[32px] bg-white px-5 pb-8">
+      <div className="relative -mt-9 rounded-t-[32px] bg-[#FBFAF8] px-5 pb-8">
         {/* Today's progress — same card as the partner Home */}
-        <div className={`${CARD} relative -mt-10 overflow-hidden shadow-[0_16px_34px_-14px_rgba(168,55,16,.35)]`}>
+        <div className={`${CARD} relative -mt-10 overflow-hidden shadow-[0_16px_34px_-14px_rgba(249,115,22,.35)]`}>
           <span className="absolute right-3.5 top-3.5 rounded-full bg-slate-100 px-2.5 py-1 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-slate-500">{work.tag}</span>
           <div className="flex items-center gap-4 p-4">
             <Ring pct={pct} />
@@ -139,7 +137,7 @@ export default function Home() {
               <p className={`mt-1 text-[12px] ${problems ? 'font-bold text-rose-600' : 'font-medium text-slate-500'}`}>Exceptions</p>
             </div>
             <a href={`https://maps.google.com/?q=${encodeURIComponent(hubName)}`} target="_blank" rel="noreferrer" className="min-w-0 flex-1 px-2 py-3 text-center transition active:bg-orange-50">
-              <p className="flex items-start justify-center gap-1"><Icon name="pin" className="h-4 w-4 shrink-0 text-brand-orange" strokeWidth={2.2} /><span className="line-clamp-2 text-left text-[13px] font-extrabold leading-tight tracking-tight">{hubName}</span></p>
+              <p className="flex items-start justify-center gap-1"><Icon name="pin" className="h-4 w-4 shrink-0 text-[#F97316]" strokeWidth={2.2} /><span className="line-clamp-2 text-left text-[13px] font-extrabold leading-tight tracking-tight">{hubName}</span></p>
               <p className="mt-1 text-[12px] font-medium text-slate-500">Reporting Hub</p>
             </a>
           </div>
@@ -150,15 +148,15 @@ export default function Home() {
           <div className="mt-6">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-[20px] font-extrabold tracking-tight">{work.next}</h2>
-            <button onClick={() => navigate('/route')} className="flex items-center gap-0.5 rounded-full px-1 py-1 text-[14px] font-bold text-brand-orange-dark active:opacity-60">{work.seq}<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.4} /></button>
+            <button onClick={() => navigate('/route')} className="flex items-center gap-0.5 rounded-full px-1 py-1 text-[14px] font-bold text-[#C2410C] active:opacity-60">{work.seq}<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.4} /></button>
           </div>
-          <div className="overflow-hidden rounded-[28px] border border-slate-200/80 bg-white shadow-[0_18px_38px_-18px_rgba(168,55,16,.4)]">
+          <div className="overflow-hidden rounded-[28px] border border-[#EBE7E2] bg-white shadow-[0_18px_38px_-18px_rgba(249,115,22,.4)]">
             {/* where: map strip with the stop */}
             <div className="relative h-[110px] overflow-hidden">
               <MapArt />
               <span className="absolute left-1/2 top-[46%] -ml-[22px] -mt-[22px]">
-                <span className="absolute inset-0 animate-ping rounded-full bg-brand-orange opacity-30" />
-                <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-brand-orange text-white shadow-[0_8px_18px_-6px_rgba(217,79,28,.8)] ring-4 ring-white"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></span>
+                <span className="absolute inset-0 animate-ping rounded-full bg-[#F97316] opacity-30" />
+                <span className="relative flex h-11 w-11 items-center justify-center rounded-full bg-[#F97316] text-white shadow-[0_8px_18px_-6px_rgba(249,115,22,.8)] ring-4 ring-white"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></span>
               </span>
             </div>
 
@@ -166,11 +164,11 @@ export default function Home() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight">{current.client}</p>
-                  <p className="mt-0.5 text-[14px] font-semibold text-brand-orange-dark">{current.consignor.name}</p>
+                  <p className="mt-0.5 text-[14px] font-semibold text-[#C2410C]">{current.consignor.name}</p>
                 </div>
                 <div className="flex shrink-0 gap-2">
-                <a href={`https://maps.google.com/?q=${encodeURIComponent(current.address + ', ' + current.city)}`} target="_blank" rel="noreferrer" aria-label="Navigate" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
-                <a href={`tel:${current.consignor.phone}`} aria-label={`Call ${current.consignor.name}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
+                <a href={`https://maps.google.com/?q=${encodeURIComponent(current.address + ', ' + current.city)}`} target="_blank" rel="noreferrer" aria-label="Navigate" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0F172A]/10 text-[#0F172A] transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
+                <a href={`tel:${current.consignor.phone}`} aria-label={`Call ${current.consignor.name}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#0F172A]/10 text-[#0F172A] transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
                 </div>
               </div>
               <p className="mt-1.5 text-[14px] leading-snug text-slate-500">{current.address}</p>
@@ -183,13 +181,13 @@ export default function Home() {
                   ['list', `~${estDockets(current)} ${estDockets(current) === 1 ? 'docket' : 'dockets'}`],
                 ].map(([icon, value]) => (
                   <div key={icon} className="flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-slate-50 px-2 ring-1 ring-slate-200">
-                    <Icon name={icon} className="h-4 w-4 shrink-0 text-brand-navy/60" strokeWidth={2} />
+                    <Icon name={icon} className="h-4 w-4 shrink-0 text-[#0F172A]/60" strokeWidth={2} />
                     <span className="text-[13.5px] font-extrabold tracking-tight">{value}</span>
                   </div>
                 ))}
               </div>
 
-              <button onClick={() => navigate(nextRouteFor(current))} className="mt-3.5 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">
+              <button onClick={() => navigate(nextRouteFor(current))} className="mt-3.5 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98] active:bg-[#EA580C]">
                 {ctaLabel(current)}<Icon name="chevronRight" className="h-6 w-6" />
               </button>
             </div>
@@ -203,7 +201,7 @@ export default function Home() {
               <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600"><Icon name="checkCircle" className="h-9 w-9" /></span>
               <p className="mt-4 text-[22px] font-extrabold tracking-tight">All pickups done!</p>
               <p className="mt-1 text-[16px] text-slate-500">Now drop all parcels at the hub.</p>
-              <button onClick={() => navigate('/mini-hub-scan')} className="mt-5 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] active:bg-brand-orange-dark">Drop at Hub<Icon name="chevronRight" className="h-6 w-6" /></button>
+              <button onClick={() => navigate('/mini-hub-scan')} className="mt-5 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] active:bg-[#EA580C]">Drop at Hub<Icon name="chevronRight" className="h-6 w-6" /></button>
             </div>
           </div>
         )}
@@ -217,7 +215,7 @@ export default function Home() {
 
           <div className="flex rounded-2xl bg-slate-100 p-1 text-[15px] font-bold">
             {[['todo', `To Do ${todo.length}`], ['done', `Done ${done.length}`]].map(([k, label]) => (
-              <button key={k} onClick={() => setTab(k)} className={`h-11 flex-1 rounded-xl transition ${tab === k ? 'bg-brand-orange text-white shadow-soft' : 'text-slate-500'}`}>{label}</button>
+              <button key={k} onClick={() => setTab(k)} className={`h-11 flex-1 rounded-xl transition ${tab === k ? 'bg-[#F97316] text-white shadow-soft' : 'text-slate-500'}`}>{label}</button>
             ))}
           </div>
 
@@ -234,16 +232,16 @@ export default function Home() {
                   <div key={p.id} className={`${CARD} overflow-hidden`}>
                     <div className="flex items-center gap-2 px-3.5 pt-3.5">
                       <button onClick={() => navigate(`/pickup/${p.id}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold ${isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}>
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold ${isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-[#FEEFE3] text-[#F97316]'}`}>
                           {isDone ? <Icon name="check" className="h-[18px] w-[18px]" strokeWidth={2.6} /> : p.sequence}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{p.client}</span>
-                          <span className="block truncate text-[13px] font-semibold text-brand-orange-dark">{p.consignor.name}</span>
+                          <span className="block truncate text-[13px] font-semibold text-[#C2410C]">{p.consignor.name}</span>
                         </span>
                       </button>
-                      <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
-                      <a href={`tel:${p.consignor.phone}`} aria-label={`Call ${p.consignor.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-navy/10 text-brand-navy transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
+                      <a href={`https://maps.google.com/?q=${encodeURIComponent(p.address + ', ' + p.city)}`} target="_blank" rel="noreferrer" aria-label="Location" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0F172A]/10 text-[#0F172A] transition active:scale-95 active:bg-orange-100"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></a>
+                      <a href={`tel:${p.consignor.phone}`} aria-label={`Call ${p.consignor.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#0F172A]/10 text-[#0F172A] transition active:scale-95 active:bg-orange-100"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
                     </div>
                     <button onClick={() => navigate(`/pickup/${p.id}`)} className="mt-2 block w-full px-3.5 pb-2 text-left text-[13px] leading-snug text-slate-500"><span className="line-clamp-1">{p.address}</span></button>
                     <div className="px-3.5 pb-3.5">
@@ -251,12 +249,12 @@ export default function Home() {
                         <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold ${st.pill}`}><span className={`h-2 w-2 rounded-full ${st.dot}`} />{st.label}<span className="font-semibold text-slate-500">· {loadText(p)}</span></span>
                       ) : (
                         <>
-                          <div className="flex items-center gap-3 text-[12.5px] font-bold text-brand-navy">
+                          <div className="flex items-center gap-3 text-[12.5px] font-bold text-[#0F172A]">
                             {[['clock', pickupBefore(p.slot)], ['box', p.estWeightKg ? `~${p.estWeightKg} kg` : '—'], ['list', `~${estDockets(p)} ${estDockets(p) === 1 ? 'docket' : 'dockets'}`]].map(([icon, value]) => (
-                              <span key={icon} className="flex items-center gap-1 whitespace-nowrap"><Icon name={icon} className="h-3.5 w-3.5 text-brand-navy/60" strokeWidth={2} />{value}</span>
+                              <span key={icon} className="flex items-center gap-1 whitespace-nowrap"><Icon name={icon} className="h-3.5 w-3.5 text-[#0F172A]/60" strokeWidth={2} />{value}</span>
                             ))}
                           </div>
-                          <button onClick={() => navigate(nextRouteFor(p))} className="mt-2.5 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-brand-orange text-[15.5px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">
+                          <button onClick={() => navigate(nextRouteFor(p))} className="mt-2.5 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-[#F97316] text-[15.5px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98] active:bg-[#EA580C]">
                             {ctaLabel(p)}<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.6} />
                           </button>
                         </>

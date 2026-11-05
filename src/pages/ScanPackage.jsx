@@ -63,8 +63,7 @@ export default function ScanPackage() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <div className="relative flex items-center gap-3">
             <button type="button" onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
             <div className="min-w-0">
@@ -81,7 +80,7 @@ export default function ScanPackage() {
         <div className="relative -mt-5 space-y-5 rounded-t-[28px] bg-white px-5 pb-6 pt-6">
           {/* viewfinder */}
           <div className="relative overflow-hidden rounded-[28px] bg-[radial-gradient(90%_80%_at_50%_30%,#FFF7F0_0%,#FDE8D8_100%)] ring-1 ring-orange-100" style={{ height: 250 }}>
-            <div className="pointer-events-none absolute inset-0 opacity-[.35]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
+            <div className="pointer-events-none absolute inset-0 opacity-[.35]" style={{ backgroundImage: 'radial-gradient(#F97316 1px, transparent 1px)', backgroundSize: '18px 18px' }} />
             {/* how-to loop: label floats in, sticks on the box, laser reads it */}
             {stage !== 'scan' && (
               <div className="absolute left-1/2 top-1/2 h-[150px] w-[230px] -translate-x-1/2 -translate-y-[44%]">
@@ -107,7 +106,7 @@ export default function ScanPackage() {
             {stage === 'scan' && (
             <div key={`how${next?.packId ?? done}`} className="absolute left-1/2 top-1/2 h-[150px] w-[220px] -translate-x-1/2 -translate-y-[44%]">
               <svg viewBox="0 0 220 150" className="absolute inset-0 h-full w-full">
-                <ellipse cx="110" cy="142" rx="86" ry="6" fill="#D94F1C" opacity=".12" />
+                <ellipse cx="110" cy="142" rx="86" ry="6" fill="#F97316" opacity=".12" />
                 <rect x="14" y="22" width="192" height="114" rx="8" fill="#E9C99B" stroke="#C99F63" strokeWidth="2.5" />
                 <path d="M14 46h192" stroke="#C99F63" strokeWidth="2" opacity=".7" />
                 <rect x="92" y="22" width="36" height="24" fill="#F3E3C4" stroke="#C99F63" strokeWidth="1.5" />
@@ -202,7 +201,7 @@ export default function ScanPackage() {
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
         {stage === 'scan' && remaining > 0
           ? <button type="button" onClick={handleScan} disabled={busy} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-600 text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(5,150,105,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />Scan label</button>
-          : <button type="button" onClick={handleStuck} disabled={busy || stage !== 'stick' || remaining === 0} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><span className="flex flex-col items-center leading-tight"><span>{remaining > 0 ? 'Start scanning' : 'Done'}</span>{remaining > 0 && <span className="text-[12.5px] font-medium text-white/80">I’ve stuck all the stickers</span>}</span></button>}
+          : <button type="button" onClick={handleStuck} disabled={busy || stage !== 'stick' || remaining === 0} className="flex h-16 w-full items-center justify-center gap-2.5 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.97] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"><span className="flex flex-col items-center leading-tight"><span>{remaining > 0 ? 'Start scanning' : 'Done'}</span>{remaining > 0 && <span className="text-[12.5px] font-medium text-white/80">I’ve stuck all the stickers</span>}</span></button>}
       </div>
     </div>
   )

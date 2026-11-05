@@ -21,7 +21,7 @@ const INPUT =
   'w-full rounded-2xl border border-slate-200 bg-white py-4 pl-12 pr-4 text-[16px] text-brand-navy placeholder:text-slate-400 shadow-[0_1px_2px_rgba(15,23,42,0.04)] outline-none transition focus:border-brand-orange focus:ring-4 focus:ring-brand-orange/10'
 const LABEL = 'mb-2 block text-[12px] font-semibold uppercase tracking-[0.1em] text-slate-600'
 const CTA =
-  'flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange py-4 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.55)] transition active:scale-[0.98] disabled:opacity-45 disabled:shadow-none'
+  'flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange py-4 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.55)] transition active:scale-[0.98] disabled:opacity-45 disabled:shadow-none'
 
 const GOOGLE = {
   name: 'Google',
@@ -163,8 +163,7 @@ export default function Login() {
       )}
       {signingIn && <TruckLoader duration={1500} label="Signing you in" />}
 
-      <div className="relative shrink-0 overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] pb-14 pt-[62px]">
-        <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+      <div className="relative shrink-0 overflow-hidden bg-[#FBFAF8] pb-14 pt-[62px]">
         {[0, 1, 2].map((i) => (
           <span key={i} className="perm-ring pointer-events-none absolute left-1/2 top-[58%] -ml-[170px] -mt-[170px] h-[340px] w-[340px] rounded-full border border-brand-orange/25" style={{ animationDelay: `${i}s` }} />
         ))}

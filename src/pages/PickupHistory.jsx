@@ -20,8 +20,7 @@ export default function PickupHistory() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <div className="relative flex items-center gap-3">
             <MenuButton />
             <div className="min-w-0 flex-1">

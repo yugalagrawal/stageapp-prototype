@@ -41,15 +41,14 @@ export default function PickupDetail() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <div className="relative flex items-center justify-between">
             <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
             <h1 className="text-[17px] font-extrabold tracking-tight">Pickup</h1>
             <span className="w-11" />
           </div>
           <div className="relative mt-4 flex items-start gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-orange-light to-brand-orange text-[24px] font-bold text-white shadow-[0_10px_22px_-8px_rgba(217,79,28,.7)]">{pickup.sequence}</span>
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-brand-orange text-[24px] font-bold text-white shadow-[0_10px_22px_-8px_rgba(249,115,22,.7)]">{pickup.sequence}</span>
             <div className="min-w-0">
               <p className="text-[24px] font-extrabold leading-tight tracking-tight">{pickup.client}</p>
               <span className={`mt-2 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold ${st.pill}`}><span className={`h-2 w-2 rounded-full ${st.dot}`} />{st.label}</span>
@@ -137,7 +136,7 @@ export default function PickupDetail() {
           <p className="flex h-14 items-center justify-center gap-2 text-[16px] font-bold text-emerald-600"><Icon name="checkCircle" className="h-6 w-6" />{pickup.status === PICKUP_STATUS.REACHED_MINI_HUB ? 'Dropped at hub' : 'Picked up · ready to drop at hub'}</p>
         ) : (
           <>
-            <button onClick={() => navigate(nextRouteFor(pickup))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">{ctaLabel(pickup)}<Icon name="chevronRight" className="h-6 w-6" /></button>
+            <button onClick={() => navigate(nextRouteFor(pickup))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98] active:bg-brand-orange-dark">{ctaLabel(pickup)}<Icon name="chevronRight" className="h-6 w-6" /></button>
             <button onClick={() => navigate(`/pickup/${id}/exception`)} className="mt-2 flex h-11 w-full items-center justify-center gap-2 text-[15px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-[18px] w-[18px]" strokeWidth={2} />Report an issue</button>
           </>
         )}

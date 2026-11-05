@@ -107,7 +107,7 @@ export default function DocketReview() {
       </div>
 
       <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        <button type="button" onClick={cta.go} className="flex h-16 w-full flex-col items-center justify-center rounded-2xl bg-brand-orange text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">
+        <button type="button" onClick={cta.go} className="flex h-16 w-full flex-col items-center justify-center rounded-2xl bg-brand-orange text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">
           <span className="flex items-center gap-2 text-[19px] font-bold leading-tight">{cta.label}<Icon name="chevronRight" className="h-5 w-5" /></span>
           {cta.sub && <span className="text-[12.5px] font-medium leading-tight text-white/80">{cta.sub}</span>}
         </button>

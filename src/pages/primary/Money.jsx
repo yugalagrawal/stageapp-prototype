@@ -32,8 +32,7 @@ export default function Money() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-16 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-16 pt-2">
           <div className="relative flex items-center gap-3.5"><MenuButton /><h1 className="text-[24px] font-extrabold tracking-tight">Finance</h1></div>
           <p className="relative mt-3 text-[13px] font-semibold text-slate-500">Ready to be paid out</p>
           <p className="relative mt-0.5 text-[38px] font-extrabold leading-none tracking-tight">{inr(48250)}</p>
@@ -41,7 +40,7 @@ export default function Money() {
         </div>
 
         <div className="relative -mt-9 rounded-t-[32px] bg-white px-5 pb-8">
-          <div className="-mt-10 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_34px_-14px_rgba(168,55,16,.35)]">
+          <div className="-mt-10 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_34px_-14px_rgba(194,65,12,.35)]">
             <div className="flex divide-x divide-slate-100">
               <Stat label="This month" value={inr(total)} />
               <Stat label="Pending" value={inr(32100)} tone="text-amber-600" />

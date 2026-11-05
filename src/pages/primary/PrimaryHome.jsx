@@ -28,7 +28,7 @@ const urgentCount = (o, kind) => o.unassigned.length + offDutyRunsOf(o).length +
 
 const FLEET_ROWS = 4 // drivers shown on Home before "See all"
 
-const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
+const CARD = 'rounded-3xl border border-[#EBE7E2] bg-white shadow-soft'
 
 function Ring({ pct }) {
   const r = 28
@@ -37,7 +37,7 @@ function Ring({ pct }) {
     <div className="relative h-[72px] w-[72px] shrink-0">
       <svg viewBox="0 0 72 72" className="h-[72px] w-[72px] -rotate-90">
         <circle cx="36" cy="36" r={r} fill="none" strokeWidth="8" className="stroke-orange-100" />
-        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-brand-orange transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+        <circle cx="36" cy="36" r={r} fill="none" strokeWidth="8" strokeLinecap="round" className="stroke-[#F97316] transition-all" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
       </svg>
       <span className="absolute inset-0 flex items-center justify-center text-[17px] font-extrabold tracking-tight">{pct}<span className="text-[10px] font-semibold text-slate-400">%</span></span>
     </div>
@@ -50,7 +50,7 @@ function Section({ title, id, right, action, onAction, children }) {
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-[20px] font-extrabold tracking-tight">{title}</h2>
         {right}
-        {action && <button onClick={onAction} className="flex items-center text-[14px] font-semibold text-brand-orange active:opacity-60">{action}<Icon name="chevronRight" className="h-4 w-4" /></button>}
+        {action && <button onClick={onAction} className="flex items-center text-[14px] font-semibold text-[#F97316] active:opacity-60">{action}<Icon name="chevronRight" className="h-4 w-4" /></button>}
       </div>
       {children}
     </section>
@@ -66,7 +66,7 @@ function UrgentCard({ title, sub, cta, onClick }) {
         <p className="truncate text-[15px] font-bold leading-tight">{title}</p>
         <p className="mt-0.5 truncate text-[12.5px] text-slate-500">{sub}</p>
       </div>
-      <button onClick={onClick} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.6)] transition active:scale-95">{cta}</button>
+      <button onClick={onClick} className="shrink-0 rounded-full bg-[#F97316] px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.6)] transition active:scale-95">{cta}</button>
     </div>
   )
 }
@@ -75,7 +75,7 @@ function Stat({ value, label, urgent = false, onClick }) {
   return (
     <button onClick={onClick} className={`relative flex-1 py-3 text-center transition active:bg-slate-50 ${urgent ? 'bg-slate-50' : ''}`}>
       {urgent && <span className="absolute right-3 top-3 flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75" /><span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500" /></span>}
-      <p className={`text-[22px] font-extrabold leading-none tracking-tight ${urgent ? 'text-rose-600' : 'text-brand-navy'}`}>{value}</p>
+      <p className={`text-[22px] font-extrabold leading-none tracking-tight ${urgent ? 'text-rose-600' : 'text-[#0F172A]'}`}>{value}</p>
       <p className={`mt-1 text-[12px] ${urgent ? 'font-bold text-rose-600' : 'font-medium text-slate-500'}`}>{label}</p>
     </button>
   )
@@ -116,15 +116,14 @@ export default function PrimaryHome() {
   const prevMonth = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1).toLocaleDateString('en-IN', { month: 'long' })
 
   return (
-    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
+    <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-[#FBFAF8] pb-[22px] pt-[54px] text-[#0F172A]">
       <div className="no-scrollbar flex-1 overflow-y-auto">
         {/* Hero */}
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-14 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-14 pt-2">
           <div className="relative flex items-center justify-between">
             <button onClick={() => drawer?.open()} className="flex min-w-0 items-center gap-3 text-left" aria-label="Open menu">
               <span className="relative">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-orange-light to-brand-orange text-[20px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.7)]">{me.name[0]}</span>
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#F97316] text-[20px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.7)]">{me.name[0]}</span>
                 <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
               </span>
               <span className="min-w-0">
@@ -136,29 +135,29 @@ export default function PrimaryHome() {
           </div>
           <div className="relative mt-3 flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-[13px] font-medium text-slate-500">{me.org}</p>
-            <p className="shrink-0 text-[14px] font-bold text-brand-navy">{date}<span className="font-medium text-slate-400"> · </span>{time}</p>
+            <p className="shrink-0 text-[14px] font-bold text-[#0F172A]">{date}<span className="font-medium text-slate-400"> · </span>{time}</p>
           </div>
-          <div className="relative mt-4"><ModeSwitch mode={mode} onChange={setMode} counts={{ pickups: urgentCount(pickups, 'pickups'), deliveries: urgentCount(deliveries, 'deliveries') }} /></div>
+          <div className="relative mt-4"><ModeSwitch fresh mode={mode} onChange={setMode} counts={{ pickups: urgentCount(pickups, 'pickups'), deliveries: urgentCount(deliveries, 'deliveries') }} /></div>
         </div>
 
-        <div className="relative -mt-9 rounded-t-[32px] bg-white px-5 pb-8">
+        <div className="relative -mt-9 rounded-t-[32px] bg-[#FBFAF8] px-5 pb-8">
           {comingSoon ? (
             <div className="mt-8 flex flex-col items-center rounded-3xl border border-dashed border-slate-300 bg-slate-50/60 px-6 py-14 text-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-orange-50 text-brand-orange"><Icon name="truck" className="h-8 w-8" strokeWidth={1.8} /></span>
+              <span className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-orange-50 text-[#F97316]"><Icon name="truck" className="h-8 w-8" strokeWidth={1.8} /></span>
               <h2 className="mt-5 text-[22px] font-extrabold tracking-tight">Long Haul is coming soon</h2>
               <p className="mt-2 max-w-[260px] text-[14px] leading-relaxed text-slate-500">Long-distance trips will be managed here, just like pickups and deliveries.</p>
             </div>
           ) : (
           <>
           {/* Today */}
-          <div className={`${CARD} -mt-10 overflow-hidden shadow-[0_16px_34px_-14px_rgba(168,55,16,.35)]`}>
-            <div className="relative flex items-center gap-4 p-4">
+          <div className={`${CARD} -mt-10 overflow-hidden shadow-[0_16px_34px_-14px_rgba(249,115,22,.35)]`}>
+            <button onClick={() => navigate('/prs')} className="relative flex w-full items-center gap-4 p-4 text-left transition active:bg-slate-50">
               <Ring pct={o.pct} />
               <div className="min-w-0 flex-1">
                 <p className="text-[17px] font-bold leading-tight tracking-tight">{noun} done today</p>
-                <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight">{o.donePickups}<span className="text-[17px] font-semibold text-slate-400"> of {o.totalPickups}</span></p>
+                <p className="mt-1 text-[32px] font-extrabold leading-none tracking-tight">{o.donePickups}<span className="text-[22px] font-semibold text-slate-400">/{o.totalPickups}</span><span className="text-[17px] font-semibold text-slate-400"> done</span></p>
               </div>
-            </div>
+            </button>
             <div className="flex divide-x divide-slate-100 border-t border-slate-100">
               <Stat value={o.prsList.length} label="Trips" onClick={() => navigate('/prs')} />
               <Stat value={attention} label="Need action" urgent={attention > 0} onClick={() => document.getElementById('attention')?.scrollIntoView({ behavior: 'smooth', block: 'center' })} />
@@ -200,17 +199,17 @@ export default function PrimaryHome() {
 
           {/* Payments */}
           <div className={`${CARD} mt-7 overflow-hidden`}>
-            <div className="bg-gradient-to-br from-orange-50 via-white to-white p-4 pb-3.5">
+            <div className="bg-white p-4 pb-3.5">
               <div className="flex items-center gap-2">
-                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-orange shadow-soft"><Icon name="rupee" className="h-4 w-4" strokeWidth={2.2} /></span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#F97316] shadow-soft"><Icon name="rupee" className="h-4 w-4" strokeWidth={2.2} /></span>
                 <p className="text-[13px] font-semibold text-slate-500">Earned so far · {monthName}</p>
               </div>
               <div className="mt-2.5 flex items-center justify-between gap-3">
                 <p className="text-[32px] font-extrabold leading-none tracking-tight">₹1,86,400</p>
-                <button onClick={() => navigate('/coming-soon?title=Raise%20Advance&text=Get%20part%20of%20your%20earnings%20before%20the%20payout%20date.&icon=rupee')} className="shrink-0 rounded-full bg-brand-orange px-4 py-2.5 text-[13.5px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.7)] transition active:scale-95">Raise Advance</button>
+                <button onClick={() => navigate('/coming-soon?title=Raise%20Advance&text=Get%20part%20of%20your%20earnings%20before%20the%20payout%20date.&icon=rupee')} className="shrink-0 rounded-full bg-[#F97316] px-4 py-2.5 text-[13.5px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.7)] transition active:scale-95">Raise Advance</button>
               </div>
               <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[12px] text-slate-500">
-                <span>Estimated <b className="font-bold text-brand-navy">₹2,14,000</b> by month end</span>
+                <span>Estimated <b className="font-bold text-[#0F172A]">₹2,14,000</b> by month end</span>
                 <span>·</span>
                 <span className="flex items-center gap-0.5 font-bold text-emerald-600"><Icon name="chevronRight" className="h-3 w-3 -rotate-90" strokeWidth={3} />31% vs {prevMonth}</span>
               </p>
@@ -244,12 +243,12 @@ export default function PrimaryHome() {
                       <span className="mt-1 block truncate text-[13px] text-slate-500">{d.vehicle}</span>
                     </span>
                     {d.fs === 'off' ? <span className="shrink-0 text-[24px] leading-none" role="img" aria-label="Off duty">😴</span> : <span className={`shrink-0 rounded-full px-3 py-1.5 text-[12.5px] font-bold ${st.pill}`}>{st.label}</span>}
-                    <a href={`tel:${d.mobile}`} onClick={(e) => e.stopPropagation()} aria-label={`Call ${d.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-brand-orange transition active:scale-90 active:bg-brand-orange active:text-white"><Icon name="phone" className="h-[18px] w-[18px]" strokeWidth={2} /></a>
+                    <a href={`tel:${d.mobile}`} onClick={(e) => e.stopPropagation()} aria-label={`Call ${d.name}`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-[#F97316] transition active:scale-90 active:bg-[#F97316] active:text-white"><Icon name="phone" className="h-[18px] w-[18px]" strokeWidth={2} /></a>
                   </div>
                 )
               })}
               {inTab.length > FLEET_ROWS && (
-                <button onClick={() => navigate('/drivers')} className="flex w-full items-center justify-center gap-1 py-3.5 text-[14px] font-semibold text-brand-orange active:bg-slate-50">See all {inTab.length} drivers<Icon name="chevronRight" className="h-4 w-4" /></button>
+                <button onClick={() => navigate('/drivers')} className="flex w-full items-center justify-center gap-1 py-3.5 text-[14px] font-semibold text-[#F97316] active:bg-slate-50">See all {inTab.length} drivers<Icon name="chevronRight" className="h-4 w-4" /></button>
               )}
             </div>
 
@@ -268,7 +267,7 @@ export default function PrimaryHome() {
               <div className={`${CARD} divide-y divide-slate-100 overflow-hidden`}>
                 {idleVehicles.map((v) => (
                   <div key={v.plate} className="flex items-center gap-3.5 p-3.5">
-                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange"><Icon name="truck" className="h-6 w-6" /></span>
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-[#F97316]"><Icon name="truck" className="h-6 w-6" /></span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[16px] font-bold leading-tight">{v.plate}</span>
                       <span className="mt-0.5 block truncate text-[12.5px] text-slate-500">{v.type}</span>
@@ -279,7 +278,7 @@ export default function PrimaryHome() {
                       )}
                       <span className="mt-0.5 block text-[12px] text-slate-400">{v.driver ? (v.driver.onDuty ? 'Driver is ready · no work assigned' : 'Driver is off duty') : 'Needs a driver and a run sheet'}</span>
                     </span>
-                    <button onClick={() => setUseSheet({ vehicle: v, driverId: v.driver?.driverId ?? null, runId: null })} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[13px] font-semibold text-white active:scale-95">{v.driver ? 'Use vehicle' : 'Add driver'}</button>
+                    <button onClick={() => setUseSheet({ vehicle: v, driverId: v.driver?.driverId ?? null, runId: null })} className="shrink-0 rounded-full bg-[#F97316] px-4 py-2 text-[13px] font-semibold text-white active:scale-95">{v.driver ? 'Use vehicle' : 'Add driver'}</button>
                   </div>
                 ))}
               </div>
@@ -290,7 +289,7 @@ export default function PrimaryHome() {
           )}
         </div>
       </div>
-      {toast && <div className="pointer-events-none absolute inset-x-6 bottom-[96px] z-50 rounded-2xl bg-brand-navy px-4 py-3 text-center text-[14px] font-semibold text-white shadow-xl">{toast}</div>}
+      {toast && <div className="pointer-events-none absolute inset-x-6 bottom-[96px] z-50 rounded-2xl bg-[#0F172A] px-4 py-3 text-center text-[14px] font-semibold text-white shadow-xl">{toast}</div>}
       {useSheet && (() => {
         const v = useSheet.vehicle
         const freeDrivers = fleet.filter((d) => d.fs === 'free')
@@ -313,7 +312,7 @@ export default function PrimaryHome() {
             <div className="max-h-[80%] overflow-y-auto rounded-t-[28px] bg-white px-5 pb-8 pt-3 shadow-[0_-12px_40px_rgba(15,27,61,0.25)]">
               <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200" />
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange"><Icon name="truck" className="h-5 w-5" /></span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-[#F97316]"><Icon name="truck" className="h-5 w-5" /></span>
                 <div>
                   <h3 className="text-[18px] font-extrabold leading-tight tracking-tight">Use {v.plate}</h3>
                   <p className="text-[12.5px] text-slate-500">{v.type}</p>
@@ -330,13 +329,13 @@ export default function PrimaryHome() {
               ) : (
                 <div className="space-y-2">
                   {freeDrivers.map((d) => (
-                    <button key={d.driverId} onClick={() => setUseSheet({ ...useSheet, driverId: d.driverId })} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${useSheet.driverId === d.driverId ? 'border-brand-orange bg-orange-50' : 'border-slate-200'}`}>
+                    <button key={d.driverId} onClick={() => setUseSheet({ ...useSheet, driverId: d.driverId })} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${useSheet.driverId === d.driverId ? 'border-[#F97316] bg-orange-50' : 'border-slate-200'}`}>
                       <Avatar name={d.name} size="w-10 h-10" />
                       <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-bold leading-tight">{d.name}</span><span className="text-[12.5px] text-slate-500">Available · {d.vehicle}</span></span>
-                      {useSheet.driverId === d.driverId && <Icon name="checkCircle" className="h-5 w-5 text-brand-orange" />}
+                      {useSheet.driverId === d.driverId && <Icon name="checkCircle" className="h-5 w-5 text-[#F97316]" />}
                     </button>
                   ))}
-                  <button onClick={() => navigate('/drivers/new')} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-slate-300 p-3 text-left text-[15px] font-semibold text-brand-orange active:bg-orange-50"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-50"><Icon name="userPlus" className="h-5 w-5" /></span>Add a new driver</button>
+                  <button onClick={() => navigate('/drivers/new')} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-slate-300 p-3 text-left text-[15px] font-semibold text-[#F97316] active:bg-orange-50"><span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-50"><Icon name="userPlus" className="h-5 w-5" /></span>Add a new driver</button>
                 </div>
               )}
 
@@ -346,21 +345,21 @@ export default function PrimaryHome() {
               ) : (
                 <div className="space-y-2">
                   {runs.map((r) => (
-                    <button key={r.id} onClick={() => pickRun(r.id)} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${useSheet.runId === r.id ? 'border-brand-orange bg-orange-50' : 'border-slate-200'}`}>
-                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-brand-orange"><Icon name="list" className="h-5 w-5" /></span>
+                    <button key={r.id} onClick={() => pickRun(r.id)} className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${useSheet.runId === r.id ? 'border-[#F97316] bg-orange-50' : 'border-slate-200'}`}>
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#F97316]"><Icon name="list" className="h-5 w-5" /></span>
                       <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold leading-tight">{r.id}</span><span className="text-[12.5px] text-slate-500">{r.kind} · {r.total} stop{r.total > 1 ? 's' : ''}</span></span>
-                      {useSheet.runId === r.id && <Icon name="checkCircle" className="h-5 w-5 text-brand-orange" />}
+                      {useSheet.runId === r.id && <Icon name="checkCircle" className="h-5 w-5 text-[#F97316]" />}
                     </button>
                   ))}
                 </div>
               )}
 
-              <button disabled={!ready} onClick={confirm} className="mt-6 flex h-12 w-full items-center justify-center rounded-2xl bg-brand-orange text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,.55)] transition active:scale-[.98] disabled:opacity-40 disabled:shadow-none">Assign run sheet</button>
+              <button disabled={!ready} onClick={confirm} className="mt-6 flex h-12 w-full items-center justify-center rounded-2xl bg-[#F97316] text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,.55)] transition active:scale-[.98] disabled:opacity-40 disabled:shadow-none">Assign run sheet</button>
             </div>
           </div>
         )
       })()}
-      <PrimaryNav />
+      <PrimaryNav fresh />
     </div>
   )
 }

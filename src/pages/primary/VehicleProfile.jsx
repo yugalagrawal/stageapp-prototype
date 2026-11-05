@@ -35,15 +35,14 @@ export default function VehicleProfile() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <div className="relative flex items-center justify-between">
             <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
             <h1 className="text-[17px] font-extrabold tracking-tight">Vehicle</h1>
             <span className="w-11" />
           </div>
           <div className="relative mt-4 flex items-center gap-4">
-            <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[24px] bg-gradient-to-br from-brand-orange-light to-brand-orange text-white shadow-[0_12px_24px_-10px_rgba(217,79,28,.7)]"><Icon name="truck" className="h-9 w-9" strokeWidth={1.8} /></span>
+            <span className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-[24px] bg-brand-orange text-white shadow-[0_12px_24px_-10px_rgba(249,115,22,.7)]"><Icon name="truck" className="h-9 w-9" strokeWidth={1.8} /></span>
             <div className="min-w-0">
               <span className="inline-block rounded-md border border-slate-800/25 bg-[#FFE45C] px-2.5 py-1 text-[16px] font-extrabold tracking-[0.08em] text-slate-900">{v.plate}</span>
               <p className="mt-1.5 text-[14px] text-slate-500">{v.type}</p>

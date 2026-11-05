@@ -44,7 +44,7 @@ function DateStrip({ offset, onPick, onOpenCalendar }) {
           const on = d === offset
           const dt = dateOf(d)
           return (
-            <button key={d} ref={on ? selRef : null} onClick={() => onPick(d)} className={`flex w-[52px] shrink-0 flex-col items-center rounded-2xl py-2 transition ${on ? 'bg-brand-orange text-white shadow-[0_8px_16px_-8px_rgba(217,79,28,.7)]' : 'bg-slate-100 text-slate-600'}`}>
+            <button key={d} ref={on ? selRef : null} onClick={() => onPick(d)} className={`flex w-[52px] shrink-0 flex-col items-center rounded-2xl py-2 transition ${on ? 'bg-brand-orange text-white shadow-[0_8px_16px_-8px_rgba(249,115,22,.7)]' : 'bg-white text-slate-600 ring-1 ring-slate-200 shadow-soft'}`}>
               <span className={`text-[11px] font-semibold ${on ? 'text-white/85' : 'text-slate-400'}`}>{dt.toLocaleDateString('en-IN', { weekday: 'short' })}</span>
               <span className="text-[18px] font-extrabold leading-tight">{dt.getDate()}</span>
               <span className={`mt-0.5 h-1 w-1 rounded-full ${d === 0 ? (on ? 'bg-white' : 'bg-brand-orange') : 'bg-transparent'}`} />
@@ -95,7 +95,7 @@ function CalendarSheet({ offset, onPick, onClose }) {
             const on = same(dt, sel)
             const isToday = same(dt, today)
             return (
-              <button key={i} onClick={() => { onPick(toOffset(day)); onClose() }} className={`mx-auto flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-semibold transition active:scale-90 ${on ? 'bg-brand-orange text-white shadow-[0_8px_16px_-8px_rgba(217,79,28,.7)]' : isToday ? 'bg-orange-50 text-brand-orange' : 'text-slate-700'}`}>{day}</button>
+              <button key={i} onClick={() => { onPick(toOffset(day)); onClose() }} className={`mx-auto flex h-10 w-10 items-center justify-center rounded-full text-[15px] font-semibold transition active:scale-90 ${on ? 'bg-brand-orange text-white shadow-[0_8px_16px_-8px_rgba(249,115,22,.7)]' : isToday ? 'bg-orange-50 text-brand-orange' : 'text-slate-700'}`}>{day}</button>
             )
           })}
         </div>
@@ -138,8 +138,7 @@ export default function PrsList() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <div className="relative flex items-center justify-between">
             <div className="flex min-w-0 items-center gap-3.5">
               <MenuButton />

@@ -34,8 +34,7 @@ export default function DriverProfile() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <div className="relative flex items-center justify-between">
             <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
             <h1 className="text-[17px] font-extrabold tracking-tight">Driver</h1>
@@ -54,7 +53,7 @@ export default function DriverProfile() {
         </div>
 
         <div className="relative -mt-6 rounded-t-[32px] bg-white px-5 pb-10 pt-6">
-          <a href={`tel:${d.mobile}`} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,.55)] transition active:scale-[.98]"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} />Call {d.name.split(' ')[0]}</a>
+          <a href={`tel:${d.mobile}`} className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,.55)] transition active:scale-[.98]"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} />Call {d.name.split(' ')[0]}</a>
 
           <section className="mt-7">
             <h2 className="mb-3 text-[20px] font-extrabold tracking-tight">Right now</h2>

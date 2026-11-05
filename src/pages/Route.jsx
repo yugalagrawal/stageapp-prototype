@@ -23,8 +23,7 @@ export default function RoutePage() {
   )
 
   const hero = (subtitle, right) => (
-    <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-      <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+    <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
       <div className="relative flex items-center gap-3">
         <MenuButton />
         <div className="min-w-0 flex-1">
@@ -77,7 +76,7 @@ export default function RoutePage() {
           <MapArt />
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
             <path d={pathD} fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            <path d={pathD} fill="none" stroke="#D94F1C" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            <path d={pathD} fill="none" stroke="#F97316" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             <path d={hubD} fill="none" stroke="#0F1B3D" strokeWidth="3" strokeDasharray="1 7" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
           </svg>
           {/* reporting hub */}
@@ -115,7 +114,7 @@ export default function RoutePage() {
             return (
               <li key={p.id} className="relative flex gap-3.5 pb-3">
                 <span className={`absolute left-[19px] top-10 bottom-0 w-0.5 ${done ? 'bg-emerald-200' : 'bg-slate-200'}`} />
-                <span className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-extrabold ${done ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200' : cur ? 'bg-brand-orange text-white shadow-[0_8px_18px_-6px_rgba(217,79,28,.7)]' : 'bg-slate-100 text-slate-500'}`}>
+                <span className={`relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-extrabold ${done ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200' : cur ? 'bg-brand-orange text-white shadow-[0_8px_18px_-6px_rgba(249,115,22,.7)]' : 'bg-slate-100 text-slate-500'}`}>
                   {done ? <Icon name="check" className="h-5 w-5" strokeWidth={2.6} /> : p.sequence}
                 </span>
                 <button onClick={() => navigate(`/pickup/${p.id}`)} className={`min-w-0 flex-1 text-left ${CARD} p-4 transition active:scale-[.99] ${cur ? '!border-brand-orange/50 ring-1 ring-brand-orange/30' : ''}`}>
@@ -144,7 +143,7 @@ export default function RoutePage() {
         </ol>
 
         {allDone && isReadyForMiniHub() && (
-          <button onClick={() => navigate('/mini-hub-scan')} className="mt-6 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">
+          <button onClick={() => navigate('/mini-hub-scan')} className="mt-6 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">
             Drop at Hub<Icon name="chevronRight" className="h-6 w-6" />
           </button>
         )}

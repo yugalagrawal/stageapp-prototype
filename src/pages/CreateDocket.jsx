@@ -227,7 +227,7 @@ function ModeSlider({ value, onChange, disabled = false }) {
     >
       {idx >= 0 && (
         <span
-          className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-xl bg-brand-orange shadow-[0_8px_18px_-8px_rgba(217,79,28,0.7)] transition-transform duration-300 ease-[cubic-bezier(.34,1.4,.64,1)]"
+          className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-xl bg-brand-orange shadow-[0_8px_18px_-8px_rgba(249,115,22,0.7)] transition-transform duration-300 ease-[cubic-bezier(.34,1.4,.64,1)]"
           style={{ width: 'calc((100% - 8px) / 4)', transform: `translateX(${idx * 100}%)` }}
         />
       )}
@@ -670,8 +670,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
     return (
       <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
         <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-9 pt-4">
-            <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+          <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-9 pt-4">
             <div className="relative flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h1 className="text-[24px] font-extrabold leading-tight tracking-tight">Preview</h1>
@@ -702,8 +701,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
     return (
       <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
         <div className="no-scrollbar flex-1 overflow-y-auto">
-          <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-9 pt-4">
-            <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+          <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-9 pt-4">
             <div className="relative flex items-center gap-3">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-[0_10px_24px_-8px_rgba(16,185,129,0.7)]"><Icon name="check" className="h-6 w-6" strokeWidth={3} /></span>
               <div className="min-w-0">
@@ -739,7 +737,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
             <div className="space-y-3 rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
               <h3 className="text-[17px] font-extrabold tracking-tight">Start Labelling</h3>
               <p className="text-[13.5px] text-slate-500">Print labels or use pre-printed ones for the boxes.</p>
-              <button type="button" onClick={finish} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-5 w-5" /></button>
+              <button type="button" onClick={finish} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-5 w-5" /></button>
             </div>
           </div>
         </div>
@@ -897,8 +895,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div ref={scrollRef} className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-11 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-11 pt-2">
           <div className="relative flex items-center gap-3">
             <button type="button" onClick={() => (step > 0 ? setStep(step - 1) : navigate(multi ? `/pickup/${pickup.id}/dockets` : -1))} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
             <div className="min-w-0 flex-1">
@@ -909,7 +906,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
           </div>
 
           <div className="relative mt-4 grid grid-cols-3 rounded-2xl bg-white/70 p-1 ring-1 ring-orange-100">
-            <span className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-xl bg-brand-orange shadow-[0_8px_18px_-8px_rgba(217,79,28,0.7)] transition-transform duration-300 ease-[cubic-bezier(.34,1.3,.64,1)]" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${step * 100}%)` }} />
+            <span className="pointer-events-none absolute bottom-1 left-1 top-1 rounded-xl bg-brand-orange shadow-[0_8px_18px_-8px_rgba(249,115,22,0.7)] transition-transform duration-300 ease-[cubic-bezier(.34,1.3,.64,1)]" style={{ width: 'calc((100% - 8px) / 3)', transform: `translateX(${step * 100}%)` }} />
             {STEPS.map((t, i) => (
               <button key={t} type="button" onClick={() => canGo(i) && setStep(i)} className={`relative z-10 flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-1 text-[12.5px] font-bold transition-colors ${step === i ? 'text-white' : canGo(i) ? 'text-slate-500' : 'text-slate-300'}`}>
                 <span className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full text-[10.5px] transition-colors ${stepDone[i] ? 'bg-emerald-500 text-white' : step === i ? 'bg-white/25 text-white' : 'bg-slate-200 text-slate-500'}`}>{stepDone[i] ? <Icon name="check" className="h-3 w-3" strokeWidth={3.2} /> : i + 1}</span>
@@ -1160,8 +1157,8 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
         <div className="flex gap-2.5">
           {step > 0 && <button type="button" onClick={() => setStep(step - 1)} className="h-14 shrink-0 rounded-2xl bg-slate-100 px-5 text-[16px] font-bold text-brand-navy active:bg-slate-200">Back</button>}
           <button type="button" disabled={missing.length > 0} onClick={() => setPreviewing(true)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-orange-100 text-[17px] font-bold text-brand-orange-dark transition active:scale-[.98] disabled:bg-slate-100 disabled:text-slate-300">Preview</button>
-          {last && <button type="button" disabled={missing.length > 0} onClick={handleCreate} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none">Done<Icon name="check" className="h-5 w-5" strokeWidth={2.8} /></button>}
-          {!last && <button type="button" disabled={!stepDone[step]} onClick={() => setStep(step + 1)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none">Next<Icon name="chevronRight" className="h-5 w-5" /></button>}
+          {last && <button type="button" disabled={missing.length > 0} onClick={handleCreate} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none">Done<Icon name="check" className="h-5 w-5" strokeWidth={2.8} /></button>}
+          {!last && <button type="button" disabled={!stepDone[step]} onClick={() => setStep(step + 1)} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98] disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none">Next<Icon name="chevronRight" className="h-5 w-5" /></button>}
         </div>
       </div>
       {termAsk && (
@@ -1196,7 +1193,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
             </div>
           </div>
           <div className="shrink-0 border-t border-slate-200 px-5 pb-4 pt-3">
-            <button type="button" onClick={downloadEway} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Download</button>
+            <button type="button" onClick={downloadEway} className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">Download</button>
           </div>
         </div>
       )}
@@ -1208,7 +1205,7 @@ function DocketFlow({ pickup, session, navigate, slot = null, editing = false, b
             <h2 className="mt-5 text-[26px] font-extrabold tracking-tight">Coming soon</h2>
             <p className="mt-1.5 max-w-[260px] text-[14.5px] text-slate-500">Generate e-way bill for the consignor.</p>
           </div>
-          <button type="button" onClick={() => setGenSoon(false)} className="h-14 w-full rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] active:scale-[.98]">Back to docket</button>
+          <button type="button" onClick={() => setGenSoon(false)} className="h-14 w-full rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] active:scale-[.98]">Back to docket</button>
         </div>
       )}
       {ewayInfoOpen && <EwayInfoSheet onClose={() => setEwayInfoOpen(false)} />}

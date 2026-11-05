@@ -111,7 +111,7 @@ export default function PrintLabels() {
     finish(buildStockPacks(stockRangeStart, expected, { linked: synced }))
   }
 
-  const primary = 'flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]'
+  const primary = 'flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[17px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]'
   const ghost = 'flex h-12 w-full items-center justify-center rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50'
   const tile = 'block rounded-2xl bg-slate-50 px-4 py-2.5 ring-1 ring-slate-200 focus-within:ring-2 focus-within:ring-brand-orange'
   const tileLbl = 'block text-[10.5px] font-bold uppercase tracking-wider text-slate-400'
@@ -123,8 +123,7 @@ export default function PrintLabels() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-9 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-9 pt-2">
           <div className="relative flex items-center gap-3">
             <button type="button" onClick={back} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
             <div className="min-w-0">
@@ -182,7 +181,7 @@ export default function PrintLabels() {
                       <span className="text-[12px] font-extrabold tabular-nums text-brand-navy">Box 1 <span className="font-semibold text-slate-400">of {expected}</span></span>
                     </div>
                   </div>
-                  <span className="absolute right-3 top-0 flex h-9 min-w-9 items-center justify-center rounded-full bg-brand-orange px-2.5 text-[16px] font-extrabold tabular-nums text-white shadow-[0_8px_18px_-6px_rgba(217,79,28,.7)]">×{n}</span>
+                  <span className="absolute right-3 top-0 flex h-9 min-w-9 items-center justify-center rounded-full bg-brand-orange px-2.5 text-[16px] font-extrabold tabular-nums text-white shadow-[0_8px_18px_-6px_rgba(249,115,22,.7)]">×{n}</span>
                 </div>
                 {/* how many */}
                 <div className="flex items-center justify-between rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
@@ -194,7 +193,7 @@ export default function PrintLabels() {
                   <div className="flex items-center gap-3">
                     <button type="button" onClick={() => setPrintedCount(String(Math.max(1, n - 1)))} disabled={n <= 1} aria-label="Fewer" className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-[22px] font-bold text-brand-orange-dark ring-1 ring-orange-100 transition active:scale-95 disabled:opacity-35">−</button>
                     <span className="w-8 text-center text-[28px] font-extrabold tabular-nums">{n}</span>
-                    <button type="button" onClick={() => setPrintedCount(String(Math.min(site ? expected : 99, n + 1)))} disabled={site && n >= expected} aria-label="More" className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-orange text-[22px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(217,79,28,.7)] transition active:scale-95 disabled:opacity-35">+</button>
+                    <button type="button" onClick={() => setPrintedCount(String(Math.min(site ? expected : 99, n + 1)))} disabled={site && n >= expected} aria-label="More" className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-orange text-[22px] font-bold text-white shadow-[0_6px_14px_-6px_rgba(249,115,22,.7)] transition active:scale-95 disabled:opacity-35">+</button>
                   </div>
                   )}
                 </div>

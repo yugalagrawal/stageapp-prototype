@@ -113,7 +113,7 @@ export default function KycDoc({ doc, org, name, onClose }) {
           <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11.5px] font-bold text-emerald-700"><Icon name="check" className="h-3.5 w-3.5" strokeWidth={3} />{tag}</span>
         </div>
         <Preview org={org} name={name} />
-        <button onClick={onClose} className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-brand-orange text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,.55)] transition active:scale-[.98]">Close</button>
+        <button onClick={onClose} className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-brand-orange text-[15px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,.55)] transition active:scale-[.98]">Close</button>
       </div>
     </div>
   )

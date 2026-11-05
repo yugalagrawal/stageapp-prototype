@@ -10,8 +10,8 @@ const RIGHT = [
   { to: '/money', label: 'Finance', icon: 'rupee' },
 ]
 
-export default function PrimaryNav() {
+export default function PrimaryNav({ fresh }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  return <NavBar left={LEFT} right={RIGHT} center={{ icon: 'home', label: 'Home', active: pathname === '/home', onClick: () => navigate('/home') }} />
+  return <NavBar left={LEFT} right={RIGHT} fresh={fresh} center={{ icon: 'home', label: 'Home', active: pathname === '/home', onClick: () => navigate('/home') }} />
 }

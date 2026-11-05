@@ -19,8 +19,7 @@ export default function Language() {
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col overflow-hidden bg-white pb-[22px] text-brand-navy">
-      <div className="relative shrink-0 overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-6 pb-14 pt-[62px]">
-        <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+      <div className="relative shrink-0 overflow-hidden bg-[#FBFAF8] px-6 pb-14 pt-[62px]">
         {[0, 1, 2].map((i) => (
           <span key={i} className="perm-ring pointer-events-none absolute left-1/2 top-[62%] -ml-[150px] -mt-[150px] h-[300px] w-[300px] rounded-full border border-brand-orange/25" style={{ animationDelay: `${i}s` }} />
         ))}
@@ -30,7 +29,7 @@ export default function Language() {
           </button>
         )}
         <div className="relative flex flex-col items-center text-center">
-          <div className="perm-float flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-gradient-to-br from-brand-orange-light to-brand-orange text-white shadow-[0_16px_34px_-10px_rgba(217,79,28,.7)]">
+          <div className="perm-float flex h-[72px] w-[72px] items-center justify-center rounded-[24px] bg-brand-orange text-white shadow-[0_16px_34px_-10px_rgba(249,115,22,.7)]">
             <span className="text-[30px] font-bold leading-none">अ<span className="ml-0.5 text-[22px] opacity-90">A</span></span>
           </div>
           <h1 className="mt-4 text-[28px] font-extrabold leading-tight tracking-tight">{first ? 'Choose your language' : 'Change language'}</h1>
@@ -43,7 +42,7 @@ export default function Language() {
             {list.map((l, i) => {
               const on = sel === l.code
               return (
-                <button key={l.code} type="button" onClick={() => setSel(l.code)} className={`perm-slide relative rounded-2xl border px-4 py-4 text-left transition active:scale-[0.97] ${on ? 'border-brand-orange bg-orange-50 shadow-[0_8px_20px_-10px_rgba(217,79,28,.5)]' : 'border-slate-200 bg-white shadow-soft'}`} style={{ animationDelay: `${i * 0.04}s` }}>
+                <button key={l.code} type="button" onClick={() => setSel(l.code)} className={`perm-slide relative rounded-2xl border px-4 py-4 text-left transition active:scale-[0.97] ${on ? 'border-brand-orange bg-orange-50 shadow-[0_8px_20px_-10px_rgba(249,115,22,.5)]' : 'border-slate-200 bg-white shadow-soft'}`} style={{ animationDelay: `${i * 0.04}s` }}>
                   <span className="block text-[21px] font-bold leading-tight">{l.native}</span>
                   <span className={`mt-1 block text-[12.5px] ${on ? 'text-brand-orange-dark' : 'text-slate-500'}`}>{l.english}</span>
                   <span className={`absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full transition ${on ? 'bg-brand-orange text-white' : 'border-2 border-slate-200'}`}>
@@ -64,7 +63,7 @@ export default function Language() {
           </div>
         </div>
         <div className="px-6 pb-5 pt-2">
-          <button type="button" onClick={save} className="flex w-full items-center justify-center rounded-2xl bg-brand-orange py-4 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,.55)] transition active:scale-[.98]">Continue</button>
+          <button type="button" onClick={save} className="flex w-full items-center justify-center rounded-2xl bg-brand-orange py-4 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,.55)] transition active:scale-[.98]">Continue</button>
         </div>
       </div>
     </div>

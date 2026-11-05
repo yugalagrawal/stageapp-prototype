@@ -75,11 +75,10 @@ export default function Drawer() {
       <div onClick={close} className={`absolute inset-0 z-30 bg-slate-900/40 transition-opacity ${isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'}`} />
       <div className={`absolute inset-y-0 left-0 z-40 flex w-[86%] max-w-[340px] flex-col overflow-hidden rounded-r-[32px] bg-white shadow-[0_0_50px_rgba(15,27,61,.35)] transition-transform duration-200 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}>
         {/* header */}
-        <div className="relative shrink-0 overflow-hidden bg-[radial-gradient(110%_90%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-5 pt-[68px]">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative shrink-0 overflow-hidden bg-[#FBFAF8] px-5 pb-5 pt-[68px]">
           <button onClick={() => go('/profile')} aria-label="Open my profile" className="relative flex w-full items-center gap-3.5 text-left transition active:scale-[0.99]">
             <span className="relative shrink-0">
-              <span className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-gradient-to-br from-brand-orange-light to-brand-orange text-[22px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.7)]">{partner?.name?.[0]}</span>
+              <span className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-brand-orange text-[22px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.7)]">{partner?.name?.[0]}</span>
               <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
             </span>
             <div className="min-w-0 flex-1">

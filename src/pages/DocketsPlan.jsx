@@ -39,8 +39,7 @@ export default function DocketsPlan() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <button onClick={() => navigate("/home")} aria-label="Back" className="relative flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
           <h1 className="relative mt-4 text-[30px] font-extrabold leading-tight tracking-tight">Dockets</h1>
           <p className="relative text-[15px] font-medium text-slate-500">{p.id} · {p.client}</p>
@@ -121,12 +120,12 @@ export default function DocketsPlan() {
 
       {p.status === PICKUP_STATUS.LABEL_PENDING && (
         <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          <button onClick={() => navigate(labelRoute(p))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-6 w-6" /></button>
+          <button onClick={() => navigate(labelRoute(p))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">Start Labelling<Icon name="chevronRight" className="h-6 w-6" /></button>
         </div>
       )}
       {p.status !== PICKUP_STATUS.LABEL_PENDING && made.length > 0 && (
         <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-          <button onClick={() => (finishDockets(id), navigate(labelRoute(p)))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,0.6)] transition active:scale-[.98]">Mark all done<Icon name="chevronRight" className="h-6 w-6" /></button>
+          <button onClick={() => (finishDockets(id), navigate(labelRoute(p)))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">Mark all done<Icon name="chevronRight" className="h-6 w-6" /></button>
         </div>
       )}
       {removing !== null && (

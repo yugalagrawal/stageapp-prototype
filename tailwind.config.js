@@ -5,13 +5,15 @@ export default {
     extend: {
       colors: {
         brand: {
-          navy: '#1A2B4A',
-          'navy-light': '#243560',
-          'navy-dark': '#111D33',
-          orange: '#D94F1C',
-          'orange-light': '#F4743B',
-          'orange-dark': '#A83710',
+          navy: '#0F172A',
+          'navy-light': '#1E293B',
+          'navy-dark': '#020617',
+          orange: '#F97316',
+          'orange-light': '#FB923C',
+          'orange-dark': '#C2410C',
         },
+        orange: { 50: '#FEF3EA', 100: '#FDEBDD', 200: '#FBD5B5' },
+        slate: { 50: '#FAF8F5', 100: '#F3F0EC', 200: '#ECE8E3', 300: '#DDD8D1' },
         pastel: {
           blue: '#E6EEFB',
           peach: '#FDEBDD',
@@ -30,11 +32,12 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Roboto', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
+      fontWeight: { extrabold: '700' },
       boxShadow: {
-        soft: '0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06)',
-        card: '0 2px 10px -2px rgb(15 23 42 / 0.08)',
+        soft: '0 1px 2px 0 rgb(15 23 42 / 0.03), 0 2px 8px 0 rgb(15 23 42 / 0.04)',
+        card: '0 4px 16px -4px rgb(15 23 42 / 0.07)',
       },
     },
   },

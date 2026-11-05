@@ -74,7 +74,7 @@ export default function Profile() {
   }
 
   const statsCard = (
-<div className="-mt-9 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_34px_-14px_rgba(168,55,16,.35)]" style={{ animation: 'scan-rise .5s cubic-bezier(.2,.8,.3,1) both' }}>
+<div className="-mt-9 overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_16px_34px_-14px_rgba(194,65,12,.35)]" style={{ animation: 'scan-rise .5s cubic-bezier(.2,.8,.3,1) both' }}>
             {primary && <p className="border-b border-slate-100 px-4 py-2.5 text-[13px] font-extrabold tracking-tight text-slate-500">My Fleet</p>}
             <div className="flex divide-x divide-slate-100">
               {stats.map((s) => (
@@ -90,8 +90,7 @@ export default function Profile() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className={`relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 ${primary ? 'pb-12' : 'pb-16'} pt-2`}>
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className={`relative overflow-hidden bg-[#FBFAF8] px-5 ${primary ? 'pb-12' : 'pb-16'} pt-2`}>
           <div className="relative flex items-center justify-between">
             {primary ? <button onClick={() => navigate(-1)} aria-label="Back" className="flex h-11 w-11 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button> : <MenuButton />}
             <h1 className="text-[17px] font-extrabold tracking-tight">My Profile</h1>
@@ -99,7 +98,7 @@ export default function Profile() {
           </div>
           <div className="relative mt-4 flex items-center gap-4">
             <span className="relative shrink-0">
-              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-[22px] bg-gradient-to-br from-brand-orange-light to-brand-orange text-[28px] font-bold text-white shadow-[0_12px_24px_-10px_rgba(217,79,28,.7)]">{partner?.name?.[0]}</span>
+              <span className="flex h-[68px] w-[68px] items-center justify-center rounded-[22px] bg-brand-orange text-[28px] font-bold text-white shadow-[0_12px_24px_-10px_rgba(249,115,22,.7)]">{partner?.name?.[0]}</span>
               <span className="absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full bg-emerald-500 ring-[3px] ring-white" />
             </span>
             <div className="min-w-0">

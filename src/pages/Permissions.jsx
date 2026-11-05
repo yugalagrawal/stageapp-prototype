@@ -6,7 +6,7 @@ import { finishPermissions, setPermissionResult } from '../data/permissions'
 
 /* ---------- hero illustrations (rendered on navy) ---------- */
 
-function Rings({ n = 3, color = 'rgba(217,79,28,.28)' }) {
+function Rings({ n = 3, color = 'rgba(249,115,22,.28)' }) {
   return [...Array(n)].map((_, i) => (
     <span key={i} className="perm-ring absolute left-1/2 top-[44%] -ml-[150px] -mt-[150px] h-[300px] w-[300px] rounded-full border"
       style={{ borderColor: color, animationDelay: `${i * 1}s` }} />
@@ -15,7 +15,7 @@ function Rings({ n = 3, color = 'rgba(217,79,28,.28)' }) {
 
 function Chip({ icon, children, className = '', delay = 0 }) {
   return (
-    <div className={`perm-float absolute flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-[12px] font-semibold text-brand-navy shadow-[0_12px_28px_-10px_rgba(168,55,16,.35)] ring-1 ring-orange-100 ${className}`} style={{ animationDelay: `${delay}s` }}>
+    <div className={`perm-float absolute flex items-center gap-2 rounded-2xl bg-white px-3 py-2 text-[12px] font-semibold text-brand-navy shadow-[0_12px_28px_-10px_rgba(194,65,12,.35)] ring-1 ring-orange-100 ${className}`} style={{ animationDelay: `${delay}s` }}>
       <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-brand-orange/10 text-brand-orange"><Icon name={icon} className="h-3.5 w-3.5" strokeWidth={2.2} /></span>
       {children}
     </div>
@@ -27,10 +27,10 @@ function LocationArt() {
     <>
       <Rings />
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 300" fill="none">
-        <path d="M60 240 C130 200 150 150 200 150 S290 90 345 70" stroke="rgba(217,79,28,.45)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="3 9" className="perm-dash" />
-        <circle cx="60" cy="240" r="6" fill="#1A2B4A" /><circle cx="345" cy="70" r="6" fill="#D94F1C" />
+        <path d="M60 240 C130 200 150 150 200 150 S290 90 345 70" stroke="rgba(249,115,22,.45)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="3 9" className="perm-dash" />
+        <circle cx="60" cy="240" r="6" fill="#1A2B4A" /><circle cx="345" cy="70" r="6" fill="#F97316" />
       </svg>
-      <div className="perm-float absolute left-1/2 top-[44%] -ml-[42px] -mt-[42px] flex h-[84px] w-[84px] items-center justify-center rounded-[28px] bg-gradient-to-br from-brand-orange-light to-brand-orange text-white shadow-[0_18px_40px_-8px_rgba(217,79,28,.8)]">
+      <div className="perm-float absolute left-1/2 top-[44%] -ml-[42px] -mt-[42px] flex h-[84px] w-[84px] items-center justify-center rounded-[28px] bg-brand-orange text-white shadow-[0_18px_40px_-8px_rgba(249,115,22,.8)]">
         <Icon name="pin" className="h-10 w-10" strokeWidth={2} />
       </div>
       <Chip icon="navigate" className="left-5 top-[58px]" delay={.4}>2.4 km away</Chip>
@@ -42,17 +42,17 @@ function LocationArt() {
 function BellArt() {
   return (
     <>
-      <Rings n={2} color="rgba(217,79,28,.2)" />
-      <div className="absolute left-1/2 top-[30%] -ml-[46px] -mt-[46px] flex h-[92px] w-[92px] items-center justify-center rounded-[30px] bg-white shadow-[0_18px_40px_-10px_rgba(168,55,16,.45)] ring-1 ring-orange-100">
+      <Rings n={2} color="rgba(249,115,22,.2)" />
+      <div className="absolute left-1/2 top-[30%] -ml-[46px] -mt-[46px] flex h-[92px] w-[92px] items-center justify-center rounded-[30px] bg-white shadow-[0_18px_40px_-10px_rgba(194,65,12,.45)] ring-1 ring-orange-100">
         <span className="perm-swing text-brand-orange"><Icon name="bell" className="h-11 w-11" strokeWidth={1.9} /></span>
         <span className="absolute -right-1.5 -top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-brand-orange text-[13px] font-bold text-white ring-4 ring-[#FDEBDD]">3</span>
       </div>
-      <div className="perm-float absolute left-6 right-10 top-[46%] flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_12px_28px_-10px_rgba(168,55,16,.35)] ring-1 ring-orange-100" style={{ animationDelay: '.3s' }}>
+      <div className="perm-float absolute left-6 right-10 top-[46%] flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_12px_28px_-10px_rgba(194,65,12,.35)] ring-1 ring-orange-100" style={{ animationDelay: '.3s' }}>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-orange text-white"><Icon name="list" className="h-4.5 w-4.5" /></span>
         <div className="min-w-0 text-brand-navy"><p className="text-[13px] font-bold leading-tight">New pickup assigned</p><p className="truncate text-[11px] text-slate-500">Sector 18, Noida · 6 pkgs</p></div>
         <span className="ml-auto text-[10px] text-slate-400">now</span>
       </div>
-      <div className="perm-float absolute left-12 right-4 top-[64%] flex items-center gap-3 rounded-2xl bg-white/80 p-3 shadow-[0_12px_28px_-10px_rgba(168,55,16,.25)] ring-1 ring-orange-100" style={{ animationDelay: '1s' }}>
+      <div className="perm-float absolute left-12 right-4 top-[64%] flex items-center gap-3 rounded-2xl bg-white/80 p-3 shadow-[0_12px_28px_-10px_rgba(194,65,12,.25)] ring-1 ring-orange-100" style={{ animationDelay: '1s' }}>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-white"><Icon name="checkCircle" className="h-4.5 w-4.5" /></span>
         <div className="text-brand-navy"><p className="text-[13px] font-bold leading-tight">Run sheet is ready</p><p className="text-[11px] text-slate-500">PRS-100 · 8 stops</p></div>
       </div>
@@ -65,8 +65,8 @@ function CameraArt() {
   const corner = 'absolute h-7 w-7 border-brand-orange-light'
   return (
     <>
-      <Rings n={2} color="rgba(217,79,28,.18)" />
-      <div className="perm-float absolute left-1/2 top-[44%] -ml-[115px] -mt-[85px] h-[170px] w-[230px] rounded-3xl bg-white/70 ring-1 ring-orange-200 shadow-[0_18px_40px_-14px_rgba(168,55,16,.4)] backdrop-blur-sm">
+      <Rings n={2} color="rgba(249,115,22,.18)" />
+      <div className="perm-float absolute left-1/2 top-[44%] -ml-[115px] -mt-[85px] h-[170px] w-[230px] rounded-3xl bg-white/70 ring-1 ring-orange-200 shadow-[0_18px_40px_-14px_rgba(194,65,12,.4)] backdrop-blur-sm">
         <span className={`${corner} left-3 top-3 rounded-tl-xl border-l-[3px] border-t-[3px]`} />
         <span className={`${corner} right-3 top-3 rounded-tr-xl border-r-[3px] border-t-[3px]`} />
         <span className={`${corner} bottom-3 left-3 rounded-bl-xl border-b-[3px] border-l-[3px]`} />
@@ -88,7 +88,7 @@ function BluetoothArt() {
       {[0, 1, 2].map((i) => (
         <span key={i} className="perm-wave absolute left-1/2 top-[44%] -ml-[75px] -mt-[75px] h-[150px] w-[150px] rounded-full border-2 border-brand-orange/25" style={{ animationDelay: `${i * .8}s` }} />
       ))}
-      <div className="perm-float absolute left-1/2 top-[44%] -ml-[48px] -mt-[48px] flex h-[96px] w-[96px] items-center justify-center rounded-[30px] bg-white text-brand-navy shadow-[0_18px_40px_-10px_rgba(168,55,16,.45)] ring-1 ring-orange-100">
+      <div className="perm-float absolute left-1/2 top-[44%] -ml-[48px] -mt-[48px] flex h-[96px] w-[96px] items-center justify-center rounded-[30px] bg-white text-brand-navy shadow-[0_18px_40px_-10px_rgba(194,65,12,.45)] ring-1 ring-orange-100">
         <Icon name="printer" className="h-11 w-11 text-brand-orange" strokeWidth={1.7} />
         <span className="absolute -right-3 -top-3 flex h-9 w-9 items-center justify-center rounded-full bg-brand-navy ring-4 ring-[#FDEBDD]">
           <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17" /></svg>
@@ -196,14 +196,13 @@ export default function Permissions() {
   function done() { finishPermissions(); navigate('/login', { replace: true }) }
 
   const shell = 'relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col overflow-hidden bg-white pb-[22px] text-brand-navy'
-  const heroBg = 'relative bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)]'
+  const heroBg = 'relative bg-[#FBFAF8]'
 
   /* permission step */
   const Art = perm.art
   return (
     <div className={shell}>
       <div className={`${heroBg} h-[400px] shrink-0 px-6 pt-[62px]`}>
-        <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
         <div className="relative flex items-center gap-3">
           <button type="button" onClick={() => setStep((s) => s - 1)} aria-label="Back" className={`${step === 0 ? 'invisible ' : ''}flex h-8 w-8 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50`}><Icon name="chevronLeft" className="h-4 w-4" strokeWidth={2.5} /></button>
           <div className="flex-1"><Progress step={step} /></div>
@@ -229,7 +228,7 @@ export default function Permissions() {
         </ul>
         <div className="flex-1" />
         <div className="pb-5 pt-3">
-          <button type="button" onClick={() => setAsking(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange py-4 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(217,79,28,.55)] transition active:scale-[.98]">{perm.cta}</button>
+          <button type="button" onClick={() => setAsking(true)} className="flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange py-4 text-[16px] font-semibold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,.55)] transition active:scale-[.98]">{perm.cta}</button>
           <button type="button" onClick={skip} className="mt-1.5 w-full py-2.5 text-[14px] font-semibold text-slate-500 active:text-slate-700">{perm.tag === 'Optional' ? 'Skip for now' : 'Not now'}</button>
         </div>
       </div>

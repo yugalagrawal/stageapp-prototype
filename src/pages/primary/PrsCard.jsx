@@ -41,7 +41,7 @@ function Banner({ icon, children, cta, onClick }) {
     <div className="flex items-center gap-2.5 rounded-2xl bg-slate-50 py-2 pl-3.5 pr-2">
       <Icon name={icon} className="h-[18px] w-[18px] shrink-0 text-rose-500" strokeWidth={2.1} />
       <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-rose-600">{children}</p>
-      <button onClick={(e) => { e.stopPropagation(); onClick() }} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.6)] active:scale-95">{cta}</button>
+      <button onClick={(e) => { e.stopPropagation(); onClick() }} className="shrink-0 rounded-full bg-brand-orange px-4 py-2 text-[13px] font-semibold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.6)] active:scale-95">{cta}</button>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { getPickups } from '../data/prs'
 import NavBar from './NavBar'
 
-export default function BottomNav() {
+export default function BottomNav({ fresh }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const exceptionCount = getPickups().filter((p) => p.exception).length
@@ -14,5 +14,5 @@ export default function BottomNav() {
     { to: '/pickup-history', label: 'History', icon: 'history' },
     { to: '/profile', label: 'Profile', icon: 'user' },
   ]
-  return <NavBar left={left} right={right} center={{ icon: 'home', label: 'Home', active: pathname === '/home', onClick: () => navigate('/home') }} />
+  return <NavBar left={left} right={right} fresh={fresh} center={{ icon: 'home', label: 'Home', active: pathname === '/home', onClick: () => navigate('/home') }} />
 }

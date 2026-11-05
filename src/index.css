@@ -77,7 +77,7 @@ body {
 @keyframes scan-ping { 0% { transform: scale(.6); opacity: .7; } 100% { transform: scale(2.6); opacity: 0; } }
 @keyframes scan-fly { 0% { transform: translate(-50%, 18px) scale(.7) rotate(-4deg); opacity: 0; } 25% { opacity: 1; } 100% { transform: translate(-50%, -150px) scale(.35) rotate(6deg); opacity: 0; } }
 @keyframes scan-row { 0% { transform: translateY(-14px) scale(.96); opacity: 0; } 100% { transform: translateY(0) scale(1); opacity: 1; } }
-@keyframes scan-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(217,79,28,.0); } 50% { box-shadow: 0 0 0 10px rgba(217,79,28,.12); } }
+@keyframes scan-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(249,115,22,.0); } 50% { box-shadow: 0 0 0 10px rgba(249,115,22,.12); } }
 @keyframes scan-confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0; } }
 @keyframes scan-rise { 0% { transform: translateY(18px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
 @keyframes scan-ring { from { stroke-dashoffset: 339.3; } }

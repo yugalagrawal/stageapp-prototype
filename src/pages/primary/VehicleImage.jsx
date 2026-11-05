@@ -28,12 +28,12 @@ export default function VehicleImage({ type, className = '' }) {
       ) : (
         <g>
           <rect x={x0} y={boxTop} width={boxW} height={boxH} rx="5" fill="#FFFFFF" stroke="#CBD5E1" strokeWidth="2.5" />
-          <rect x={x0} y={boxTop + boxH * 0.55} width={boxW} height="5" fill="#D94F1C" opacity=".85" />
+          <rect x={x0} y={boxTop + boxH * 0.55} width={boxW} height="5" fill="#F97316" opacity=".85" />
           {[0.25, 0.5, 0.75].map((f) => <line key={f} x1={x0 + boxW * f} y1={boxTop + 4} x2={x0 + boxW * f} y2={chassisY - 4} stroke="#E2E8F0" strokeWidth="2" />)}
         </g>
       )}
       {/* cab */}
-      <path d={`M${cabX} ${chassisY}V${boxTop + (open ? 0 : 6)}h26l22 20v${chassisY - boxTop - (open ? 20 : 26)}z`} fill="#D94F1C" />
+      <path d={`M${cabX} ${chassisY}V${boxTop + (open ? 0 : 6)}h26l22 20v${chassisY - boxTop - (open ? 20 : 26)}z`} fill="#F97316" />
       <path d={`M${cabX + 6} ${boxTop + (open ? 6 : 12)}h18l14 13H${cabX + 6}z`} fill="#FDE3D0" />
       <rect x={cabX + 46} y={chassisY - 14} width="6" height="5" rx="2" fill="#FDE047" />
       {/* wheels */}

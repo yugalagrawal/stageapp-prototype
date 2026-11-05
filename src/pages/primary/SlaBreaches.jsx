@@ -10,7 +10,7 @@ import { deliveryBreaches, diagnose, lateText, pickupBreaches } from './sla'
 const REASON_ICON = { no_driver: 'userPlus', off_duty: 'swap', exception: 'alert', not_started: 'clock', delayed: 'clock' }
 
 function Action({ icon, children, primary = false, href, onClick }) {
-  const cls = `flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-[14px] font-semibold transition active:scale-[.97] ${primary ? 'bg-brand-orange text-white shadow-[0_8px_18px_-8px_rgba(217,79,28,.6)]' : 'bg-orange-50 text-brand-orange-dark'}`
+  const cls = `flex h-11 flex-1 items-center justify-center gap-2 rounded-2xl text-[14px] font-semibold transition active:scale-[.97] ${primary ? 'bg-brand-orange text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.6)]' : 'bg-orange-50 text-brand-orange-dark'}`
   const inner = <><Icon name={icon} className="h-[17px] w-[17px]" strokeWidth={2} />{children}</>
   return href ? <a href={href} className={cls}>{inner}</a> : <button onClick={onClick} className={cls}>{inner}</button>
 }
@@ -45,8 +45,7 @@ export default function SlaBreaches() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_80%_at_50%_0%,#FFFFFF_0%,#FFF3EA_45%,#FDE3D0_100%)] px-5 pb-12 pt-2">
-          <div className="pointer-events-none absolute inset-0 opacity-[.12]" style={{ backgroundImage: 'radial-gradient(#D94F1C 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-12 pt-2">
           <button onClick={() => navigate(-1)} aria-label="Back" className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50"><Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} /></button>
           <div className="relative mt-4 flex items-center gap-3">
             <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-slate-50 text-rose-500 ring-1 ring-rose-200"><span className="absolute inset-0 animate-ping rounded-2xl bg-rose-300 opacity-40" /><Icon name="alert" className="relative h-6 w-6" strokeWidth={2.1} /></span>
