@@ -4,7 +4,7 @@ import { getPickup, preparePacks, buildSystemPacks, buildStockPacks } from '../d
 import { fmtDocket, MODE_LABEL } from '../data/docketKit'
 import Icon from '../components/Icon'
 import PrintStep from '../components/PrintStep'
-import Barcode from '../components/Barcode'
+import { LabelShowcase, labelData } from '../components/LabelPreview'
 
 const DEFAULT_STOCK_RANGE = '900000001'
 
@@ -56,12 +56,16 @@ export default function PrintLabels() {
   const [synced, setSynced] = useState(false)
   const [toPrint, setToPrint] = useState(null) // packs waiting for the Bluetooth printer
   const [footSlot, setFootSlot] = useState(null)
+  const [pv, setPv] = useState(null) // label preview step: { kind, title, line, cta, go }
 
   if (!pickup) return null
 
   const expected = dk ? dk.packagesCount : pickup.packagesCount
   const family = dk ? String(dk.docketNumber) : pickup.awbFamily
   const isFullCase = pickup.infoCompleteness === 'full'
+
+  const preview = (kind, title, line, cta, go) => { setPv({ kind, title, line, cta, go }); setStep('preview') }
+  const ld = labelData({ pickup, dk, family, packNo: 1, packTotal: expected })
 
   function finish(packs) {
     preparePacks(id, packs, slot)
@@ -118,7 +122,7 @@ export default function PrintLabels() {
   const tileInp = 'w-full bg-transparent text-[26px] font-extrabold leading-tight tabular-nums outline-none'
   const note = 'rounded-xl px-3 py-2.5 text-[13px] font-medium'
   const back = () => (step === 'choose' ? navigate(-1) : setStep('choose'))
-  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? (printPlace === 'site' ? 'Labels to print' : 'Count the labels') : step === 'print' ? 'Print labels' : 'Printer or app down'
+  const heading = step === 'choose' ? (isFullCase ? 'Where were the labels printed?' : 'How will you label the packages?') : step === 'reconcile' ? (printPlace === 'site' ? 'Labels to print' : 'Count the labels') : step === 'print' ? 'Print labels' : step === 'preview' ? pv?.title : 'Printer or app down'
 
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
@@ -142,15 +146,15 @@ export default function PrintLabels() {
 
           {step === 'choose' && isFullCase && (
             <>
-              <Choice i={0} icon="printer" title="Pre-printed at office" sub="Printed before you left. Stick them, then scan." onClick={() => finish(buildSystemPacks(family, expected))} />
+              <Choice i={0} icon="printer" title="Pre-printed at office" sub="Printed before you left. Stick them, then scan." onClick={() => preview('stock', 'Pre-printed labels', 'Fill by hand, then stick and scan.', 'Stick & scan', () => finish(buildSystemPacks(family, expected)))} />
               <Choice i={1} icon="pin" title="Print at site" sub="Print here, stick them, then scan." onClick={() => { setPrintPlace('site'); setPrintedCount(String(expected)); setStep('reconcile') }} />
             </>
           )}
 
           {step === 'choose' && !isFullCase && (
             <>
-              <Choice i={0} icon="printer" title="Printer" sub="Collect details in-app, print, stick and scan all." onClick={handlePrinterConfirm} />
-              <Choice i={1} icon="tag" title="Stock stickers" sub="Stick pre-printed ones. Serials are read when you scan." onClick={handleStockConfirm} />
+              <Choice i={0} icon="printer" title="Printer" sub="Collect details in-app, print, stick and scan all." onClick={() => preview('site', 'Labels to print', 'One label for every box, then 1 pouch label.', 'Print labels', handlePrinterConfirm)} />
+              <Choice i={1} icon="tag" title="Stock stickers" sub="Stick pre-printed ones. Serials are read when you scan." onClick={() => preview('stock', 'Stock sticker', 'Fill by hand, stick, then scan.', 'Stick & scan', handleStockConfirm)} />
             </>
           )}
 
@@ -163,31 +167,13 @@ export default function PrintLabels() {
             const sample = buildSystemPacks(family, 1)[0].packId
             return (
               <>
-                <p className="text-[13.5px] text-slate-500">{site ? 'One label for every package of this docket.' : 'Count the pre-printed labels you have with you.'}</p>
-                {/* fanned label preview */}
-                <div className="relative mx-auto mt-2 h-[200px] w-full max-w-[300px]" style={{ animation: 'scan-rise .45s ease-out both' }}>
-                  {[2, 1].map((k) => <span key={k} className="absolute left-1/2 h-[150px] w-[250px] -translate-x-1/2 rounded-2xl bg-white shadow-soft ring-1 ring-slate-200" style={{ top: 14 - k * 7 + 0, transform: `translateX(-50%) rotate(${k % 2 ? 4 : -4}deg) translateY(${k * -2}px)`, opacity: n >= k + 1 ? 1 : .35 }} />)}
-                  <div className="absolute left-1/2 top-[26px] h-[150px] w-[250px] -translate-x-1/2 overflow-hidden rounded-2xl bg-white p-3.5 shadow-[0_14px_30px_-12px_rgba(26,43,74,.45)] ring-1 ring-slate-300">
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="min-w-0">
-                        <span className="block truncate text-[15px] font-extrabold leading-tight tracking-tight">{consignee || 'Consignee'}</span>
-                        <span className="block truncate text-[11.5px] text-slate-500">{city || ' '}</span>
-                      </span>
-                      <span className="shrink-0 rounded-md bg-orange-50 px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-brand-orange-dark">{mode || 'Docket'}</span>
-                    </div>
-                    <Barcode code={sample} className="mt-2.5 h-[44px] w-full" />
-                    <div className="mt-1.5 flex items-end justify-between">
-                      <span className="text-[11px] font-bold tabular-nums tracking-[.12em] text-slate-600">{sample}</span>
-                      <span className="text-[12px] font-extrabold tabular-nums text-brand-navy">Box 1 <span className="font-semibold text-slate-400">of {expected}</span></span>
-                    </div>
-                  </div>
-                  <span className="absolute right-3 top-0 flex h-9 min-w-9 items-center justify-center rounded-full bg-brand-orange px-2.5 text-[16px] font-extrabold tabular-nums text-white shadow-[0_8px_18px_-6px_rgba(249,115,22,.7)]">×{n}</span>
-                </div>
+                <p className="text-[13.5px] text-slate-500">{site ? 'One label for every box, then 1 pouch label.' : 'Count the pre-printed labels you have with you.'}</p>
+                <LabelShowcase kind="site" data={ld} count={n} />
                 {/* how many */}
                 <div className="flex items-center justify-between rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft">
                   <div>
                     <p className="text-[15px] font-bold">{site ? 'Labels to print' : 'Labels you have'}</p>
-                    <p className="text-[13px] text-slate-500">{site ? 'One for every package of the docket' : <>Docket has <span className="font-extrabold text-brand-navy">{expected}</span> {expected === 1 ? 'package' : 'packages'}</>}</p>
+                    <p className="text-[13px] text-slate-500">{site ? 'One per box, plus 1 pouch label' : <>Docket has <span className="font-extrabold text-brand-navy">{expected}</span> {expected === 1 ? 'package' : 'packages'}</>}</p>
                   </div>
                   {site ? <span className="text-[28px] font-extrabold tabular-nums">{expected}</span> : (
                   <div className="flex items-center gap-3">
@@ -203,6 +189,13 @@ export default function PrintLabels() {
             )
           })()}
 
+          {step === 'preview' && pv && (
+            <>
+              <p className="text-[13.5px] text-slate-500">{pv.line}</p>
+              <LabelShowcase kind={pv.kind} data={pv.kind === 'stock' ? { ...ld, serial: '9000 1234 5673' } : ld} count={pv.kind === 'site' ? expected : 0} />
+            </>
+          )}
+
           {step === 'fallback' && (
             <>
               <p className="text-[13px] text-slate-500">Hand-fill stock stickers and note the serial range on the leaf. Link them here once you're back online; the first hub reprints system stickers.</p>
@@ -214,15 +207,20 @@ export default function PrintLabels() {
             </>
           )}
 
-          {step === 'print' && footSlot && <PrintStep count={toPrint.filter((x) => x.source === 'system').length} slot={footSlot} onDone={() => finish(toPrint)} />}
+          {step === 'print' && footSlot && <PrintStep pouch={ld} count={toPrint.filter((x) => x.source === 'system').length} slot={footSlot} onDone={() => finish(toPrint)} />}
 
-          {step !== 'fallback' && step !== 'print' && (
+          {step !== 'fallback' && step !== 'print' && step !== 'preview' && (
             <button type="button" onClick={() => setStep('fallback')} className="block w-full pt-2 text-center text-[13px] font-semibold text-red-600 underline underline-offset-2">Printer or app failed at site</button>
           )}
         </div>
       </div>
 
       {step === 'print' && <div ref={setFootSlot} className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3" />}
+      {step === 'preview' && pv && (
+        <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
+          <button type="button" onClick={pv.go} className={primary}>{pv.cta}<Icon name="chevronRight" className="h-5 w-5" /></button>
+        </div>
+      )}
       {(step === 'reconcile' || step === 'fallback') && (
         <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
           <button type="button" onClick={step === 'reconcile' ? handlePrintedCountSubmit : handleFallbackDone} className={primary}>{step === 'reconcile' && printPlace === 'site' ? 'Print labels' : 'Stick & scan'}<Icon name="chevronRight" className="h-5 w-5" /></button>

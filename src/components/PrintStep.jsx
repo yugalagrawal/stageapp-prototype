@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Icon from './Icon'
 import Confetti from './Confetti'
+import LabelPreview from './LabelPreview'
 
 // Printing comes before sticking: connect the Bluetooth printer, then print this docket's labels.
 // The connected printer is remembered for the next docket.
@@ -13,8 +14,8 @@ const NEARBY = [
 ]
 const BT = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7l10 10-5 5V2l5 5L7 17" /></svg>
 
-export default function PrintStep({ count, slot, onDone, onTrouble }) {
-  // searching | list | connecting | ready | printing | done
+export default function PrintStep({ count, slot, onDone, onTrouble, pouch }) {
+  // searching | list | connecting | ready | printing | done | pouch | pouchPrinting | pouchDone  (pouch label: always 1, after the box labels)
   const [phase, setPhase] = useState(connected ? 'ready' : 'searching')
   const [printer, setPrinter] = useState(connected)
   const [n, setN] = useState(0)
@@ -31,6 +32,12 @@ export default function PrintStep({ count, slot, onDone, onTrouble }) {
     return () => clearTimeout(t)
   }, [phase, n, count])
 
+  useEffect(() => {
+    if (phase !== 'pouchPrinting') return
+    const t = setTimeout(() => setPhase('pouchDone'), 1600)
+    return () => clearTimeout(t)
+  }, [phase])
+
   function pick(p) {
     setPrinter(p); setPhase('connecting')
     setTimeout(() => { connected = p; setPhase('ready') }, 1500)
@@ -39,7 +46,12 @@ export default function PrintStep({ count, slot, onDone, onTrouble }) {
 
   const btn = 'flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]'
   const footer = phase === 'ready' ? <button type="button" onClick={print} className={btn}><Icon name="printer" className="h-6 w-6" strokeWidth={2.2} />Print {count} {count === 1 ? 'label' : 'labels'}</button>
-    : phase === 'done' ? <button type="button" onClick={onDone} className={btn}>Stick on boxes<Icon name="chevronRight" className="h-6 w-6" /></button>
+    : phase === 'done' ? (pouch
+      ? <button type="button" onClick={() => setPhase('pouch')} className={btn}>Print pouch label<Icon name="chevronRight" className="h-6 w-6" /></button>
+      : <button type="button" onClick={onDone} className={btn}>Stick on boxes<Icon name="chevronRight" className="h-6 w-6" /></button>)
+    : phase === 'pouch' ? <button type="button" onClick={() => setPhase('pouchPrinting')} className={btn}><Icon name="printer" className="h-6 w-6" strokeWidth={2.2} />Print pouch label</button>
+    : phase === 'pouchPrinting' ? <button type="button" disabled className={`${btn} !bg-slate-200 !text-slate-400 !shadow-none`}>Printing pouch label…</button>
+    : phase === 'pouchDone' ? <button type="button" onClick={onDone} className={btn}>Stick on boxes<Icon name="chevronRight" className="h-6 w-6" /></button>
     : phase === 'printing' ? <button type="button" disabled className={`${btn} !bg-slate-200 !text-slate-400 !shadow-none`}>Printing {Math.min(n + 1, count)} of {count}…</button>
     : null
 
@@ -111,6 +123,20 @@ export default function PrintStep({ count, slot, onDone, onTrouble }) {
             <p className="mt-2 text-center text-[14.5px] font-semibold text-slate-500">{phase === 'ready' ? `${count} ${count === 1 ? 'label' : 'labels'} ready to print` : phase === 'printing' ? `Printing ${Math.min(n + 1, count)} of ${count}` : <span className="text-emerald-700">{count} {count === 1 ? 'label' : 'labels'} printed · now stick them on the boxes</span>}</p>
           </div>
           {phase === 'done' && <button type="button" onClick={print} className="block w-full text-center text-[13px] font-semibold text-slate-500 underline underline-offset-2">Reprint</button>}
+        </div>
+      )}
+      {/* pouch label — one per docket, for the documents */}
+      {(phase === 'pouch' || phase === 'pouchPrinting' || phase === 'pouchDone') && pouch && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 ring-1 ring-sky-100">
+            <span className="h-5 w-5 text-sky-600">{BT}</span>
+            <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold text-sky-900">{printer?.name} <span className="font-medium text-sky-700">· connected</span></span>
+          </div>
+          <div className="relative mx-auto w-fit rounded-md bg-white shadow-[0_14px_30px_-14px_rgba(15,23,42,.35)] ring-1 ring-slate-200" style={phase === 'pouchPrinting' ? { animation: 'print-shake .25s linear infinite' } : { animation: 'scan-rise .45s ease-out both' }}>
+            <LabelPreview kind="site" form="pouch" data={pouch} width={250} />
+            {phase === 'pouchDone' && <Confetti />}
+          </div>
+          <p className="text-center text-[14.5px] font-semibold text-slate-500">{phase === 'pouchDone' ? <span className="text-emerald-700">Pouch label printed · put it on the documents</span> : phase === 'pouchPrinting' ? 'Printing pouch label…' : 'Pouch label · 1 for the documents'}</p>
         </div>
       )}
       {footer && slot && createPortal(footer, slot)}
