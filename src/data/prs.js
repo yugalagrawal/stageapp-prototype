@@ -28,7 +28,7 @@
 //                      every pickup on the PRS reaches PICKED_UP.
 //
 // `exception` is a separate overlay, not a lifecycle stage — a pickup can be
-// flagged Failed/Delayed/Reattempt/Other at any point before completion
+// flagged Reattempt/Cancelled at any point before completion
 // without blocking the rest of the flow, same way a real ground issue
 // wouldn't stop a partner from still trying the rest of their run.
 import { getSession } from './session.js'
@@ -62,26 +62,65 @@ export const PICKUP_STATUS_BADGE = {
   [PICKUP_STATUS.REACHED_MINI_HUB]: 'bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200',
 }
 
+// A pickup that cannot happen right now ends in one of two ways, like courier apps:
+//   REATTEMPT = it can still happen, Ops reschedules it 
+//   CANCELLED = the driver asked to cancel it; the web console does the actual cancelling
+//   MISSED    = set automatically when the slot ends 2h ago with no action (the driver never picks it)
 export const EXCEPTION_TYPE = {
-  FAILED: 'failed',
-  DELAYED: 'delayed',
   REATTEMPT: 'reattempt',
-  OTHER: 'other',
+  CANCELLED: 'cancelled',
+  MISSED: 'missed',
 }
 
 export const EXCEPTION_LABEL = {
-  [EXCEPTION_TYPE.FAILED]: 'Failed',
-  [EXCEPTION_TYPE.DELAYED]: 'Delayed',
   [EXCEPTION_TYPE.REATTEMPT]: 'Reattempt',
-  [EXCEPTION_TYPE.OTHER]: 'Other',
+  [EXCEPTION_TYPE.CANCELLED]: 'Cancel requested',
+  [EXCEPTION_TYPE.MISSED]: 'Missed',
 }
 
 export const EXCEPTION_BADGE = {
-  [EXCEPTION_TYPE.FAILED]: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
-  [EXCEPTION_TYPE.DELAYED]: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
   [EXCEPTION_TYPE.REATTEMPT]: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
-  [EXCEPTION_TYPE.OTHER]: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
+  [EXCEPTION_TYPE.CANCELLED]: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
+  [EXCEPTION_TYPE.MISSED]: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
 }
+
+// Reasons for a pickup that could not happen. The driver picks the reason first, then the outcome: each
+// reason suggests one (suggest) but the driver can choose the other. What the driver sees depends on
+// where they are: at the pickup place or still on the way (reasonsFor). Lists run most common first,
+// least common last (my estimate, not carrier data). Flags: call = must have called the contact;
+// photo = photo of the place (only once at the place); note = written note required.
+// "Customer cancelled", "Cannot carry" follow the Leap Frog sheet (Pickup Registration); the rest follow
+// reason buckets used by Indian courier platforms (Shiprocket, ClickPost). Demo values: confirm the list.
+const R = EXCEPTION_TYPE.REATTEMPT
+const C = EXCEPTION_TYPE.CANCELLED
+const REASONS = {
+  not_ready: { emoji: '📦', label: 'Parcels or documents not ready', suggest: R, call: true, photo: true },
+  poc_unavailable: { emoji: '📵', label: 'Consignor POC not available', suggest: R, call: true, photo: true, note: true, notePlaceholder: 'What happened? e.g. place closed, phone not answering (required)' },
+  address_wrong: { emoji: '📍', label: 'Cannot find the pickup address', suggest: R, call: true },
+  come_later: { emoji: '⏰', label: 'Consignor asked to come later', suggest: R },
+  vehicle_issue: { emoji: '🚚', label: 'Vehicle problem on our side', suggest: R },
+  customer_cancelled: { emoji: '🙅', label: 'Customer asked to cancel the pickup', suggest: C, call: true },
+  cannot_carry: { emoji: '🚫', label: 'Cannot carry: very big, fragile, etc.', suggest: C },
+  other: { emoji: '💬', label: 'Other reason', suggest: null, note: true },
+}
+const ORDER = {
+  site: ['not_ready', 'poc_unavailable', 'come_later', 'vehicle_issue', 'customer_cancelled', 'cannot_carry', 'other'],
+  way: ['vehicle_issue', 'address_wrong', 'poc_unavailable', 'not_ready', 'come_later', 'customer_cancelled', 'cannot_carry', 'other'],
+}
+export const reasonsFor = (atSite) => ORDER[atSite ? 'site' : 'way'].map((id) => ({ id, ...REASONS[id] }))
+export const reasonById = (id) => (REASONS[id] ? { id, ...REASONS[id] } : null)
+// Come-back days offered for a Reattempt: the next 3 days, always shown as plain dates (Yugal: no "Tomorrow" wording).
+export function reattemptDays() {
+  const fmt = (d) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+  return [1, 2, 3].map((n) => {
+    const d = new Date()
+    d.setDate(d.getDate() + n)
+    return { label: fmt(d), value: fmt(d) }
+  })
+}
+
+// Any exception closes the stop: the driver moves on to the next one.
+export const isClosedOut = (p) => !!p.exception
 
 // mapX/mapY are percentage positions on the Route tab's schematic map
 // (0–100), hand-placed to read as a plausible route, not real geocoding.
@@ -172,7 +211,7 @@ let pickups = [
     mapX: 46, mapY: 52,
     infoCompleteness: 'full',
     status: PICKUP_STATUS.PENDING,
-    exception: null,
+    exception: { type: EXCEPTION_TYPE.MISSED, reasonLabel: 'Not visited within 2 hours of the slot', auto: true, at: 'Today, 2:30 PM' },
     consignee: null,
     actualWeightKg: null,
     volumetricWeightKg: null,
@@ -672,7 +711,7 @@ export function scanNextPackage(id) {
 // "whole PRS ready to proceed" check the ask calls for, just per-pickup.
 export function isReadyForMiniHub() {
   const mine = getPickups()
-  return mine.length > 0 && mine.every(isPickupDone)
+  return mine.some(isPickupDone) && mine.every((p) => isPickupDone(p) || isClosedOut(p))
 }
 
 export function scanAtMiniHub(id) {
@@ -681,10 +720,11 @@ export function scanAtMiniHub(id) {
   return p
 }
 
-export function reportException(id, { type, note }) {
+export function reportException(id, { type, reason, note = '', photo = false, called = false, when = null }) {
   const p = getPickup(id)
   if (!p) return null
-  p.exception = { type, note, at: 'Just now' }
+  const r = reasonById(reason)
+  p.exception = { type, reason, reasonLabel: r ? r.label : '', note, photo, called, when, at: 'Just now' }
   return p
 }
 

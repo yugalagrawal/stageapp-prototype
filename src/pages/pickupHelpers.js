@@ -1,4 +1,4 @@
-import { PICKUP_STATUS, labelRoute } from '../data/prs'
+import { PICKUP_STATUS, labelRoute, EXCEPTION_TYPE, EXCEPTION_LABEL } from '../data/prs'
 
 // Parcel count is often unknown at booking and weight is only an estimate, so
 // neither is a headline number: weight shows as "~120 kg", parcels only when known.
@@ -10,7 +10,12 @@ export const loadText = (p) => [parcels(p) ? `${parcels(p)} ${parcelWord(parcels
 
 // Plain-language state for a pickup: label, dot colour, pill colour.
 export function plainStatus(p) {
-  if (p.exception) return { label: 'Problem reported', dot: 'bg-rose-500', pill: 'bg-slate-100 text-rose-600' }
+  if (p.exception) {
+    const t = p.exception.type
+    if (t === EXCEPTION_TYPE.REATTEMPT) return { label: 'Reattempt', dot: 'bg-slate-500', pill: 'bg-slate-100 text-slate-700' }
+    if (t === EXCEPTION_TYPE.CANCELLED || t === EXCEPTION_TYPE.MISSED) return { label: EXCEPTION_LABEL[t], dot: 'bg-rose-500', pill: 'bg-rose-50 text-rose-700' }
+    return { label: 'Problem reported', dot: 'bg-rose-500', pill: 'bg-slate-100 text-rose-600' }
+  }
   switch (p.status) {
     case PICKUP_STATUS.PENDING: return { label: 'Not started', dot: 'bg-slate-400', pill: 'bg-slate-100 text-slate-600' }
     case PICKUP_STATUS.DETAILS_PENDING: return { label: 'Add parcel details', dot: 'bg-amber-500', pill: 'bg-amber-50 text-amber-700' }

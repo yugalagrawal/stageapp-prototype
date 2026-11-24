@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone } from '../data/prs'
+import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone, isClosedOut, PICKUP_STATUS } from '../data/prs'
 import { ctaLabel, estDockets, loadText, nextRouteFor, pickupBefore, plainStatus, workOf } from './pickupHelpers'
 import { MapArt } from './primary/FleetMap'
 import { getPartner } from '../data/session'
@@ -102,10 +102,10 @@ export default function Home() {
   const problems = pickups.filter((p) => p.exception).length
   const pct = total ? Math.round((doneCount / total) * 100) : 0
 
-  const current = pickups.find((p) => !isPickupDone(p))
+  const current = pickups.find((p) => !isPickupDone(p) && !isClosedOut(p))
   const rest = pickups.filter((p) => p.id !== current?.id)
-  const todo = rest.filter((p) => !isPickupDone(p))
-  const done = rest.filter(isPickupDone)
+  const todo = rest.filter((p) => !isPickupDone(p) && !isClosedOut(p))
+  const done = rest.filter((p) => isPickupDone(p) || isClosedOut(p))
   const shown = tab === 'todo' ? todo : done
   const readyForMiniHub = isReadyForMiniHub()
   const work = workOf(prs)
@@ -190,6 +190,9 @@ export default function Home() {
               <button onClick={() => navigate(nextRouteFor(current))} className="mt-3.5 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98] active:bg-[#EA580C]">
                 {ctaLabel(current)}<Icon name="chevronRight" className="h-6 w-6" />
               </button>
+              {(current.status === PICKUP_STATUS.PENDING || current.status === PICKUP_STATUS.DETAILS_PENDING) && (
+                <button onClick={() => navigate(`/pickup/${current.id}/exception${current.status === PICKUP_STATUS.PENDING ? '?early' : ''}`)} className="mt-1 flex h-9 w-full items-center justify-center gap-1.5 text-[12.5px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-3.5 w-3.5" strokeWidth={2.2} />Can't pick up? Mark exception</button>
+              )}
             </div>
           </div>
           </div>
@@ -227,13 +230,14 @@ export default function Home() {
             <div className="mt-4 space-y-3">
               {shown.map((p) => {
                 const st = plainStatus(p)
-                const isDone = isPickupDone(p)
+                const closed = isClosedOut(p)
+                const isDone = isPickupDone(p) || closed
                 return (
                   <div key={p.id} className={`${CARD} overflow-hidden`}>
                     <div className="flex items-center gap-2 px-3.5 pt-3.5">
                       <button onClick={() => navigate(`/pickup/${p.id}`)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold ${isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-[#FEEFE3] text-[#F97316]'}`}>
-                          {isDone ? <Icon name="check" className="h-[18px] w-[18px]" strokeWidth={2.6} /> : p.sequence}
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[15px] font-extrabold ${closed ? 'bg-rose-50 text-rose-600' : isDone ? 'bg-emerald-50 text-emerald-600' : 'bg-[#FEEFE3] text-[#F97316]'}`}>
+                          {isDone ? <Icon name={closed ? 'x' : 'check'} className="h-[18px] w-[18px]" strokeWidth={2.6} /> : p.sequence}
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{p.client}</span>
@@ -257,6 +261,9 @@ export default function Home() {
                           <button onClick={() => navigate(nextRouteFor(p))} className="mt-2.5 flex h-11 w-full items-center justify-center gap-1 rounded-xl bg-[#F97316] text-[15.5px] font-bold text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98] active:bg-[#EA580C]">
                             {ctaLabel(p)}<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.6} />
                           </button>
+                          {(p.status === PICKUP_STATUS.PENDING || p.status === PICKUP_STATUS.DETAILS_PENDING) && (
+                            <button onClick={() => navigate(`/pickup/${p.id}/exception${p.status === PICKUP_STATUS.PENDING ? '?early' : ''}`)} className="flex h-8 w-full items-center justify-center gap-1.5 text-[12px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-3.5 w-3.5" strokeWidth={2.2} />Can't pick up? Mark exception</button>
+                          )}
                         </>
                       )}
                     </div>

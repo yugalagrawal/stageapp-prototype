@@ -126,6 +126,12 @@ export default function DocketsPlan() {
       {p.status !== PICKUP_STATUS.LABEL_PENDING && made.length > 0 && (
         <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
           <button onClick={() => (finishDockets(id), navigate(labelRoute(p)))} className="flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">Mark all done<Icon name="chevronRight" className="h-6 w-6" /></button>
+          <button onClick={() => navigate(`/pickup/${id}/exception`)} className="mt-1 flex h-9 w-full items-center justify-center gap-1.5 text-[12.5px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-3.5 w-3.5" strokeWidth={2.2} />Can't pick up? Mark exception</button>
+        </div>
+      )}
+      {p.status === PICKUP_STATUS.DETAILS_PENDING && made.length === 0 && (
+        <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-1">
+          <button onClick={() => navigate(`/pickup/${id}/exception`)} className="mt-1 flex h-9 w-full items-center justify-center gap-1.5 text-[12.5px] font-bold text-rose-600 active:opacity-60"><Icon name="alert" className="h-3.5 w-3.5" strokeWidth={2.2} />Can't pick up? Mark exception</button>
         </div>
       )}
       {removing !== null && (

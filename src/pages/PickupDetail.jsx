@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { getPickup, clearException, isPickupDone, PICKUP_STATUS, EXCEPTION_LABEL } from '../data/prs'
+import { getPickup, clearException, isPickupDone, isClosedOut, PICKUP_STATUS, EXCEPTION_LABEL } from '../data/prs'
 import Icon from '../components/Icon'
 import { ctaLabel, loadText, nextRouteFor, plainStatus } from './pickupHelpers'
 
@@ -62,10 +62,12 @@ export default function PickupDetail() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <span className="text-[11.5px] font-extrabold uppercase tracking-[0.12em] text-rose-600">{EXCEPTION_LABEL[pickup.exception.type]}</span>
-                  <p className="mt-1 text-[15px] font-semibold leading-snug">{pickup.exception.note}</p>
-                  <p className="mt-0.5 text-[12.5px] text-slate-500">Reported {pickup.exception.at}</p>
+                  {pickup.exception.reasonLabel && <p className="mt-1 text-[15px] font-bold leading-snug">{pickup.exception.reasonLabel}</p>}
+                  {pickup.exception.when && <p className="text-[14px] font-semibold leading-snug">{`Come back: ${pickup.exception.when}`}</p>}
+                  {pickup.exception.note && <p className="text-[14px] leading-snug text-slate-600">{pickup.exception.note}</p>}
+                  <p className="mt-0.5 text-[12.5px] text-slate-500">{pickup.exception.auto ? 'Marked automatically' : 'Reported'} {pickup.exception.at}{pickup.exception.photo ? ' · photo attached' : ''}</p>
                 </div>
-                <button onClick={() => { clearException(id); bump((n) => n + 1) }} className="shrink-0 rounded-full bg-orange-50 px-4 py-2 text-[13px] font-bold text-brand-orange-dark active:bg-orange-100">Clear</button>
+                <button onClick={() => { clearException(id); bump((n) => n + 1) }} className="shrink-0 rounded-full bg-orange-50 px-4 py-2 text-[13px] font-bold text-brand-orange-dark active:bg-orange-100">{pickup.exception.type === 'cancelled' ? 'Withdraw' : 'Retry pickup'}</button>
               </div>
             </div>
           )}
@@ -132,7 +134,9 @@ export default function PickupDetail() {
       </div>
 
       <div className="shrink-0 border-t border-slate-200 bg-white px-5 pb-3 pt-3">
-        {isDone ? (
+        {isClosedOut(pickup) ? (
+          <p className="flex h-14 items-center justify-center gap-2 text-[16px] font-bold text-rose-600"><Icon name="alert" className="h-6 w-6" />{EXCEPTION_LABEL[pickup.exception.type]} · stop closed</p>
+        ) : isDone ? (
           <p className="flex h-14 items-center justify-center gap-2 text-[16px] font-bold text-emerald-600"><Icon name="checkCircle" className="h-6 w-6" />{pickup.status === PICKUP_STATUS.REACHED_MINI_HUB ? 'Dropped at hub' : 'Picked up · ready to drop at hub'}</p>
         ) : (
           <>

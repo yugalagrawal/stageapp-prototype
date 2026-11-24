@@ -8,15 +8,14 @@ import Icon from '../components/Icon'
 const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
 const rise = (ms) => ({ animation: `scan-rise .45s ${ms}ms cubic-bezier(.2,.8,.3,1) both` })
 const TONE = {
-  [EXCEPTION_TYPE.FAILED]: { icon: 'x', tile: 'bg-rose-50 text-rose-600', pill: 'bg-rose-50 text-rose-700', note: 'bg-rose-50/60 text-rose-900' },
-  [EXCEPTION_TYPE.DELAYED]: { icon: 'clock', tile: 'bg-amber-50 text-amber-600', pill: 'bg-amber-50 text-amber-700', note: 'bg-amber-50/60 text-amber-900' },
+  [EXCEPTION_TYPE.CANCELLED]: { icon: 'x', tile: 'bg-rose-50 text-rose-600', pill: 'bg-rose-50 text-rose-700', note: 'bg-rose-50/60 text-rose-900' },
   [EXCEPTION_TYPE.REATTEMPT]: { icon: 'swap', tile: 'bg-slate-100 text-slate-600', pill: 'bg-slate-100 text-slate-700', note: 'bg-slate-50 text-slate-700' },
-  [EXCEPTION_TYPE.OTHER]: { icon: 'alert', tile: 'bg-slate-100 text-slate-600', pill: 'bg-slate-100 text-slate-700', note: 'bg-slate-50 text-slate-700' },
+  [EXCEPTION_TYPE.MISSED]: { icon: 'x', tile: 'bg-rose-50 text-rose-600', pill: 'bg-rose-50 text-rose-700', note: 'bg-rose-50/60 text-rose-900' },
 }
 const WHAT = [
-  [EXCEPTION_TYPE.FAILED, 'Consignor not available or goods not ready'],
-  [EXCEPTION_TYPE.DELAYED, 'Running late for the pickup slot'],
-  [EXCEPTION_TYPE.REATTEMPT, 'Go back to the pickup again later'],
+  [EXCEPTION_TYPE.REATTEMPT, 'Pickup could not happen now, Ops reschedules it'],
+  [EXCEPTION_TYPE.CANCELLED, 'You asked Ops to cancel the pickup'],
+  [EXCEPTION_TYPE.MISSED, 'Not visited within 2 hours of the slot (set automatically)'],
 ]
 
 export default function Exceptions() {
@@ -85,7 +84,14 @@ export default function Exceptions() {
                         </span>
                         <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold ${t.pill}`}>{EXCEPTION_LABEL[pu.exception.type]}</span>
                       </div>
-                      {pu.exception.note && <p className={`mt-3 rounded-2xl px-3.5 py-2.5 text-[14px] leading-snug ${t.note}`}>{pu.exception.note}</p>}
+                      {(pu.exception.reasonLabel || pu.exception.note || pu.exception.when) && (
+                        <div className={`mt-3 rounded-2xl px-3.5 py-2.5 text-[14px] leading-snug ${t.note}`}>
+                          {pu.exception.reasonLabel && <p className="font-bold">{pu.exception.reasonLabel}</p>}
+                          {pu.exception.when && <p>{`Come back: ${pu.exception.when}`}</p>}
+                          {pu.exception.note && <p>{pu.exception.note}</p>}
+                          {pu.exception.photo && <p className="mt-1 flex items-center gap-1.5 text-[12.5px] font-semibold opacity-80"><Icon name="camera" className="h-3.5 w-3.5" strokeWidth={2.2} />Photo attached</p>}
+                        </div>
+                      )}
                       <span className="mt-3 flex items-center justify-end gap-0.5 text-[13.5px] font-bold text-brand-orange-dark">View pickup<Icon name="chevronRight" className="h-4 w-4" strokeWidth={2.6} /></span>
                     </button>
                   )
