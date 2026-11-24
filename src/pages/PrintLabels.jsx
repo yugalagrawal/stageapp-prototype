@@ -184,7 +184,7 @@ export default function PrintLabels() {
                   )}
                 </div>
                 {n < expected && n > 0 && <p className={`${note} bg-amber-50 text-amber-800`}>{expected - n} short. {expected - n === 1 ? 'That one' : 'Those'} will use a pre-printed stock sticker.</p>}
-                {n > expected && <p className={`${note} bg-slate-100 text-slate-700`}>More than the docket. Extra labels are voided; the system count ({expected}) stays.</p>}
+                {n > expected && <p className={`${note} bg-sky-50 text-sky-800`}>More than the docket. Extra labels are voided; the system count ({expected}) stays.</p>}
               </>
             )
           })()}

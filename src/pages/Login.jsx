@@ -12,7 +12,7 @@ import flowLogo from '../assets/flow-logo-light.svg'
 const DEMO_OTP = '123456'
 
 const ROLE_BADGE_STYLE = {
-  lt: 'bg-slate-100 text-slate-700 ring-slate-200',
+  lt: 'bg-sky-50 text-sky-700 ring-sky-200',
   partner: 'bg-orange-50 text-brand-orange-dark ring-orange-200',
   client: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
 }

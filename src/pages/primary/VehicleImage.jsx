@@ -18,7 +18,7 @@ export default function VehicleImage({ type, className = '' }) {
     <svg viewBox="0 0 250 112" className={className} role="img" aria-label={type}>
       <ellipse cx="125" cy={ground + 12} rx={(boxW + 70) / 2} ry="5" fill="#0F1B3D" opacity=".08" />
       {/* chassis */}
-      <rect x={x0 - 2} y={chassisY} width={boxW + 62} height="6" rx="3" fill="#0F172A" />
+      <rect x={x0 - 2} y={chassisY} width={boxW + 62} height="6" rx="3" fill="#1A2B4A" />
       {/* load body */}
       {open ? (
         <g>
@@ -39,7 +39,7 @@ export default function VehicleImage({ type, className = '' }) {
       {/* wheels */}
       {wheels.map((cx) => (
         <g key={cx}>
-          <circle cx={cx} cy={ground} r="11" fill="#0F172A" />
+          <circle cx={cx} cy={ground} r="11" fill="#1A2B4A" />
           <circle cx={cx} cy={ground} r="4.5" fill="#CBD5E1" />
         </g>
       ))}

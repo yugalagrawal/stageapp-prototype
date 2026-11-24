@@ -28,7 +28,7 @@ function LocationArt() {
       <Rings />
       <svg className="absolute inset-0 h-full w-full" viewBox="0 0 400 300" fill="none">
         <path d="M60 240 C130 200 150 150 200 150 S290 90 345 70" stroke="rgba(249,115,22,.45)" strokeWidth="2.5" strokeLinecap="round" strokeDasharray="3 9" className="perm-dash" />
-        <circle cx="60" cy="240" r="6" fill="#0F172A" /><circle cx="345" cy="70" r="6" fill="#F97316" />
+        <circle cx="60" cy="240" r="6" fill="#1A2B4A" /><circle cx="345" cy="70" r="6" fill="#F97316" />
       </svg>
       <div className="perm-float absolute left-1/2 top-[44%] -ml-[42px] -mt-[42px] flex h-[84px] w-[84px] items-center justify-center rounded-[28px] bg-brand-orange text-white shadow-[0_18px_40px_-8px_rgba(249,115,22,.8)]">
         <Icon name="pin" className="h-10 w-10" strokeWidth={2} />
@@ -135,7 +135,7 @@ const PERMS = [
 
 const TAG_STYLE = {
   Essential: 'bg-orange-50 text-brand-orange-dark ring-orange-200',
-  Recommended: 'bg-slate-100 text-slate-700 ring-slate-200',
+  Recommended: 'bg-sky-50 text-sky-700 ring-sky-200',
   Optional: 'bg-slate-100 text-slate-500 ring-slate-200',
 }
 

@@ -61,8 +61,8 @@ export default function PrintStep({ count, slot, onDone, onTrouble, pouch }) {
       {(phase === 'searching' || phase === 'list' || phase === 'connecting') && (
         <div className="space-y-4">
           <div className="relative mx-auto flex h-40 w-40 items-center justify-center">
-            {phase !== 'connecting' && [0, 1, 2].map((i) => <span key={i} className="absolute inset-0 rounded-full bg-orange-300/40" style={{ animation: `bt-wave 2.2s ${i * 0.7}s ease-out infinite` }} />)}
-            <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-brand-orange text-white shadow-[0_14px_30px_-8px_rgba(249,115,22,.7)]" style={phase === 'connecting' ? { animation: 'scan-glow 1s ease-in-out infinite' } : undefined}>
+            {phase !== 'connecting' && [0, 1, 2].map((i) => <span key={i} className="absolute inset-0 rounded-full bg-sky-300/40" style={{ animation: `bt-wave 2.2s ${i * 0.7}s ease-out infinite` }} />)}
+            <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-sky-500 text-white shadow-[0_14px_30px_-8px_rgba(14,165,233,.7)]" style={phase === 'connecting' ? { animation: 'scan-glow 1s ease-in-out infinite' } : undefined}>
               <span className="h-9 w-9">{BT}</span>
             </span>
           </div>
@@ -71,7 +71,7 @@ export default function PrintStep({ count, slot, onDone, onTrouble, pouch }) {
             <div className="space-y-2.5">
               {NEARBY.map((p, i) => (
                 <button key={p.tag} type="button" onClick={() => pick(p)} className="flex w-full items-center gap-3.5 rounded-3xl border border-slate-200/80 bg-white p-4 text-left shadow-soft transition active:scale-[.98] active:bg-slate-50" style={{ animation: `bt-item .4s ${i * 120}ms ease-out both` }}>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600"><Icon name="printer" className="h-6 w-6" strokeWidth={2} /></span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-50 text-sky-600"><Icon name="printer" className="h-6 w-6" strokeWidth={2} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16.5px] font-extrabold leading-tight tracking-tight">{p.name}</span>
                     <span className="block text-[12.5px] tabular-nums text-slate-500">{p.tag}</span>
@@ -87,18 +87,18 @@ export default function PrintStep({ count, slot, onDone, onTrouble, pouch }) {
       {/* ready / printing / done */}
       {(phase === 'ready' || phase === 'printing' || phase === 'done') && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-2xl bg-orange-50 px-4 py-3 ring-1 ring-orange-100">
-            <span className="h-5 w-5 text-orange-600">{BT}</span>
-            <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold text-orange-900">{printer?.name} <span className="font-medium text-orange-700">· connected</span></span>
-            <button type="button" onClick={() => { connected = null; setPrinter(null); setPhase('searching') }} className="shrink-0 text-[12.5px] font-bold text-orange-700 underline underline-offset-2">Change</button>
+          <div className="flex items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 ring-1 ring-sky-100">
+            <span className="h-5 w-5 text-sky-600">{BT}</span>
+            <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold text-sky-900">{printer?.name} <span className="font-medium text-sky-700">· connected</span></span>
+            <button type="button" onClick={() => { connected = null; setPrinter(null); setPhase('searching') }} className="shrink-0 text-[12.5px] font-bold text-sky-700 underline underline-offset-2">Change</button>
           </div>
 
           {/* printer + labels coming out */}
-          <div className="relative mx-auto h-[250px] w-full max-w-[280px] overflow-hidden rounded-[28px] bg-orange-50 ring-1 ring-orange-100">
+          <div className="relative mx-auto h-[250px] w-full max-w-[280px] overflow-hidden rounded-[28px] bg-[radial-gradient(90%_80%_at_50%_30%,#FFF7F0_0%,#FDE8D8_100%)] ring-1 ring-orange-100">
             <div className="absolute inset-x-0 top-5 z-10 flex justify-center" style={phase === 'printing' ? { animation: 'print-shake .25s linear infinite' } : undefined}>
               <svg viewBox="0 0 200 70" className="w-[190px]">
-                <rect x="10" y="14" width="180" height="50" rx="14" fill="#0F172A" />
-                <rect x="24" y="10" width="152" height="12" rx="6" fill="#1E293B" />
+                <rect x="10" y="14" width="180" height="50" rx="14" fill="#1A2B4A" />
+                <rect x="24" y="10" width="152" height="12" rx="6" fill="#243560" />
                 <rect x="30" y="38" width="140" height="7" rx="3.5" fill="#0B1424" />
                 <circle cx="172" cy="52" r="3.5" fill={phase === 'printing' ? '#FACC15' : '#10B981'} />
               </svg>
@@ -110,7 +110,7 @@ export default function PrintStep({ count, slot, onDone, onTrouble, pouch }) {
               const ty = 90 + shown * 12
               return (
                 <div key={i} className="absolute left-1/2 z-0 -ml-[46px] h-[58px] w-[92px] overflow-hidden rounded-md bg-white px-2 pt-1.5 shadow-[0_6px_14px_-4px_rgba(26,43,74,.35)] ring-1 ring-slate-300" style={{ top: 66, '--ty': `${ty - 66}px`, animation: `print-out .6s ease-out both`, zIndex: i }}>
-                  <svg viewBox="0 0 60 30" preserveAspectRatio="none" className="h-[28px] w-full">{Array.from({ length: 20 }, (_, k) => k % 2 === 0 && <rect key={k} x={k * 3} y="0" width={1 + ((k + i) % 3) * 0.6} height="30" fill="#0F172A" />)}</svg>
+                  <svg viewBox="0 0 60 30" preserveAspectRatio="none" className="h-[28px] w-full">{Array.from({ length: 20 }, (_, k) => k % 2 === 0 && <rect key={k} x={k * 3} y="0" width={1 + ((k + i) % 3) * 0.6} height="30" fill="#1A2B4A" />)}</svg>
                   <p className="mt-0.5 text-center text-[7px] font-bold tracking-[.1em] text-slate-600">LABEL {i + 1}</p>
                 </div>
               )
@@ -128,9 +128,9 @@ export default function PrintStep({ count, slot, onDone, onTrouble, pouch }) {
       {/* pouch label — one per docket, for the documents */}
       {(phase === 'pouch' || phase === 'pouchPrinting' || phase === 'pouchDone') && pouch && (
         <div className="space-y-4">
-          <div className="flex items-center gap-3 rounded-2xl bg-orange-50 px-4 py-3 ring-1 ring-orange-100">
-            <span className="h-5 w-5 text-orange-600">{BT}</span>
-            <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold text-orange-900">{printer?.name} <span className="font-medium text-orange-700">· connected</span></span>
+          <div className="flex items-center gap-3 rounded-2xl bg-sky-50 px-4 py-3 ring-1 ring-sky-100">
+            <span className="h-5 w-5 text-sky-600">{BT}</span>
+            <span className="min-w-0 flex-1 truncate text-[14.5px] font-bold text-sky-900">{printer?.name} <span className="font-medium text-sky-700">· connected</span></span>
           </div>
           <div className="relative mx-auto w-fit rounded-md bg-white shadow-[0_14px_30px_-14px_rgba(15,23,42,.35)] ring-1 ring-slate-200" style={phase === 'pouchPrinting' ? { animation: 'print-shake .25s linear infinite' } : { animation: 'scan-rise .45s ease-out both' }}>
             <LabelPreview kind="site" form="pouch" data={pouch} width={250} />

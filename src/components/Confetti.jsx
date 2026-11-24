@@ -1,5 +1,5 @@
 // A one-shot burst of confetti from the centre of its (relative) parent. Pure CSS, no state.
-const COLORS = ['#F97316', '#F4743B', '#FDBA74', '#10B981', '#0F172A', '#FACC15']
+const COLORS = ['#F97316', '#F4743B', '#FDBA74', '#10B981', '#1A2B4A', '#FACC15']
 const PIECES = Array.from({ length: 34 }, (_, i) => {
   const a = (i / 34) * Math.PI * 2 + (i % 3) * 0.3
   const d = 90 + ((i * 37) % 120)

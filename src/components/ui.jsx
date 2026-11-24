@@ -55,7 +55,7 @@ export function RowCard({ onClick, className = '', children }) {
 
 export const TONE = {
   neutral: 'bg-slate-100 text-slate-600 ring-slate-200',
-  info: 'bg-slate-100 text-slate-700 ring-slate-200',
+  info: 'bg-sky-50 text-sky-700 ring-sky-200',
   warn: 'bg-amber-50 text-amber-700 ring-amber-200',
   progress: 'bg-orange-50 text-orange-700 ring-orange-200',
   success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
@@ -214,7 +214,7 @@ const RIBBON = {
   progress: 'bg-brand-orange',
   neutral: 'bg-brand-navy',
   danger: 'bg-red-600',
-  info: 'bg-slate-500',
+  info: 'bg-sky-600',
 }
 
 // Card with a coloured status tab across the top (status readable at a glance).
@@ -248,7 +248,7 @@ export function Tabs({ options, value, onChange }) {
 
 export function InfoCallout({ children }) {
   return (
-    <div className="flex gap-3 rounded-2xl border-[1.5px] border-orange-200 bg-orange-50 p-3.5 text-[13px] leading-relaxed text-slate-700">
+    <div className="flex gap-3 rounded-2xl border-[1.5px] border-sky-300 bg-sky-50 p-3.5 text-[13px] leading-relaxed text-slate-700">
       <Icon name="info" className="mt-0.5 h-5 w-5 shrink-0 text-slate-700" />
       <div>{children}</div>
     </div>
