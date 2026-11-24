@@ -45,8 +45,7 @@ export default function DocketReview() {
   return (
     <div className="relative -mb-[22px] -mt-[54px] flex min-h-0 flex-1 flex-col bg-white pb-[22px] pt-[54px] text-brand-navy">
       <div className="no-scrollbar flex-1 overflow-y-auto">
-        <div className="relative overflow-hidden bg-[radial-gradient(110%_90%_at_50%_0%,#FFFFFF_0%,#ECFDF5_40%,#D1FAE5_100%)] px-5 pb-14 pt-10 text-center">
-          <div className="pointer-events-none absolute inset-0 opacity-[.14]" style={{ backgroundImage: 'radial-gradient(#10B981 1px, transparent 1px)', backgroundSize: '22px 22px' }} />
+        <div className="relative overflow-hidden bg-[#FBFAF8] px-5 pb-14 pt-10 text-center">
           <div className="relative mx-auto flex h-24 w-24 items-center justify-center">
             <span className="absolute inset-0 rounded-full bg-emerald-300/60" style={{ animation: 'scan-ping 1.6s ease-out infinite' }} />
             <span className="absolute inset-0 rounded-full bg-emerald-300/40" style={{ animation: 'scan-ping 1.6s .5s ease-out infinite' }} />

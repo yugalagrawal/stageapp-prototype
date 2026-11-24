@@ -106,7 +106,7 @@ export default function VehicleProfile() {
           <section className="mt-7">
             <h2 className="mb-3 text-[20px] font-extrabold tracking-tight">Vehicle details</h2>
             <div className={`${CARD} overflow-hidden`}>
-              <div className="flex items-center justify-center bg-gradient-to-b from-orange-50/70 to-white px-4 pb-2 pt-4">
+              <div className="flex items-center justify-center bg-orange-50/60 px-4 pb-2 pt-4">
                 <VehicleImage type={v.type} className="h-[112px] w-full max-w-[300px]" />
               </div>
               <div className="flex divide-x divide-t divide-slate-100 border-t border-slate-100">

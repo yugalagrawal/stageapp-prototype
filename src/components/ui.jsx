@@ -4,18 +4,18 @@ import Icon from './Icon'
 // screen; everything else is neutral. Colour is reserved for status. ----
 
 const BTN = {
-  primary: 'bg-brand-orange text-white shadow-sm active:bg-brand-orange-dark disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none',
-  secondary: 'bg-white text-slate-800 border border-slate-300 active:bg-slate-50 disabled:text-slate-400',
+  primary: 'bg-brand-orange text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.6)] active:bg-brand-orange-dark disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none',
+  secondary: 'bg-white text-slate-800 ring-1 ring-slate-200 active:bg-slate-50 disabled:text-slate-400',
   ghost: 'text-brand-orange active:bg-orange-50',
   danger: 'text-red-600 active:bg-red-50',
 }
-const BTN_SIZE = { lg: 'h-12 px-5 text-[15px]', md: 'h-10 px-4 text-sm', sm: 'h-8 px-3 text-xs' }
+const BTN_SIZE = { lg: 'h-14 px-5 text-[16px]', md: 'h-11 px-4 text-[14.5px]', sm: 'h-9 px-3 text-[13px]' }
 
 export function Button({ variant = 'primary', size = 'lg', icon, block, className = '', children, ...rest }) {
   return (
     <button
       {...rest}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors ${BTN[variant]} ${BTN_SIZE[size]} ${block ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition ${BTN[variant]} ${BTN_SIZE[size]} ${block ? 'w-full' : ''} ${className}`}
     >
       {icon && <Icon name={icon} className={size === 'sm' ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />}
       {children}
@@ -28,7 +28,7 @@ export function LinkButton({ variant = 'secondary', size = 'md', icon, block, cl
   return (
     <a
       {...rest}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors ${BTN[variant]} ${BTN_SIZE[size]} ${block ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl font-bold transition ${BTN[variant]} ${BTN_SIZE[size]} ${block ? 'w-full' : ''} ${className}`}
     >
       {icon && <Icon name={icon} className={size === 'sm' ? 'w-4 h-4' : 'w-[18px] h-[18px]'} />}
       {children}
@@ -38,7 +38,7 @@ export function LinkButton({ variant = 'secondary', size = 'md', icon, block, cl
 
 export function Card({ className = '', children, ...rest }) {
   return (
-    <div {...rest} className={`rounded-2xl border border-slate-200 bg-white ${className}`}>
+    <div {...rest} className={`rounded-3xl border border-slate-200/80 bg-white shadow-soft ${className}`}>
       {children}
     </div>
   )
@@ -47,7 +47,7 @@ export function Card({ className = '', children, ...rest }) {
 // Tappable card row — chevron signals it opens something.
 export function RowCard({ onClick, className = '', children }) {
   return (
-    <button onClick={onClick} className={`w-full text-left rounded-2xl border border-slate-200 bg-white p-4 transition active:bg-slate-50 ${className}`}>
+    <button onClick={onClick} className={`w-full text-left rounded-3xl border border-slate-200/80 bg-white p-4 shadow-soft transition active:bg-slate-50 ${className}`}>
       {children}
     </button>
   )
@@ -55,7 +55,7 @@ export function RowCard({ onClick, className = '', children }) {
 
 export const TONE = {
   neutral: 'bg-slate-100 text-slate-600 ring-slate-200',
-  info: 'bg-sky-50 text-sky-700 ring-sky-200',
+  info: 'bg-slate-100 text-slate-700 ring-slate-200',
   warn: 'bg-amber-50 text-amber-700 ring-amber-200',
   progress: 'bg-orange-50 text-orange-700 ring-orange-200',
   success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
@@ -108,12 +108,12 @@ export function SectionHeader({ title, action, onAction, count }) {
 
 export function Segmented({ options, value, onChange }) {
   return (
-    <div className="flex rounded-xl bg-slate-100 p-1 text-[13px] font-medium">
+    <div className="flex rounded-2xl bg-slate-100 p-1 text-[14px] font-bold">
       {options.map((o) => (
         <button
           key={o.key}
           onClick={() => onChange(o.key)}
-          className={`flex-1 rounded-lg py-1.5 text-center transition ${value === o.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500'}`}
+          className={`flex-1 rounded-xl py-2 text-center transition ${value === o.key ? 'bg-[#FDEBDD] text-[#C2410C]' : 'text-slate-500'}`}
         >
           {o.label}
         </button>
@@ -125,7 +125,7 @@ export function Segmented({ options, value, onChange }) {
 export function EmptyState({ icon, title, body }) {
   return (
     <div className="flex flex-col items-center px-8 py-16 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-orange-50 text-brand-orange">
         <Icon name={icon} className="w-6 h-6" />
       </span>
       <p className="mt-3 text-sm font-semibold text-slate-800">{title}</p>
@@ -137,7 +137,7 @@ export function EmptyState({ icon, title, body }) {
 // Fixed action area at the bottom of a screen: one primary action, optional
 // secondary/tertiary beneath.
 export function ActionBar({ children }) {
-  return <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-4 py-3">{children}</div>
+  return <div className="shrink-0 space-y-2 border-t border-slate-200 bg-white px-5 pb-3 pt-3">{children}</div>
 }
 
 export function Field({ label, value }) {
@@ -164,15 +164,15 @@ export function Switch({ on, disabled, onChange, label }) {
   )
 }
 
-export function TextField({ label, error, ...rest }) {
+export function TextField({ label, error, prefix, ...rest }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[13px] font-medium text-slate-700">{label}</span>
-      <input
-        {...rest}
-        className={`h-11 w-full rounded-xl border bg-white px-3 text-[15px] text-slate-900 outline-none placeholder:text-slate-400 focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20 ${error ? 'border-red-400' : 'border-slate-300'}`}
-      />
-      {error && <span className="mt-1 block text-xs text-red-600">{error}</span>}
+      <span className="mb-1.5 block text-[13px] font-bold text-slate-600">{label}</span>
+      <span className={`flex h-14 items-center overflow-hidden rounded-2xl border bg-white transition focus-within:border-brand-orange focus-within:ring-2 focus-within:ring-brand-orange/20 ${error ? 'border-red-400' : 'border-slate-200'}`}>
+        {prefix && <span className="flex h-full items-center border-r border-slate-200 bg-slate-50 px-3.5 text-[15px] font-bold text-slate-600">{prefix}</span>}
+        <input {...rest} className="h-full min-w-0 flex-1 bg-transparent px-4 text-[16px] font-medium text-slate-900 outline-none placeholder:font-normal placeholder:text-slate-400" />
+      </span>
+      {error && <span className="mt-1 block text-[12.5px] font-medium text-red-600">{error}</span>}
     </label>
   )
 }
@@ -189,54 +189,22 @@ export function PrototypeTag({ role }) {
 // Dashboard patterns (hero header, stat tiles, ribbon cards, tabs, callouts)
 // ---------------------------------------------------------------------------
 
-// Plain brand navy with a barely-there vertical gradient.
-export function Hero({ className = '', children }) {
-  return (
-    <div className={`relative overflow-hidden bg-gradient-to-b from-brand-navy to-[#15233d] text-white ${className}`}>
-      <div className="relative">{children}</div>
-    </div>
-  )
-}
-
-// Translucent tile that sits on a Hero: coloured caption, big value.
-export function HeroStat({ label, value, sub, icon, onClick }) {
-  const Tag = onClick ? 'button' : 'div'
-  return (
-    <Tag onClick={onClick} className="rounded-2xl border border-white/10 bg-white/[0.06] px-2 py-3 text-center active:bg-white/10">
-      <p className="text-[11px] font-medium text-amber-300">{label}</p>
-      <p className="mt-1.5 flex items-center justify-center gap-1.5 text-xl font-semibold text-white">
-        {icon && <Icon name={icon} className="h-4 w-4 text-orange-300" />}
-        {value}
-        {sub && <span className="text-xs font-normal text-white/50">{sub}</span>}
-      </p>
-    </Tag>
-  )
-}
-
-// Detail-screen header: gradient, centered title, optional icon medallion
-// overlapping the bottom edge. Reserve `mb-8` below when `icon` is used.
 export function HeroHeader({ title, subtitle, back, onBack, right, icon }) {
   return (
-    <div className={`shrink-0 ${icon ? 'mb-7' : ''}`}>
-      <Hero className={`rounded-b-[28px] px-4 pt-3 ${icon ? "pb-11" : "pb-5"}`}>
-        <div className="flex min-h-[40px] items-center justify-between">
-          {back ? (
-            <button onClick={onBack} aria-label="Back" className="-ml-2 flex h-10 w-10 items-center justify-center rounded-full text-white active:bg-white/10">
-              <Icon name="chevronLeft" className="h-6 w-6" />
-            </button>
-          ) : <span className="w-10" />}
-          <div className="min-w-0 flex-1 px-2 text-center">
-            <h1 className="truncate text-[17px] font-semibold text-white">{title}</h1>
-            {subtitle && <p className="truncate text-xs text-white/65">{subtitle}</p>}
-          </div>
-          <span className="flex w-10 justify-end">{right}</span>
+    <div className="shrink-0 bg-[#FBFAF8] px-5 pb-4 pt-2">
+      <div className="flex items-center gap-3">
+        {back && (
+          <button onClick={onBack} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-navy shadow-soft ring-1 ring-slate-200 active:bg-slate-50">
+            <Icon name="chevronLeft" className="h-5 w-5" strokeWidth={2.4} />
+          </button>
+        )}
+        {icon && <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange"><Icon name={icon} className="h-6 w-6" /></span>}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[26px] font-extrabold leading-tight tracking-tight">{title}</h1>
+          {subtitle && <p className="truncate text-[13px] font-medium text-slate-500">{subtitle}</p>}
         </div>
-      </Hero>
-      {icon && (
-        <span className="relative -mt-7 mx-auto flex h-14 w-14 items-center justify-center rounded-full border-4 border-[#F3F4F6] bg-white text-brand-navy shadow">
-          <Icon name={icon} className="h-6 w-6" />
-        </span>
-      )}
+        {right}
+      </div>
     </div>
   )
 }
@@ -246,7 +214,7 @@ const RIBBON = {
   progress: 'bg-brand-orange',
   neutral: 'bg-brand-navy',
   danger: 'bg-red-600',
-  info: 'bg-sky-600',
+  info: 'bg-slate-500',
 }
 
 // Card with a coloured status tab across the top (status readable at a glance).
@@ -280,7 +248,7 @@ export function Tabs({ options, value, onChange }) {
 
 export function InfoCallout({ children }) {
   return (
-    <div className="flex gap-3 rounded-2xl border-[1.5px] border-sky-300 bg-sky-50 p-3.5 text-[13px] leading-relaxed text-slate-700">
+    <div className="flex gap-3 rounded-2xl border-[1.5px] border-orange-200 bg-orange-50 p-3.5 text-[13px] leading-relaxed text-slate-700">
       <Icon name="info" className="mt-0.5 h-5 w-5 shrink-0 text-slate-700" />
       <div>{children}</div>
     </div>
@@ -291,7 +259,7 @@ export function SectionTitle({ title, subtitle, action, onAction }) {
   return (
     <div className="mb-3 flex items-end justify-between">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight text-slate-900">{title}</h2>
+        <h2 className="text-[20px] font-extrabold tracking-tight">{title}</h2>
         {subtitle && <p className="mt-0.5 text-[13px] text-slate-500">{subtitle}</p>}
       </div>
       {action && <button onClick={onAction} className="pb-0.5 text-[13px] font-semibold text-brand-orange">{action}</button>}
@@ -302,9 +270,9 @@ export function SectionTitle({ title, subtitle, action, onAction }) {
 // Outlined "label ... value" tile used in summaries.
 export function StatBox({ label, value, sub }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-3">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold tracking-tight text-slate-900">{value}{sub && <span className="text-sm font-normal text-slate-400"> {sub}</span>}</p>
+    <div className="rounded-3xl border border-slate-200/80 bg-white px-4 py-3 shadow-soft">
+      <p className="text-[12.5px] font-medium text-slate-500">{label}</p>
+      <p className="mt-1 text-[24px] font-extrabold leading-tight tracking-tight text-slate-900">{value}{sub && <span className="text-sm font-normal text-slate-400"> {sub}</span>}</p>
     </div>
   )
 }

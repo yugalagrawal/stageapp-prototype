@@ -73,7 +73,7 @@ export default function StartPickup() {
             <p className="mb-3 mt-0.5 text-[14px] text-slate-500">Photo of the pickup place or the parcels. Required to start.</p>
             <button
               onClick={() => setPhoto(!photo)}
-              className={`flex h-44 w-full flex-col items-center justify-center gap-3 rounded-3xl text-[17px] font-bold transition active:scale-[0.99] ${photo ? 'bg-gradient-to-br from-emerald-100 to-emerald-50 text-emerald-800 ring-1 ring-emerald-300' : 'border-2 border-dashed border-orange-300 bg-orange-50/50 text-brand-orange-dark'}`}
+              className={`flex h-44 w-full flex-col items-center justify-center gap-3 rounded-3xl text-[17px] font-bold transition active:scale-[0.99] ${photo ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-300' : 'border-2 border-dashed border-orange-300 bg-orange-50/50 text-brand-orange-dark'}`}
             >
               <span className={`flex h-[72px] w-[72px] items-center justify-center rounded-full ${photo ? 'bg-white text-emerald-600' : 'bg-white text-brand-orange shadow-soft'}`}>
                 <Icon name={photo ? 'checkCircle' : 'camera'} className="h-9 w-9" strokeWidth={1.8} />

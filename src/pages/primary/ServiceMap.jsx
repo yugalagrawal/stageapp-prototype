@@ -77,7 +77,7 @@ export default function ServiceMap() {
                     key={p.id}
                     d={p.d}
                     fill={fillFor(p.name)}
-                    stroke={sel === p.name ? '#1A2B4A' : '#FFFFFF'}
+                    stroke={sel === p.name ? '#0F172A' : '#FFFFFF'}
                     strokeWidth={sel === p.name ? 2.4 : 0.9}
                     className={covered ? 'cursor-pointer' : ''}
                     onClick={(e) => { if (COVERAGE[p.name]) { e.stopPropagation(); setSel(sel === p.name ? null : p.name) } }}

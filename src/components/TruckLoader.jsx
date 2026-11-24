@@ -20,13 +20,13 @@ function Truck() {
     <svg viewBox="0 0 96 46" className="h-full w-full overflow-visible" aria-hidden="true">
       <g className="flow-truck-bounce">
         {/* cargo box */}
-        <rect x="1" y="5" width="58" height="29" rx="3.5" fill="#1A2B4A" />
-        <rect x="1" y="22" width="58" height="5" fill="#FB6B24" />
-        <rect x="1" y="27" width="58" height="2.5" fill="#D94423" />
+        <rect x="1" y="5" width="58" height="29" rx="3.5" fill="#0F172A" />
+        <rect x="1" y="22" width="58" height="5" fill="#FB923C" />
+        <rect x="1" y="27" width="58" height="2.5" fill="#F97316" />
         <rect x="7" y="10" width="11" height="8" rx="2" fill="#FFFFFF" opacity="0.12" />
         {/* cab */}
-        <path d="M62 12h14.5c1.6 0 3 .8 3.9 2.1L88 25.5c.6.9.9 1.9.9 3V34H62z" fill="#FB6B24" />
-        <path d="M66 15.5h9.4c.9 0 1.7.4 2.2 1.1l4.2 6.4H66z" fill="#1A2B4A" />
+        <path d="M62 12h14.5c1.6 0 3 .8 3.9 2.1L88 25.5c.6.9.9 1.9.9 3V34H62z" fill="#FB923C" />
+        <path d="M66 15.5h9.4c.9 0 1.7.4 2.2 1.1l4.2 6.4H66z" fill="#0F172A" />
         <path d="M66 15.5h9.4c.9 0 1.7.4 2.2 1.1l.6.9H66z" fill="#FFFFFF" opacity="0.18" />
         <rect x="86" y="27" width="4" height="4" rx="1" fill="#FFE08A" />
         <rect x="58" y="30" width="32" height="4.5" rx="1.5" fill="#AD351A" />
@@ -70,7 +70,7 @@ export default function TruckLoader({ duration = 2400, label = 'Loading your wor
 
         {/* road + progress */}
         <div className="relative h-[10px] w-full rounded-full bg-slate-200">
-          <div className="flow-fill absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#D94423] to-[#FB6B24] shadow-[0_0_12px_rgba(251,107,36,0.45)]" style={style} />
+          <div className="flow-fill absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#F97316] to-[#FB923C] shadow-[0_0_12px_rgba(251,107,36,0.45)]" style={style} />
         </div>
         <div className="flow-road mt-2 h-[2px] w-full opacity-40" />
 

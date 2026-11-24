@@ -54,7 +54,7 @@ export const PICKUP_STATUS_LABEL = {
 }
 
 export const PICKUP_STATUS_BADGE = {
-  [PICKUP_STATUS.PENDING]: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+  [PICKUP_STATUS.PENDING]: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
   [PICKUP_STATUS.DETAILS_PENDING]: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
   [PICKUP_STATUS.LABEL_PENDING]: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
   [PICKUP_STATUS.SCANNING]: 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200',
@@ -79,7 +79,7 @@ export const EXCEPTION_LABEL = {
 export const EXCEPTION_BADGE = {
   [EXCEPTION_TYPE.FAILED]: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
   [EXCEPTION_TYPE.DELAYED]: 'bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-200',
-  [EXCEPTION_TYPE.REATTEMPT]: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+  [EXCEPTION_TYPE.REATTEMPT]: 'bg-orange-100 text-orange-800 ring-1 ring-inset ring-orange-200',
   [EXCEPTION_TYPE.OTHER]: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
 }
 
@@ -420,7 +420,7 @@ export const PRS_STATE_LABEL = {
 }
 export const PRS_STATE_BADGE = {
   unassigned: 'bg-red-50 text-red-700 ring-1 ring-inset ring-red-200',
-  not_started: 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-200',
+  not_started: 'bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200',
   in_progress: 'bg-orange-50 text-orange-700 ring-1 ring-inset ring-orange-200',
   completed: 'bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200',
 }
