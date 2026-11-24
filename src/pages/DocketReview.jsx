@@ -110,6 +110,7 @@ export default function DocketReview() {
           <span className="flex items-center gap-2 text-[19px] font-bold leading-tight">{cta.label}<Icon name="chevronRight" className="h-5 w-5" /></span>
           {cta.sub && <span className="text-[12.5px] font-medium leading-tight text-white/80">{cta.sub}</span>}
         </button>
+        {nextStop && readyForMiniHub && <button type="button" onClick={() => navigate('/mini-hub-scan')} className="flex h-12 w-full items-center justify-center rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50">Drop at hub first</button>}
         {(nextStop || readyForMiniHub) && <button type="button" onClick={() => navigate('/home')} className="flex h-12 w-full items-center justify-center rounded-2xl bg-white text-[15px] font-bold text-slate-900 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50">See pickup list</button>}
       </div>
     </div>

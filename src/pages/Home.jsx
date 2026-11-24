@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone, isClosedOut, PICKUP_STATUS } from '../data/prs'
+import { getPickups, getActivePrs, getCarrying, getOpenDrop, arriveAtHub, dropProgress, isPickupDone, isClosedOut, DROP_STAGE, PICKUP_STATUS } from '../data/prs'
 import { ctaLabel, estDockets, loadText, nextRouteFor, pickupBefore, plainStatus, workOf } from './pickupHelpers'
 import { MapArt } from './primary/FleetMap'
 import { getPartner } from '../data/session'
@@ -102,12 +102,16 @@ export default function Home() {
   const problems = pickups.filter((p) => p.exception).length
   const pct = total ? Math.round((doneCount / total) * 100) : 0
 
-  const current = pickups.find((p) => !isPickupDone(p) && !isClosedOut(p))
+  // While a drop trip is open the hub is the one thing to do: the next pickup waits in the list.
+  const openDrop = getOpenDrop()
+  const carrying = getCarrying()
+  const current = openDrop ? undefined : pickups.find((p) => !isPickupDone(p) && !isClosedOut(p))
   const rest = pickups.filter((p) => p.id !== current?.id)
   const todo = rest.filter((p) => !isPickupDone(p) && !isClosedOut(p))
   const done = rest.filter((p) => isPickupDone(p) || isClosedOut(p))
   const shown = tab === 'todo' ? todo : done
-  const readyForMiniHub = isReadyForMiniHub()
+  const carryParcels = carrying.reduce((n, p) => n + (p.packs?.length || p.packagesCount || 0), 0)
+  const carryKg = Math.round(carrying.reduce((n, p) => n + (p.actualWeightKg || 0), 0))
   const work = workOf(prs)
   // PRS → drop mini hub, DRS → source mini hub, long haul → manifest start hub.
   const hubName = (work.tag === 'DRS' ? prs?.sourceHubName : work.tag === 'Long Haul' ? prs?.startHubName : prs?.hubName) || prs?.hubName || '—'
@@ -198,13 +202,58 @@ export default function Home() {
           </div>
         )}
 
-        {!current && readyForMiniHub && (
+        {/* Drop trip in progress: the hub is the next thing to do */}
+        {openDrop && (() => {
+          const pr = dropProgress(openDrop)
+          const arrived = openDrop.stage === DROP_STAGE.ARRIVED
+          return (
+            <div className="mt-6">
+              <div className={`${CARD} p-5`}>
+                <div className="flex items-center gap-3.5">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-[#F97316]"><Icon name="warehouse" className="h-6 w-6" /></span>
+                  <div className="min-w-0">
+                    <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">{arrived ? 'At the hub' : 'Drop trip'}</p>
+                    <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight">{arrived ? `Scanned ${pr.done} of ${pr.total}` : `Going to ${hubName}`}</p>
+                  </div>
+                </div>
+                <p className="mt-2 text-[14px] text-slate-500">{openDrop.pickupIds.length} {openDrop.pickupIds.length === 1 ? 'pickup' : 'pickups'} · {pr.total} parcels{arrived ? '' : '. Tap when you reach the hub.'}</p>
+                <button onClick={() => { arriveAtHub(openDrop.id); navigate('/mini-hub-scan') }} className="mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] active:bg-[#EA580C]">{arrived ? 'Continue scanning' : 'Arrived at Mini hub'}<Icon name="chevronRight" className="h-6 w-6" /></button>
+              </div>
+            </div>
+          )
+        })()}
+
+        {/* Parcels in the vehicle: can be dropped any time, even with pickups left */}
+        {!openDrop && carrying.length > 0 && (
+          <div className="mt-6">
+            <div className={`${CARD} p-5`}>
+              {!current ? (
+                <div className="text-center">
+                  <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600"><Icon name="checkCircle" className="h-9 w-9" /></span>
+                  <p className="mt-4 text-[22px] font-extrabold tracking-tight">All pickups done!</p>
+                  <p className="mt-1 text-[16px] text-slate-500">Now drop the parcels at the hub.</p>
+                </div>
+              ) : null}
+              <div className={`flex items-center gap-3.5 ${!current ? 'mt-5 border-t border-slate-100 pt-4' : ''}`}>
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-[#F97316]"><Icon name="truck" className="h-6 w-6" /></span>
+                <div className="min-w-0">
+                  <p className="text-[17px] font-extrabold leading-tight tracking-tight">In your vehicle</p>
+                  <p className="text-[13.5px] font-medium text-slate-500">{carrying.length} {carrying.length === 1 ? 'pickup' : 'pickups'} · {carryParcels} parcels{carryKg ? ` · ${carryKg} kg` : ''}</p>
+                </div>
+              </div>
+              {current && <p className="mt-2 text-[13.5px] leading-snug text-slate-500">Going near the hub? You can drop these now and carry on with the rest.</p>}
+              <button onClick={() => navigate('/mini-hub-scan')} className={current ? 'mt-4 flex h-12 w-full items-center justify-center gap-1.5 rounded-2xl bg-white text-[15.5px] font-bold text-slate-800 ring-1 ring-slate-300 transition active:scale-[.98] active:bg-slate-50' : 'mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] active:bg-[#EA580C]'}>Drop at Hub<Icon name="chevronRight" className={current ? 'h-4 w-4' : 'h-6 w-6'} strokeWidth={2.4} /></button>
+            </div>
+          </div>
+        )}
+
+        {/* Run finished: everything picked or closed out, and everything handed over */}
+        {!openDrop && !current && carrying.length === 0 && (
           <div className="mt-7">
             <div className={`${CARD} p-6 text-center`}>
               <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600"><Icon name="checkCircle" className="h-9 w-9" /></span>
-              <p className="mt-4 text-[22px] font-extrabold tracking-tight">All pickups done!</p>
-              <p className="mt-1 text-[16px] text-slate-500">Now drop all parcels at the hub.</p>
-              <button onClick={() => navigate('/mini-hub-scan')} className="mt-5 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] active:bg-[#EA580C]">Drop at Hub<Icon name="chevronRight" className="h-6 w-6" /></button>
+              <p className="mt-4 text-[22px] font-extrabold tracking-tight">{pickups.some((p) => p.status === PICKUP_STATUS.REACHED_MINI_HUB) ? 'Run complete' : 'No pickups left'}</p>
+              <p className="mt-1 text-[16px] text-slate-500">{pickups.some((p) => p.status === PICKUP_STATUS.REACHED_MINI_HUB) ? 'All parcels are handed over at the hub.' : 'Nothing to pick up or drop.'}</p>
             </div>
           </div>
         )}

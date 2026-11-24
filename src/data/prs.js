@@ -706,14 +706,125 @@ export function scanNextPackage(id) {
   return p
 }
 
-// A pickup is ready to hand off at the Mini Hub only once every pack on it
-// has actually been scanned (Picked Up or already dropped) — mirrors the
-// "whole PRS ready to proceed" check the ask calls for, just per-pickup.
+// ---- Mini Hub drops ----
+// A driver does NOT have to finish the whole PRS before dropping. Any pickup that is PICKED_UP and still in
+// the vehicle ("carrying") can go on a drop trip, even if other pickups on the PRS are still to do. A drop is:
+//   on_way  -> driver chose the pickups and is travelling to the hub (can still cancel the trip)
+//   arrived -> driver tapped "Arrived at Mini hub"; every parcel is scanned in, or flagged Missing / Damaged
+//   done    -> handed over; the pickups become REACHED_MINI_HUB and a receipt id is issued
+// A PRS can have many drops (a second trip for the pickups finished later). Demo values: hub-side checks
+// (weight check, hub staff acknowledgement) are not modelled.
+export const DROP_STAGE = { ON_WAY: 'on_way', ARRIVED: 'arrived', DONE: 'done' }
+const drops = []
+
+export const isCarrying = (p) => p.status === PICKUP_STATUS.PICKED_UP && !p.dropId
+// Picked up, still in the vehicle, not yet on a drop trip.
+export function getCarrying() {
+  return getPickups().filter(isCarrying)
+}
 export function isReadyForMiniHub() {
-  const mine = getPickups()
-  return mine.some(isPickupDone) && mine.every((p) => isPickupDone(p) || isClosedOut(p))
+  return getCarrying().length > 0
 }
 
+export function getOpenDrop() {
+  const prs = getActivePrs()
+  return prs ? drops.find((d) => d.prsId === prs.id && d.stage !== DROP_STAGE.DONE) : undefined
+}
+export function getDrops() {
+  const prs = getActivePrs()
+  return prs ? drops.filter((d) => d.prsId === prs.id) : []
+}
+export const getDrop = (id) => drops.find((d) => d.id === id)
+export const dropPickups = (d) => (d ? pickups.filter((p) => d.pickupIds.includes(p.id)).sort((a, b) => a.sequence - b.sequence) : [])
+export const isOnDropTrip = (p) => { const d = p.dropId && getDrop(p.dropId); return !!d && d.stage !== DROP_STAGE.DONE }
+
+// The parcels of a pickup that go through the hub scan. A pickup raised from the web console can reach
+// Picked Up without packs, so make them from the package count (demo ids) once it joins a drop.
+export function dropPacks(p) {
+  return p.packs || []
+}
+function ensurePacks(p) {
+  if (p.packs && p.packs.length) return
+  const n = Math.max(1, p.packagesCount || (p.dockets || []).filter(Boolean).reduce((s, d) => s + (d.packagesCount || 0), 0) || 1)
+  const base = p.docketNumber || p.dockets?.find(Boolean)?.docketNumber || p.id.replace('PU-', '')
+  p.packs = Array.from({ length: n }, (_, i) => ({ packId: `${base}${String(i + 1).padStart(3, '0')}`, scanned: true, source: 'system' }))
+}
+const packDone = (x) => !!(x.hubScanned || x.hubIssue)
+export function dropProgress(d) {
+  const packs = dropPickups(d).flatMap(dropPacks)
+  const done = packs.filter(packDone).length
+  const issues = packs.filter((x) => x.hubIssue).length
+  return { total: packs.length, done, scanned: packs.filter((x) => x.hubScanned).length, issues, left: packs.length - done }
+}
+
+export function startDrop(pickupIds) {
+  const prs = getActivePrs()
+  if (!prs || getOpenDrop()) return getOpenDrop()
+  const chosen = getCarrying().filter((p) => pickupIds.includes(p.id))
+  if (!chosen.length) return undefined
+  const n = drops.filter((d) => d.prsId === prs.id).length + 1
+  const d = { id: `DRP-${prs.id.replace('PRS-', '')}-${n}`, prsId: prs.id, hubName: prs.hubName, pickupIds: chosen.map((p) => p.id), stage: DROP_STAGE.ON_WAY, startedAt: Date.now() }
+  chosen.forEach((p) => { ensurePacks(p); p.dropId = d.id })
+  drops.push(d)
+  return d
+}
+
+// Changed their mind before reaching the hub: the pickups go back to "in the vehicle".
+export function cancelDrop(id) {
+  const d = getDrop(id)
+  if (!d || d.stage !== DROP_STAGE.ON_WAY) return
+  dropPickups(d).forEach((p) => { p.dropId = null })
+  drops.splice(drops.indexOf(d), 1)
+}
+
+export function arriveAtHub(id) {
+  const d = getDrop(id)
+  if (d && d.stage === DROP_STAGE.ON_WAY) { d.stage = DROP_STAGE.ARRIVED; d.arrivedAt = Date.now() }
+  return d
+}
+
+// A pickup reaches the hub as soon as every one of its parcels is scanned or flagged.
+function settlePickup(p) {
+  if (p.status === PICKUP_STATUS.PICKED_UP && dropPacks(p).every(packDone)) {
+    p.status = PICKUP_STATUS.REACHED_MINI_HUB
+    p.droppedAt = Date.now()
+  }
+}
+// One scan = the next parcel not yet scanned, in pickup order.
+export function scanNextAtHub(id) {
+  const d = getDrop(id)
+  if (!d || d.stage !== DROP_STAGE.ARRIVED) return undefined
+  for (const p of dropPickups(d)) {
+    const x = dropPacks(p).find((k) => !packDone(k))
+    if (x) { x.hubScanned = true; settlePickup(p); return x }
+  }
+  return undefined
+}
+// A parcel that cannot be scanned: Missing or Damaged. Hub and Ops follow it up on the console.
+export function flagHubPack(id, packId, kind) {
+  const d = getDrop(id)
+  if (!d || d.stage !== DROP_STAGE.ARRIVED) return
+  for (const p of dropPickups(d)) {
+    const x = dropPacks(p).find((k) => k.packId === packId)
+    if (x && !x.hubScanned) { x.hubIssue = kind; settlePickup(p) }
+  }
+}
+export function unflagHubPack(id, packId) {
+  const d = getDrop(id)
+  if (!d || d.stage !== DROP_STAGE.ARRIVED) return
+  for (const p of dropPickups(d)) {
+    const x = dropPacks(p).find((k) => k.packId === packId)
+    if (x && x.hubIssue) { x.hubIssue = null; if (p.status === PICKUP_STATUS.REACHED_MINI_HUB) { p.status = PICKUP_STATUS.PICKED_UP; p.droppedAt = null } }
+  }
+}
+export function completeDrop(id) {
+  const d = getDrop(id)
+  if (!d || d.stage !== DROP_STAGE.ARRIVED || dropProgress(d).left > 0) return undefined
+  d.stage = DROP_STAGE.DONE
+  d.completedAt = Date.now()
+  return d
+}
+// Kept for the old call sites: scan one specific pickup in.
 export function scanAtMiniHub(id) {
   const p = getPickup(id)
   if (p && p.status === PICKUP_STATUS.PICKED_UP) p.status = PICKUP_STATUS.REACHED_MINI_HUB

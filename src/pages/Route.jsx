@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import { getPickups, getActivePrs, isReadyForMiniHub, isPickupDone } from '../data/prs'
+import { getPickups, getActivePrs, isReadyForMiniHub, getOpenDrop, isPickupDone } from '../data/prs'
 import BottomNav from '../components/BottomNav'
 import MenuButton from '../components/MenuButton'
 import Icon from '../components/Icon'
@@ -59,7 +59,6 @@ export default function RoutePage() {
   const pathD = pts.map((q, i) => `${i === 0 ? 'M' : 'L'} ${q.x} ${q.y}`).join(' ')
   const hubPt = { x: 86, y: 90 } // reporting hub: where the route ends
   const hubD = `M ${pts[pts.length - 1].x} ${pts[pts.length - 1].y} L ${hubPt.x} ${hubPt.y}`
-  const allDone = !current
 
   return shell(
     <>
@@ -142,9 +141,9 @@ export default function RoutePage() {
           </li>
         </ol>
 
-        {allDone && isReadyForMiniHub() && (
+        {(isReadyForMiniHub() || getOpenDrop()) && (
           <button onClick={() => navigate('/mini-hub-scan')} className="mt-6 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">
-            Drop at Hub<Icon name="chevronRight" className="h-6 w-6" />
+            {getOpenDrop() ? 'Continue drop' : 'Drop at Hub'}<Icon name="chevronRight" className="h-6 w-6" />
           </button>
         )}
       </div>
