@@ -430,6 +430,7 @@ export function markPrsNotificationSeen() {
 }
 
 // The signed-in driver's own run sheet (undefined if none assigned).
+export const getEveryPickup = () => pickups
 export const getPrs = (id) => prsList.find((r) => r.id === id)
 export function getActivePrs() {
   const driverId = getSession()?.driverId
@@ -838,6 +839,7 @@ export function unloadDrop(id, by = 'Hub team') {
   d.stage = DROP_STAGE.DONE
   d.completedAt = Date.now()
   d.unloadedBy = by
+  topUpWaiting() // demo: the next vehicle arrives so 5 keep waiting
   return d
 }
 // Totals for a drop. Demo values: weight comes from the dockets.
@@ -854,25 +856,82 @@ const HUB_POC = {
 }
 export const hubPoc = (hubName) => HUB_POC[hubName] || { name: 'Hub desk', role: 'LT Hub Team', phone: '9811100400' }
 
-// Demo values: two more vehicles at the Udyog Vihar hub so the hub team's queue is not empty on first login.
-// One has arrived and waits to be unloaded, one is still on the way.
+// Demo values: other vehicles at the Udyog Vihar hub so the hub team's screens are not empty on first login.
+// One has arrived and waits to be unloaded, one is still on the way, one was unloaded earlier (parcels stored).
+// Dockets are 10 digits, parcels are 12 digits (docket + 2 digits).
+const DEMO_CONSIGNEES = ['Reliance Trends, Mumbai', 'Pantaloons, Pune', 'Westside, Bengaluru', 'Max Fashion, Hyderabad', 'Lifestyle, Chennai', 'Shoppers Stop, Kolkata']
 function seedHubDemo() {
   const hub = 'Gurugram Udyog Vihar Hub'
-  ;[['PRS-103', DROP_STAGE.ARRIVED, 22], ['PRS-102', DROP_STAGE.ON_WAY, 0]].forEach(([prsId, stage, minsAgo], k) => {
-    const list = pickups.filter((p) => p.prsId === prsId).slice(0, 2)
+  let n = 0
+  ;[['PRS-103', DROP_STAGE.ARRIVED, 22, 0, 2], ['PRS-102', DROP_STAGE.ON_WAY, 0, 0, 2], ['PRS-102', DROP_STAGE.DONE, 95, 2, 3]].forEach(([prsId, stage, minsAgo, from, to], k) => {
+    const list = pickups.filter((p) => p.prsId === prsId).slice(from, to)
     if (!list.length) return
-    const d = { id: `DRP-${prsId.replace('PRS-', '')}-1`, prsId, hubName: hub, pickupIds: list.map((p) => p.id), stage, startedAt: Date.now() - (minsAgo + 25 + k * 10) * 60000 }
+    const d = { id: `DRP-${prsId.replace('PRS-', '')}-${k === 2 ? 2 : 1}`, prsId, hubName: hub, pickupIds: list.map((p) => p.id), stage, startedAt: Date.now() - (minsAgo + 25 + k * 10) * 60000 }
     list.forEach((p) => {
-      p.status = stage === DROP_STAGE.ARRIVED ? PICKUP_STATUS.REACHED_MINI_HUB : PICKUP_STATUS.PICKED_UP
-      p.actualWeightKg = p.actualWeightKg || p.estWeightKg || 40
-      ensurePacks(p)
+      n += 1
+      const docket = `48200${String(18300 + n * 7)}`
+      p.docketNumber = p.docketNumber || docket
+      p.consignee = p.consignee || { name: DEMO_CONSIGNEES[n % DEMO_CONSIGNEES.length] }
+      p.packagesCount = 2
+      p.actualWeightKg = p.actualWeightKg || Math.round((p.estWeightKg || 40) / 2)
+      p.volumetricWeightKg = p.volumetricWeightKg || p.actualWeightKg + 3
+      p.ewayBillNo = p.ewayBillNo || `1234567891${String(n).padStart(2, '0')}`
+      p.packs = [1, 2].map((i) => ({ packId: `${p.docketNumber}${String(i).padStart(2, '0')}`, source: 'system', docket: null, ...(stage === DROP_STAGE.DONE ? { hubScanned: true } : {}) }))
+      p.status = stage === DROP_STAGE.ON_WAY ? PICKUP_STATUS.PICKED_UP : PICKUP_STATUS.REACHED_MINI_HUB
       p.dropId = d.id
     })
-    if (stage === DROP_STAGE.ARRIVED) { d.arrivedAt = Date.now() - minsAgo * 60000; d.unloadRequestId = `UNL-${d.id.replace('DRP-', '')}` }
+    if (stage !== DROP_STAGE.ON_WAY) { d.arrivedAt = Date.now() - minsAgo * 60000; d.unloadRequestId = `UNL-${d.id.replace('DRP-', '')}` }
+    if (stage === DROP_STAGE.DONE) { d.completedAt = Date.now() - (minsAgo - 35) * 60000; d.unloadedBy = 'Amit Chauhan' }
     drops.push(d)
   })
 }
 seedHubDemo()
+
+// Demo values: the hub queue always keeps 5 vehicles waiting at the Udyog Vihar gate, so devs can see every case
+// (long and short waits, 2 to 3 pickups each). When one is unloaded, the next one arrives to keep it at 5.
+const DEMO_HUB = 'Gurugram Udyog Vihar Hub'
+const DEMO_WAITING = 5
+const DEMO_DRIVERS = [['speedex', 'drv-sunil'], ['bhiwandi', 'drv-dinesh'], ['nair', 'drv-joseph'], ['speedex', 'drv-mohan'], ['speedex', 'drv-imran']]
+const DEMO_WAITS = [41, 13, 6, 28, 17, 34, 9]
+const DEMO_CLIENTS = [
+  ['Bewakoof Brands', 'Sanjay Gupta', 'Plot 31, Sector 37, Gurugram, Haryana'], ['Nykaa Fashion', 'Priya Sharma', 'Tower B, DLF Cyber City, Gurugram, Haryana'],
+  ['Boat Lifestyle', 'Karan Mehta', 'Plot 9, IMT Manesar, Gurugram, Haryana'], ['Wakefit Innovations', 'Anil Reddy', 'Sector 18, Gurugram, Haryana'],
+  ['Mamaearth', 'Rhea Kapoor', 'Udyog Vihar Phase 4, Gurugram, Haryana'], ['Sugar Cosmetics', 'Meera Shah', 'Sector 20, Gurugram, Haryana'],
+  ['Purplle Beauty Pvt Ltd', 'Anjali Gupta', 'IMT Manesar, Gurugram, Haryana'], ['Zepto Dark Store', 'Suresh Yadav', 'Sector 14, Gurugram, Haryana'],
+  ['FirstCry Warehouse', 'Deepak Rawat', 'Plot 3, Sector 5, IMT Manesar, Gurugram, Haryana'], ['Lenskart Solutions Pvt Ltd', 'Ramesh Kumar', 'Plot 14, Sector 18, Udyog Vihar, Gurugram, Haryana'],
+]
+let spawnN = 0
+function spawnWaiting() {
+  const k = spawnN++
+  const [partnerId, driverId] = DEMO_DRIVERS[k % DEMO_DRIVERS.length]
+  const driverName = PARTNER_USERS.find((u) => u.driverId === driverId)?.name || 'Driver'
+  const minsAgo = DEMO_WAITS[k % DEMO_WAITS.length]
+  const prsId = `PRS-${104 + k}`
+  prsList.push({ id: prsId, partnerId, hubName: DEMO_HUB, generatedAt: 'Today, 9:30 AM', driverId, log: [{ text: `Auto-assigned to ${driverName}`, by: 'LT System', at: '9:30 AM' }] })
+  const d = { id: `DRP-${prsId.replace('PRS-', '')}-1`, prsId, hubName: DEMO_HUB, pickupIds: [], stage: DROP_STAGE.ARRIVED, startedAt: Date.now() - (minsAgo + 30) * 60000, arrivedAt: Date.now() - minsAgo * 60000 }
+  d.unloadRequestId = `UNL-${d.id.replace('DRP-', '')}`
+  const count = 2 + (k % 2)
+  for (let i = 0; i < count; i += 1) {
+    const [client, who, address] = DEMO_CLIENTS[(k * 3 + i) % DEMO_CLIENTS.length]
+    const n = 20 + k * 3 + i
+    const docket = `48200${String(18300 + n * 7)}`
+    const id = `PU-${10300 + k * 10 + i}`
+    const parcels = 2 + ((k + i) % 2)
+    pickups.push({
+      id, prsId, sequence: i + 1, client, consignor: { name: who, phone: '98110 00000' }, address, city: 'Gurugram', slot: '10:00 AM – 12:00 PM',
+      estWeightKg: 60, exception: null, status: PICKUP_STATUS.REACHED_MINI_HUB, dropId: d.id,
+      docketNumber: docket, consignee: { name: DEMO_CONSIGNEES[n % DEMO_CONSIGNEES.length] }, packagesCount: parcels, actualWeightKg: 28 + n, volumetricWeightKg: 31 + n, ewayBillNo: `1234567892${String(n).padStart(2, '0')}`,
+      packs: Array.from({ length: parcels }, (_, j) => ({ packId: `${docket}${String(j + 1).padStart(2, '0')}`, source: 'system', docket: null })),
+    })
+    d.pickupIds.push(id)
+  }
+  drops.push(d)
+}
+function topUpWaiting() {
+  let waiting = drops.filter((d) => d.stage === DROP_STAGE.ARRIVED && d.hubName === DEMO_HUB).length
+  while (waiting < DEMO_WAITING) { spawnWaiting(); waiting += 1 }
+}
+topUpWaiting()
 // Kept for the old call sites: scan one specific pickup in.
 export function scanAtMiniHub(id) {
   const p = getPickup(id)

@@ -15,7 +15,7 @@ export function useTick(ms = 15000) {
   return () => set((n) => n + 1)
 }
 
-export default function LtFrame({ title, subtitle, back, header, children }) {
+export default function LtFrame({ title, subtitle, back, header, overlay, children }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   return (
@@ -28,6 +28,7 @@ export default function LtFrame({ title, subtitle, back, header, children }) {
         right={[{ to: '/lt/profile', label: 'Profile', icon: 'user' }]}
         center={{ icon: 'home', label: 'Home', active: pathname === '/lt', onClick: () => navigate('/lt') }}
       />
+      {overlay}
     </div>
   )
 }

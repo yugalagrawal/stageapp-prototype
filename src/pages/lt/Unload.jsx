@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { getSession } from '../../data/session'
 import { getDrop, dropPickups, dropPacks, dropTotals, unloadProgress, scanNextAtHub, flagHubPack, unflagHubPack, unloadDrop, DROP_STAGE } from '../../data/prs'
-import { dropVehicle, clock } from '../../data/ltTeam'
+import { dropVehicle, clock, nextHubFor } from '../../data/ltTeam'
 import { fmtDocket } from '../../data/docketKit'
 import LtFrame, { CARD, CTA, GHOST, useTick } from '../../components/LtFrame'
 import Icon from '../../components/Icon'
 import Ring from '../../components/Ring'
+import { fmtParcel } from '../../data/parcelLookup'
 
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 const docketsOf = (p) => ((p.dockets || []).filter(Boolean).map((d) => fmtDocket(d.docketNumber)).join(', ') || fmtDocket(p.docketNumber) || '—')
@@ -15,6 +17,7 @@ export default function Unload() {
   const { id } = useParams()
   const navigate = useNavigate()
   const refresh = useTick(60000)
+  const [last, setLast] = useState(null) // the parcel just scanned: { x, p }
   const d = getDrop(id)
   if (!d) return <LtFrame title="Unload" back><p className="mt-6 text-center text-slate-500">This unload is not available.</p></LtFrame>
   const v = dropVehicle(d)
@@ -55,9 +58,39 @@ export default function Unload() {
     )
   }
 
+  const scan = () => {
+    const x = scanNextAtHub(d.id)
+    if (x) setLast({ x, p: ps.find((q) => dropPacks(q).includes(x)) })
+    refresh()
+  }
+  const nh = last ? nextHubFor(last.p, last.x) : null
+  const sheet = last && (
+    <div className="absolute inset-0 z-30 flex flex-col justify-end bg-brand-navy/50" onClick={() => setLast(null)}>
+      <div className="rounded-t-[32px] bg-white px-5 pb-6 pt-3" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-slate-200" />
+        <div className="flex items-center justify-between">
+          <span className="flex items-center gap-2 text-[14px] font-bold text-emerald-700"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white"><Icon name="check" className="h-3.5 w-3.5" strokeWidth={3.2} /></span>Scanned</span>
+          <span className="text-[13px] font-bold tabular-nums text-slate-500">{pr.done}/{pr.total}</span>
+        </div>
+        <p className="mt-4 text-[12.5px] font-bold uppercase tracking-[0.14em] text-slate-400">Sort to</p>
+        <div className="mt-2 rounded-3xl px-5 py-7 text-white" style={{ backgroundColor: nh.color }}>
+          <p className="text-[34px] font-extrabold leading-[1.05] tracking-tight">{nh.hub}</p>
+          {nh.consignee && <p className="mt-2 text-[14.5px] font-semibold text-white/80">{nh.consignee}</p>}
+        </div>
+        <p className="mt-3 text-[15px] font-extrabold tabular-nums tracking-tight">{fmtParcel(last.x.packId)}</p>
+        <p className="text-[12.5px] font-medium text-slate-500">{last.p.client} · Docket {docketsOf(last.p)}</p>
+        {pr.left > 0 ? (
+          <button onClick={scan} className={`${CTA} mt-5`}><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />Scan next parcel<span className="text-[14px] font-semibold text-white/80">· {pr.left} left</span></button>
+        ) : (
+          <button onClick={() => setLast(null)} className={`${CTA} mt-5`}>All scanned<Icon name="chevronRight" className="h-5 w-5" /></button>
+        )}
+        <button onClick={() => setLast(null)} className="mt-1 flex h-10 w-full items-center justify-center text-[13px] font-bold text-slate-500 active:opacity-60">Close</button>
+      </div>
+    </div>
+  )
   const pct = pr.total ? Math.round((pr.done / pr.total) * 100) : 0
   return (
-    <LtFrame title="Unload" subtitle={`${v.plate} · ${d.id}`} back>
+    <LtFrame title="Unload" subtitle={`${v.plate} · ${d.id}`} back overlay={sheet}>
       <div className={`${CARD} flex items-center gap-4 p-4 shadow-[0_16px_34px_-16px_rgba(249,115,22,.35)]`}>
         <Ring pct={pct} />
         <div className="min-w-0 flex-1">
@@ -116,7 +149,7 @@ export default function Unload() {
       </div>
 
       {pr.left > 0 ? (
-        <button onClick={() => { scanNextAtHub(d.id); refresh() }} className={`${CTA} mt-5`}><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />Scan parcel<span className="text-[14px] font-semibold text-white/80">· {pr.left} left</span></button>
+        <button onClick={scan} className={`${CTA} mt-5`}><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />Scan parcel<span className="text-[14px] font-semibold text-white/80">· {pr.left} left</span></button>
       ) : (
         <button onClick={() => { unloadDrop(d.id, getSession()?.name); refresh() }} className={`${CTA} mt-5`}>Complete unload<Icon name="chevronRight" className="h-5 w-5" /></button>
       )}

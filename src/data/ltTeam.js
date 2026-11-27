@@ -10,7 +10,7 @@ export const LT_MODULES = {
   'hub.stock': { label: 'Hub stock', sub: 'Parcels at hub', icon: 'box', to: '/lt/stock', live: true },
   'hub.issues': { label: 'Issues', sub: 'Missing or damaged', icon: 'alert', to: '/lt/issues', live: true },
   'hub.loading': { label: 'Loading', sub: 'Load vehicles', icon: 'swap', live: false },
-  'hub.lookup': { label: 'Parcel lookup', sub: 'Find a parcel', icon: 'search', live: false },
+  'hub.lookup': { label: 'Parcel lookup', sub: 'Find a parcel', icon: 'search', to: '/lt/lookup', live: true },
 }
 
 export function myModules() {
@@ -27,3 +27,21 @@ export function dropVehicle(d) {
 
 export const minsSince = (t) => Math.max(0, Math.floor((Date.now() - t) / 60000))
 export const clock = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
+
+// Where a parcel goes next after this hub, so the sorter knows which lane to put it in. Demo values: the real app
+// reads the next hub from the route plan; here it comes from the consignee's city.
+const NEXT_HUB = {
+  mumbai: 'Bhiwandi Hub', thane: 'Bhiwandi Hub', pune: 'Pune Chakan Hub', bengaluru: 'Bengaluru Hosur Road Hub', hyderabad: 'Hyderabad Medchal Hub',
+  chennai: 'Chennai Sriperumbudur Hub', kolkata: 'Kolkata Dankuni Hub', delhi: 'Delhi Mundka Hub', noida: 'Noida Sector 63 Hub', ghaziabad: 'Ghaziabad Hub',
+  faridabad: 'Faridabad Hub', gurugram: 'Gurugram Udyog Vihar Hub',
+}
+const HUB_COLORS = ['#1D4ED8', '#047857', '#7C3AED', '#BE185D', '#0E7490', '#B45309']
+export function nextHubFor(p, x) {
+  const dk = x.docket != null && p.dockets ? p.dockets[x.docket] : null
+  const consignee = dk?.consignee?.name || p.consignee?.name || ''
+  const city = consignee.includes(',') ? consignee.split(',').pop().trim() : ''
+  const hub = NEXT_HUB[city.toLowerCase()] || (city ? `${city} Hub` : 'Next hub not set')
+  let h = 0
+  for (const c of hub) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return { hub, city, consignee, color: HUB_COLORS[h % HUB_COLORS.length] }
+}

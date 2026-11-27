@@ -41,6 +41,7 @@ import LtHome from './pages/lt/LtHome'
 import Inbound from './pages/lt/Inbound'
 import Unload from './pages/lt/Unload'
 import Stock from './pages/lt/Stock'
+import Lookup from './pages/lt/Lookup'
 import Issues from './pages/lt/Issues'
 import Activity from './pages/lt/Activity'
 import LtProfile from './pages/lt/LtProfile'
@@ -115,6 +116,7 @@ export default function App() {
           <Route path="/lt" element={<RequireLt><LtHome /></RequireLt>} />
           <Route path="/lt/inbound" element={<RequireLt perm="hub.inbound"><Inbound /></RequireLt>} />
           <Route path="/lt/unload/:id" element={<RequireLt perm="hub.inbound"><Unload /></RequireLt>} />
+          <Route path="/lt/lookup" element={<RequireLt perm="hub.lookup"><Lookup /></RequireLt>} />
           <Route path="/lt/stock" element={<RequireLt perm="hub.stock"><Stock /></RequireLt>} />
           <Route path="/lt/issues" element={<RequireLt perm="hub.issues"><Issues /></RequireLt>} />
           <Route path="/lt/activity" element={<RequireLt><Activity /></RequireLt>} />
