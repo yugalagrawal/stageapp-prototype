@@ -143,7 +143,7 @@ export default function RoutePage() {
 
         {(isReadyForMiniHub() || getOpenDrop()) && (
           <button onClick={() => navigate('/mini-hub-scan')} className="mt-6 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-brand-orange text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] transition active:scale-[.98]">
-            {getOpenDrop() ? 'Continue drop' : 'Drop at Hub'}<Icon name="chevronRight" className="h-6 w-6" />
+            {getOpenDrop() ? (getOpenDrop().stage === 'arrived' ? 'Unloading status' : 'Continue drop') : 'Drop at Hub'}<Icon name="chevronRight" className="h-6 w-6" />
           </button>
         )}
       </div>

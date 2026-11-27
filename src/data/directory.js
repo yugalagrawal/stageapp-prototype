@@ -9,6 +9,9 @@ export const LT_USERS = [
   { email: 'rahul.mehta@letstransport.team', mobile: '9811100002', name: 'Rahul Mehta', roleLabel: 'Finance Manager' },
   { email: 'admin@letstransport.team', mobile: '9811100003', name: 'Admin', roleLabel: 'Super Admin' },
   { email: 'karan.verma@letstransport.team', mobile: '9811100004', name: 'Karan Verma', roleLabel: 'Collections Executive' },
+  // LT Team app users: the modules they see come from `permissions`, which the web console assigns per
+  // email (Control Tower, Hub Ops, ...). Demo values here.
+  { email: 'amit.chauhan@letstransport.team', mobile: '9811100005', name: 'Amit Chauhan', roleLabel: 'Shift Executive', hub: 'Gurugram Udyog Vihar Hub', permissions: ['hub.inbound', 'hub.stock', 'hub.issues', 'hub.loading', 'hub.lookup'] },
 ]
 
 export const CLIENT_USERS = [

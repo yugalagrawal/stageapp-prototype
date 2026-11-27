@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getPickups, getActivePrs, getCarrying, getOpenDrop, arriveAtHub, dropProgress, isPickupDone, isClosedOut, DROP_STAGE, PICKUP_STATUS } from '../data/prs'
+import { getPickups, getActivePrs, getCarrying, getOpenDrop, arriveAtHub, dropTotals, isPickupDone, isClosedOut, DROP_STAGE, PICKUP_STATUS } from '../data/prs'
 import { ctaLabel, estDockets, loadText, nextRouteFor, pickupBefore, plainStatus, workOf } from './pickupHelpers'
 import { MapArt } from './primary/FleetMap'
 import { getPartner } from '../data/session'
@@ -104,8 +104,9 @@ export default function Home() {
 
   // While a drop trip is open the hub is the one thing to do: the next pickup waits in the list.
   const openDrop = getOpenDrop()
+  const tripOn = !!openDrop && openDrop.stage === DROP_STAGE.ON_WAY
   const carrying = getCarrying()
-  const current = openDrop ? undefined : pickups.find((p) => !isPickupDone(p) && !isClosedOut(p))
+  const current = tripOn ? undefined : pickups.find((p) => !isPickupDone(p) && !isClosedOut(p))
   const rest = pickups.filter((p) => p.id !== current?.id)
   const todo = rest.filter((p) => !isPickupDone(p) && !isClosedOut(p))
   const done = rest.filter((p) => isPickupDone(p) || isClosedOut(p))
@@ -204,7 +205,7 @@ export default function Home() {
 
         {/* Drop trip in progress: the hub is the next thing to do */}
         {openDrop && (() => {
-          const pr = dropProgress(openDrop)
+          const t = dropTotals(openDrop)
           const arrived = openDrop.stage === DROP_STAGE.ARRIVED
           return (
             <div className="mt-6">
@@ -213,18 +214,18 @@ export default function Home() {
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-[#F97316]"><Icon name="warehouse" className="h-6 w-6" /></span>
                   <div className="min-w-0">
                     <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">{arrived ? 'At the hub' : 'Drop trip'}</p>
-                    <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight">{arrived ? `Scanned ${pr.done} of ${pr.total}` : `Going to ${hubName}`}</p>
+                    <p className="truncate text-[19px] font-extrabold leading-tight tracking-tight">{arrived ? 'Waiting for unloading' : `Going to ${hubName}`}</p>
                   </div>
                 </div>
-                <p className="mt-2 text-[14px] text-slate-500">{openDrop.pickupIds.length} {openDrop.pickupIds.length === 1 ? 'pickup' : 'pickups'} · {pr.total} parcels{arrived ? '' : '. Tap when you reach the hub.'}</p>
-                <button onClick={() => { arriveAtHub(openDrop.id); navigate('/mini-hub-scan') }} className="mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] active:bg-[#EA580C]">{arrived ? 'Continue scanning' : 'Arrived at Mini hub'}<Icon name="chevronRight" className="h-6 w-6" /></button>
+                <p className="mt-2 text-[14px] text-slate-500">{openDrop.pickupIds.length} {openDrop.pickupIds.length === 1 ? 'pickup' : 'pickups'} · {t.parcels} parcels{arrived ? '. Unload request sent to the LT team.' : '. Tap when you reach the hub.'}</p>
+                <button onClick={() => { if (!arrived) arriveAtHub(openDrop.id); navigate('/mini-hub-scan') }} className="mt-4 flex h-16 w-full items-center justify-center gap-2 rounded-2xl bg-[#F97316] text-[19px] font-bold text-white shadow-[0_10px_24px_-8px_rgba(249,115,22,0.6)] active:bg-[#EA580C]">{arrived ? 'View status' : 'Arrived at Mini hub'}<Icon name="chevronRight" className="h-6 w-6" /></button>
               </div>
             </div>
           )
         })()}
 
         {/* Parcels in the vehicle: can be dropped any time, even with pickups left */}
-        {!openDrop && carrying.length > 0 && (
+        {!tripOn && carrying.length > 0 && (
           <div className="mt-6">
             <div className={`${CARD} p-5`}>
               {!current ? (

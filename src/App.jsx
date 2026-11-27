@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import PhoneShell from './components/PhoneShell'
 import Drawer from './components/Drawer'
 import { DrawerProvider } from './context/DrawerContext'
-import { getPartner, getSession, isDriver, isPrimary } from './data/session'
+import { getPartner, getSession, isDriver, isPrimary, isLt, can } from './data/session'
 import TruckLoader from './components/TruckLoader'
 import Login from './pages/Login'
 import Home from './pages/Home'
@@ -37,6 +37,13 @@ import Drivers from './pages/primary/Drivers'
 import AddDriver from './pages/primary/AddDriver'
 import Teams from './pages/primary/Teams'
 import PrimaryHistory from './pages/primary/PrimaryHistory'
+import LtHome from './pages/lt/LtHome'
+import Inbound from './pages/lt/Inbound'
+import Unload from './pages/lt/Unload'
+import Stock from './pages/lt/Stock'
+import Issues from './pages/lt/Issues'
+import Activity from './pages/lt/Activity'
+import LtProfile from './pages/lt/LtProfile'
 import Language from './pages/Language'
 import Notifications from './pages/Notifications'
 import StartPickup from './pages/StartPickup'
@@ -55,6 +62,13 @@ function RequireAuth({ children }) {
 function RequireDriver({ children }) {
   if (!getPartner()) return <Navigate to="/login" replace />
   return isDriver() ? children : <Navigate to="/home" replace />
+}
+
+// LT Team app: signed in as LT, and (for a module screen) that email has the permission from the console.
+function RequireLt({ perm, children }) {
+  if (!getSession()) return <Navigate to="/login" replace />
+  if (!isLt()) return <Navigate to="/home" replace />
+  return !perm || can(perm) ? children : <Navigate to="/lt" replace />
 }
 
 function RequirePrimary({ children }) {
@@ -98,6 +112,13 @@ export default function App() {
           <Route path="/partners" element={<RequireDriver><Partners /></RequireDriver>} />
           <Route path="/pickup/:id/start" element={<RequireDriver><StartPickup /></RequireDriver>} />
           <Route path="/home" element={<HomeByRole />} />
+          <Route path="/lt" element={<RequireLt><LtHome /></RequireLt>} />
+          <Route path="/lt/inbound" element={<RequireLt perm="hub.inbound"><Inbound /></RequireLt>} />
+          <Route path="/lt/unload/:id" element={<RequireLt perm="hub.inbound"><Unload /></RequireLt>} />
+          <Route path="/lt/stock" element={<RequireLt perm="hub.stock"><Stock /></RequireLt>} />
+          <Route path="/lt/issues" element={<RequireLt perm="hub.issues"><Issues /></RequireLt>} />
+          <Route path="/lt/activity" element={<RequireLt><Activity /></RequireLt>} />
+          <Route path="/lt/profile" element={<RequireLt><LtProfile /></RequireLt>} />
           <Route path="/coming-soon" element={<RequirePrimary><ComingSoon /></RequirePrimary>} />
           <Route path="/sla" element={<RequirePrimary><SlaBreaches /></RequirePrimary>} />
           <Route path="/service-map" element={<RequirePrimary><ServiceMap /></RequirePrimary>} />

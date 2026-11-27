@@ -1,13 +1,12 @@
-import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
-  getPickups, getActivePrs, getCarrying, getOpenDrop, getDrop, dropPickups, dropPacks, dropProgress, startDrop, cancelDrop, arriveAtHub,
-  scanNextAtHub, flagHubPack, unflagHubPack, completeDrop, isClosedOut, isPickupDone, DROP_STAGE,
+  getPickups, getActivePrs, getCarrying, getOpenDrop, dropPickups, dropTotals, hubPoc, startDrop, cancelDrop, arriveAtHub,
+  isClosedOut, isPickupDone, DROP_STAGE,
 } from '../data/prs'
 import TopBar from '../components/TopBar'
 import BottomNav from '../components/BottomNav'
 import Icon from '../components/Icon'
-import Ring from '../components/Ring'
 import { fmtDocket } from '../data/docketKit'
 
 const CARD = 'rounded-3xl border border-slate-200/80 bg-white shadow-soft'
@@ -20,15 +19,14 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 const timeOf = (t) => new Date(t).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })
 
 // Drop at Mini Hub. The driver can drop any time they are carrying parcels, even with pickups still to do:
-// choose the pickups -> travel to the hub -> "Arrived at Mini hub" -> scan every parcel in -> receipt.
+// choose the pickups -> travel to the hub -> "Arrived at Mini hub" (driver's last step) -> waiting for the hub team to unload.
 export default function MiniHubScan() {
   const navigate = useNavigate()
-  const [params] = useSearchParams()
   const [, bump] = useState(0)
   const refresh = () => bump((n) => n + 1)
+  useEffect(() => { const i = setInterval(refresh, 1000); return () => clearInterval(i) }, [])
   const prs = getActivePrs()
   const open = getOpenDrop()
-  const receipt = params.get('receipt') && getDrop(params.get('receipt'))
   const [picked, setPicked] = useState(null) // pickup ids ticked for the next trip (null = all)
 
   const carrying = getCarrying()
@@ -54,110 +52,90 @@ export default function MiniHubScan() {
     </div>
   )
 
-  // ---- 4. Receipt: the drop is done ----
-  if (receipt) {
-    const ps = dropPickups(receipt)
-    const pr = dropProgress(receipt)
-    const allClear = toDo.length === 0 && getCarrying().length === 0
-    return frame('Drop complete', `${receipt.id} · ${timeOf(receipt.completedAt)}`, (
+  // ---- 3. Arrived: the driver's work is done, waiting for the hub team to unload ----
+  if (open && open.stage === DROP_STAGE.ARRIVED) {
+    const ps = dropPickups(open)
+    const t = dropTotals(open)
+    const poc = hubPoc(open.hubName)
+    const secs = Math.max(0, Math.floor((Date.now() - open.arrivedAt) / 1000))
+    const wait = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`
+    const steps = [
+      { label: 'Arrived at hub', at: timeOf(open.arrivedAt), state: 'done' },
+      { label: 'Unload request sent to LT team', at: timeOf(open.arrivedAt), state: 'done' },
+      { label: 'Unloading by hub team', at: 'In progress', state: 'now' },
+      { label: 'Handed over', at: '', state: 'next' },
+    ]
+    return frame('At the hub', `${open.id} · ${open.hubName}`, (
       <>
-        <div className={`${CARD} flex flex-col items-center px-6 py-8 text-center`}>
-          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/60"><Icon name="checkCircle" className="h-9 w-9" /></span>
-          <p className="mt-4 text-[22px] font-extrabold tracking-tight">Handed over at hub</p>
-          <p className="mt-1 text-[14.5px] text-slate-500">{receipt.hubName}</p>
-          <div className="mt-5 grid w-full grid-cols-3 divide-x divide-slate-100 border-t border-slate-100 pt-4">
-            <div><p className="text-[22px] font-extrabold leading-none">{ps.length}</p><p className="mt-1 text-[12px] font-medium text-slate-500">Pickups</p></div>
-            <div><p className="text-[22px] font-extrabold leading-none">{pr.scanned}</p><p className="mt-1 text-[12px] font-medium text-slate-500">Scanned in</p></div>
-            <div><p className={`text-[22px] font-extrabold leading-none ${pr.issues ? 'text-rose-600' : ''}`}>{pr.issues}</p><p className="mt-1 text-[12px] font-medium text-slate-500">Issues</p></div>
+        <div className={`${CARD} flex flex-col items-center px-6 py-7 text-center`}>
+          <span className="relative flex h-16 w-16 items-center justify-center">
+            <span className="absolute inset-0 animate-ping rounded-full bg-orange-200/70" />
+            <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-brand-orange ring-8 ring-orange-50/60"><Icon name="warehouse" className="h-8 w-8" /></span>
+          </span>
+          <p className="mt-4 text-[22px] font-extrabold tracking-tight">Waiting for unloading</p>
+          <p className="mt-1 text-[14.5px] leading-snug text-slate-500">Unload request sent to the LT team. Please keep your vehicle at the hub.</p>
+          <span className="mt-4 rounded-full bg-slate-100 px-3.5 py-1.5 text-[13px] font-bold tabular-nums text-slate-600">Waiting {wait}</span>
+        </div>
+
+        <div className={`${CARD} mt-4 overflow-hidden`}>
+          <div className="flex items-center gap-3.5 p-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-brand-orange"><Icon name="pin" className="h-5 w-5" strokeWidth={2.2} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">Hub</p>
+              <p className="truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{open.hubName}</p>
+            </div>
+            <a href={`https://maps.google.com/?q=${encodeURIComponent(open.hubName)}`} target="_blank" rel="noreferrer" aria-label="Navigate to hub" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-900/10 text-slate-900 transition active:scale-95"><Icon name="navigate" className="h-5 w-5" strokeWidth={2.2} /></a>
+          </div>
+          <div className="flex items-center gap-3.5 border-t border-slate-100 p-4">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-slate-100 text-slate-600"><Icon name="user" className="h-5 w-5" strokeWidth={2.2} /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[12px] font-bold uppercase tracking-wider text-slate-400">Hub contact</p>
+              <p className="truncate text-[16.5px] font-extrabold leading-tight tracking-tight">{poc.name}</p>
+              <p className="truncate text-[12.5px] font-medium text-slate-500">{poc.role} · {poc.phone}</p>
+            </div>
+            <a href={`tel:${poc.phone}`} aria-label={`Call ${poc.name}`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-orange text-white shadow-[0_8px_18px_-8px_rgba(249,115,22,.7)] transition active:scale-95"><Icon name="phone" className="h-5 w-5" strokeWidth={2.2} /></a>
           </div>
         </div>
-        <div className={`${CARD} mt-4 divide-y divide-slate-100 overflow-hidden`}>
-          {ps.map((p) => {
-            const bad = dropPacks(p).filter((x) => x.hubIssue).length
-            return (
-              <div key={p.id} className="flex items-center gap-3 px-4 py-3.5">
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${bad ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'}`}><Icon name={bad ? 'alert' : 'check'} className="h-[18px] w-[18px]" strokeWidth={2.6} /></span>
+
+        <div className={`${CARD} mt-4 p-4`}>
+          <ol>
+            {steps.map((st, i) => (
+              <li key={st.label} className="flex gap-3.5">
+                <span className="flex flex-col items-center">
+                  <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${st.state === 'done' ? 'bg-emerald-500 text-white' : st.state === 'now' ? 'bg-brand-orange text-white ring-4 ring-orange-100' : 'bg-slate-100 ring-1 ring-slate-200'}`}>
+                    {st.state === 'done' && <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3.2} />}
+                  </span>
+                  {i < steps.length - 1 && <span className={`my-1 w-0.5 flex-1 ${st.state === 'done' ? 'bg-emerald-300' : 'bg-slate-200'}`} />}
+                </span>
+                <div className={`flex min-w-0 flex-1 items-baseline justify-between gap-2 ${i < steps.length - 1 ? 'pb-4' : ''}`}>
+                  <p className={`text-[14.5px] font-bold leading-6 ${st.state === 'next' ? 'text-slate-400' : ''}`}>{st.label}</p>
+                  <p className="shrink-0 text-[12.5px] font-semibold text-slate-500">{st.at}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className={`${CARD} mt-4 overflow-hidden`}>
+          <div className="flex items-baseline justify-between px-4 pb-1 pt-4">
+            <h2 className="text-[16px] font-extrabold tracking-tight">To be unloaded</h2>
+            <p className="text-[13px] font-semibold text-slate-500">{plural(t.parcels, 'parcel')}{t.kg > 0 ? ` · ${t.kg} kg` : ''}</p>
+          </div>
+          <div className="divide-y divide-slate-100">
+            {ps.map((p) => (
+              <div key={p.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[15px] font-bold leading-tight">{p.client}</p>
                   <p className="truncate text-[12.5px] tabular-nums text-slate-500">Docket {docketsOf(p)}</p>
                 </div>
-                <p className={`shrink-0 text-[12.5px] font-bold ${bad ? 'text-rose-600' : 'text-slate-500'}`}>{bad ? `${bad} issue${bad > 1 ? 's' : ''}` : plural(dropPacks(p).length, 'parcel')}</p>
+                <p className="shrink-0 text-[12.5px] font-bold text-slate-500">{plural(parcelsOf(p), 'parcel')}</p>
               </div>
-            )
-          })}
-        </div>
-        {pr.issues > 0 && <p className="mt-3 px-1 text-[13px] leading-snug text-slate-500">Missing or damaged parcels are reported to Ops. They will follow up with you.</p>}
-        {!allClear && (toDo.length > 0 || carrying.length > 0) && (
-          <p className="mt-4 px-1 text-[14px] font-semibold leading-snug text-slate-600">
-            {carrying.length > 0 && `${plural(carrying.length, 'pickup')} still in your vehicle. `}{toDo.length > 0 && `${plural(toDo.length, 'pickup')} still to do. `}Drop {carrying.length + toDo.length > 1 ? 'them' : 'it'} on another trip.
-          </p>
-        )}
-        <button onClick={() => navigate('/home', { replace: true })} className={`${CTA} mt-5`}>{allClear ? `${prs.id} complete · Back to home` : 'Continue pickups'}<Icon name="chevronRight" className="h-5 w-5" /></button>
-      </>
-    ))
-  }
-
-  // ---- 3. Arrived: scan every parcel in ----
-  if (open && open.stage === DROP_STAGE.ARRIVED) {
-    const ps = dropPickups(open)
-    const pr = dropProgress(open)
-    const pct = pr.total ? Math.round((pr.done / pr.total) * 100) : 0
-    return frame('Scan at hub', `${open.id} · ${hub}`, (
-      <>
-        <div className={`${CARD} flex items-center gap-4 p-4 shadow-[0_16px_34px_-16px_rgba(249,115,22,.35)]`}>
-          <Ring pct={pct} />
-          <div className="min-w-0 flex-1">
-            <p className="text-[15px] font-bold leading-tight">Parcels scanned in</p>
-            <p className="mt-1 text-[28px] font-extrabold leading-none tracking-tight">{pr.done}<span className="text-[20px] font-semibold text-slate-400">/{pr.total}</span></p>
+            ))}
           </div>
-          {pr.issues > 0 && <span className="rounded-full bg-rose-50 px-2.5 py-1 text-[12px] font-bold text-rose-600">{plural(pr.issues, 'issue')}</span>}
         </div>
 
-        <div className="mt-5 space-y-3">
-          {ps.map((p) => {
-            const packs = dropPacks(p)
-            const left = packs.filter((x) => !x.hubScanned && !x.hubIssue)
-            const finished = left.length === 0
-            return (
-              <div key={p.id} className={`${CARD} overflow-hidden`}>
-                <div className="flex items-center gap-3 p-4 pb-3">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${finished ? 'bg-emerald-50 text-emerald-600' : 'bg-orange-50 text-brand-orange'}`}>{finished ? <Icon name="check" className="h-[18px] w-[18px]" strokeWidth={2.8} /> : <Icon name="box" className="h-[18px] w-[18px]" />}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-[16px] font-extrabold leading-tight tracking-tight">{p.client}</p>
-                    <p className="truncate text-[12.5px] font-semibold tabular-nums text-slate-500">Docket {docketsOf(p)}</p>
-                  </div>
-                  <p className="shrink-0 text-[13px] font-bold tabular-nums text-slate-500">{packs.length - left.length}/{packs.length}</p>
-                </div>
-                <div className="divide-y divide-slate-100 border-t border-slate-100">
-                  {packs.map((x) => (
-                    <div key={x.packId} className="flex items-center gap-2.5 px-4 py-2.5">
-                      <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${x.hubScanned ? 'bg-emerald-500 text-white' : x.hubIssue ? 'bg-rose-500 text-white' : 'bg-slate-100 text-slate-400 ring-1 ring-slate-200'}`}>
-                        {x.hubScanned ? <Icon name="check" className="h-3.5 w-3.5" strokeWidth={3.2} /> : x.hubIssue ? <Icon name="x" className="h-3.5 w-3.5" strokeWidth={3.2} /> : null}
-                      </span>
-                      <p className={`min-w-0 flex-1 truncate text-[14px] font-bold tabular-nums ${x.hubScanned || x.hubIssue ? 'text-slate-500' : ''}`}>{x.packId}</p>
-                      {x.hubIssue ? (
-                        <button onClick={() => { unflagHubPack(open.id, x.packId); refresh() }} className="text-[12.5px] font-bold text-rose-600 active:opacity-60">{x.hubIssue === 'missing' ? 'Missing' : 'Damaged'} · Undo</button>
-                      ) : !x.hubScanned && (
-                        <span className="flex shrink-0 gap-1.5">
-                          {[['missing', 'Missing'], ['damaged', 'Damaged']].map(([k, label]) => (
-                            <button key={k} onClick={() => { flagHubPack(open.id, x.packId, k); refresh() }} className="rounded-full px-2.5 py-1 text-[12px] font-bold text-rose-600 ring-1 ring-rose-200 transition active:bg-rose-50">{label}</button>
-                          ))}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        {pr.left > 0 ? (
-          <button onClick={() => { scanNextAtHub(open.id); refresh() }} className={`${CTA} mt-5`}><Icon name="scan" className="h-6 w-6" strokeWidth={2.2} />Scan parcel<span className="text-[14px] font-semibold text-white/80">· {pr.left} left</span></button>
-        ) : (
-          <button onClick={() => { const d = completeDrop(open.id); if (d) navigate(`/mini-hub-scan?receipt=${d.id}`, { replace: true }) }} className={`${CTA} mt-5`}>Complete drop<Icon name="chevronRight" className="h-5 w-5" /></button>
-        )}
-        <p className="mt-3 px-1 text-center text-[13px] text-slate-500">Scan each parcel label. If a parcel is not with you or is damaged, mark it.</p>
+        <p className="mt-4 px-1 text-[13.5px] leading-snug text-slate-500">Your work for this drop is complete. The hub team will unload and scan the parcels.</p>
+        <button onClick={() => navigate('/home', { replace: true })} className={`${GHOST} mt-4`}>{toDo.length > 0 ? 'Continue pickups' : 'Back to home'}</button>
       </>
     ))
   }
@@ -165,14 +143,14 @@ export default function MiniHubScan() {
   // ---- 2. On the way to the hub ----
   if (open) {
     const ps = dropPickups(open)
-    const pr = dropProgress(open)
+    const t = dropTotals(open)
     return frame('Going to hub', `${open.id} · started ${timeOf(open.startedAt)}`, (
       <>
         {hubCard("Drop at")}
         <div className={`${CARD} mt-4 overflow-hidden`}>
           <div className="flex items-baseline justify-between px-4 pb-1 pt-4">
             <h2 className="text-[17px] font-extrabold tracking-tight">In this drop</h2>
-            <p className="text-[13px] font-semibold text-slate-500">{plural(ps.length, 'pickup')} · {plural(pr.total, 'parcel')}</p>
+            <p className="text-[13px] font-semibold text-slate-500">{plural(ps.length, 'pickup')} · {plural(t.parcels, 'parcel')}</p>
           </div>
           <div className="divide-y divide-slate-100">
             {ps.map((p) => (

@@ -430,6 +430,7 @@ export function markPrsNotificationSeen() {
 }
 
 // The signed-in driver's own run sheet (undefined if none assigned).
+export const getPrs = (id) => prsList.find((r) => r.id === id)
 export function getActivePrs() {
   const driverId = getSession()?.driverId
   return driverId ? prsList.find((r) => r.driverId === driverId) : undefined
@@ -710,10 +711,11 @@ export function scanNextPackage(id) {
 // A driver does NOT have to finish the whole PRS before dropping. Any pickup that is PICKED_UP and still in
 // the vehicle ("carrying") can go on a drop trip, even if other pickups on the PRS are still to do. A drop is:
 //   on_way  -> driver chose the pickups and is travelling to the hub (can still cancel the trip)
-//   arrived -> driver tapped "Arrived at Mini hub"; every parcel is scanned in, or flagged Missing / Damaged
-//   done    -> handed over; the pickups become REACHED_MINI_HUB and a receipt id is issued
-// A PRS can have many drops (a second trip for the pickups finished later). Demo values: hub-side checks
-// (weight check, hub staff acknowledgement) are not modelled.
+//   arrived -> driver tapped "Arrived at Mini hub". The driver's work is complete: the pickups become
+//              REACHED_MINI_HUB and an unload request goes to the LT team (hub app). Driver waits for unloading.
+//   done    -> the hub team unloaded and scanned the parcels (hub app, not built yet; unloadDrop() is its hook)
+// A PRS can have many drops (a second trip for the pickups finished later). The scan, weight check and
+// Missing / Damaged flags are done by the hub team, not the driver.
 export const DROP_STAGE = { ON_WAY: 'on_way', ARRIVED: 'arrived', DONE: 'done' }
 const drops = []
 
@@ -726,13 +728,21 @@ export function isReadyForMiniHub() {
   return getCarrying().length > 0
 }
 
+// The drop to act on: the trip on its way if there is one, otherwise the latest one waiting to be unloaded.
 export function getOpenDrop() {
   const prs = getActivePrs()
-  return prs ? drops.find((d) => d.prsId === prs.id && d.stage !== DROP_STAGE.DONE) : undefined
+  if (!prs) return undefined
+  const mine = drops.filter((d) => d.prsId === prs.id && d.stage !== DROP_STAGE.DONE)
+  return mine.find((d) => d.stage === DROP_STAGE.ON_WAY) || mine[mine.length - 1]
 }
 export function getDrops() {
   const prs = getActivePrs()
   return prs ? drops.filter((d) => d.prsId === prs.id) : []
+}
+// The drop trip that is still on the way to the hub (the driver cannot start another one meanwhile).
+export function getTripDrop() {
+  const d = getOpenDrop()
+  return d && d.stage === DROP_STAGE.ON_WAY ? d : undefined
 }
 export const getDrop = (id) => drops.find((d) => d.id === id)
 export const dropPickups = (d) => (d ? pickups.filter((p) => d.pickupIds.includes(p.id)).sort((a, b) => a.sequence - b.sequence) : [])
@@ -749,17 +759,10 @@ function ensurePacks(p) {
   const base = p.docketNumber || p.dockets?.find(Boolean)?.docketNumber || p.id.replace('PU-', '')
   p.packs = Array.from({ length: n }, (_, i) => ({ packId: `${base}${String(i + 1).padStart(3, '0')}`, scanned: true, source: 'system' }))
 }
-const packDone = (x) => !!(x.hubScanned || x.hubIssue)
-export function dropProgress(d) {
-  const packs = dropPickups(d).flatMap(dropPacks)
-  const done = packs.filter(packDone).length
-  const issues = packs.filter((x) => x.hubIssue).length
-  return { total: packs.length, done, scanned: packs.filter((x) => x.hubScanned).length, issues, left: packs.length - done }
-}
 
 export function startDrop(pickupIds) {
   const prs = getActivePrs()
-  if (!prs || getOpenDrop()) return getOpenDrop()
+  if (!prs || getTripDrop()) return getTripDrop()
   const chosen = getCarrying().filter((p) => pickupIds.includes(p.id))
   if (!chosen.length) return undefined
   const n = drops.filter((d) => d.prsId === prs.id).length + 1
@@ -777,18 +780,31 @@ export function cancelDrop(id) {
   drops.splice(drops.indexOf(d), 1)
 }
 
+// "Arrived at Mini hub" is the driver's last step: the pickups count as reached, and an unload request
+// goes to the LT team. Unloading and scanning are then done by the hub team.
 export function arriveAtHub(id) {
   const d = getDrop(id)
-  if (d && d.stage === DROP_STAGE.ON_WAY) { d.stage = DROP_STAGE.ARRIVED; d.arrivedAt = Date.now() }
+  if (d && d.stage === DROP_STAGE.ON_WAY) {
+    d.stage = DROP_STAGE.ARRIVED
+    d.arrivedAt = Date.now()
+    d.unloadRequestId = `UNL-${d.id.replace('DRP-', '')}`
+    dropPickups(d).forEach((p) => { if (p.status === PICKUP_STATUS.PICKED_UP) { p.status = PICKUP_STATUS.REACHED_MINI_HUB; p.droppedAt = d.arrivedAt } })
+  }
   return d
 }
 
-// A pickup reaches the hub as soon as every one of its parcels is scanned or flagged.
-function settlePickup(p) {
-  if (p.status === PICKUP_STATUS.PICKED_UP && dropPacks(p).every(packDone)) {
-    p.status = PICKUP_STATUS.REACHED_MINI_HUB
-    p.droppedAt = Date.now()
-  }
+// ---- Hub side (LT Team app, Shift Executive) ----
+// The hub team unloads the vehicle: every parcel is scanned in, or flagged Missing / Damaged, then the unload
+// is completed. Demo values: weight check and gate pass are not modelled.
+const packDone = (x) => !!(x.hubScanned || x.hubIssue)
+export function getAllDrops() {
+  return drops
+}
+export function unloadProgress(d) {
+  const packs = dropPickups(d).flatMap(dropPacks)
+  const done = packs.filter(packDone).length
+  const issues = packs.filter((x) => x.hubIssue).length
+  return { total: packs.length, done, scanned: packs.filter((x) => x.hubScanned).length, issues, left: packs.length - done }
 }
 // One scan = the next parcel not yet scanned, in pickup order.
 export function scanNextAtHub(id) {
@@ -796,17 +812,16 @@ export function scanNextAtHub(id) {
   if (!d || d.stage !== DROP_STAGE.ARRIVED) return undefined
   for (const p of dropPickups(d)) {
     const x = dropPacks(p).find((k) => !packDone(k))
-    if (x) { x.hubScanned = true; settlePickup(p); return x }
+    if (x) { x.hubScanned = true; return x }
   }
   return undefined
 }
-// A parcel that cannot be scanned: Missing or Damaged. Hub and Ops follow it up on the console.
 export function flagHubPack(id, packId, kind) {
   const d = getDrop(id)
   if (!d || d.stage !== DROP_STAGE.ARRIVED) return
   for (const p of dropPickups(d)) {
     const x = dropPacks(p).find((k) => k.packId === packId)
-    if (x && !x.hubScanned) { x.hubIssue = kind; settlePickup(p) }
+    if (x && !x.hubScanned) x.hubIssue = kind
   }
 }
 export function unflagHubPack(id, packId) {
@@ -814,16 +829,50 @@ export function unflagHubPack(id, packId) {
   if (!d || d.stage !== DROP_STAGE.ARRIVED) return
   for (const p of dropPickups(d)) {
     const x = dropPacks(p).find((k) => k.packId === packId)
-    if (x && x.hubIssue) { x.hubIssue = null; if (p.status === PICKUP_STATUS.REACHED_MINI_HUB) { p.status = PICKUP_STATUS.PICKED_UP; p.droppedAt = null } }
+    if (x && x.hubIssue) x.hubIssue = null
   }
 }
-export function completeDrop(id) {
+export function unloadDrop(id, by = 'Hub team') {
   const d = getDrop(id)
-  if (!d || d.stage !== DROP_STAGE.ARRIVED || dropProgress(d).left > 0) return undefined
+  if (!d || d.stage !== DROP_STAGE.ARRIVED || unloadProgress(d).left > 0) return undefined
   d.stage = DROP_STAGE.DONE
   d.completedAt = Date.now()
+  d.unloadedBy = by
   return d
 }
+// Totals for a drop. Demo values: weight comes from the dockets.
+export function dropTotals(d) {
+  const ps = dropPickups(d)
+  const kg = Math.round(ps.reduce((n, p) => n + ((p.dockets || []).filter(Boolean).reduce((m, k) => m + (k.actualWeightKg || 0), 0) || p.actualWeightKg || 0), 0))
+  return { pickups: ps.length, parcels: ps.flatMap(dropPacks).length, kg }
+}
+// Site POC at each hub. Demo values.
+const HUB_POC = {
+  'Gurugram Udyog Vihar Hub': { name: 'Sandeep Rawat', role: 'Hub Executive', phone: '9811100401' },
+  'Manesar IMT Hub': { name: 'Vikram Chauhan', role: 'Hub Executive', phone: '9811100402' },
+  'Gurugram Sector 37 Hub': { name: 'Deepak Malik', role: 'Hub Executive', phone: '9811100403' },
+}
+export const hubPoc = (hubName) => HUB_POC[hubName] || { name: 'Hub desk', role: 'LT Hub Team', phone: '9811100400' }
+
+// Demo values: two more vehicles at the Udyog Vihar hub so the hub team's queue is not empty on first login.
+// One has arrived and waits to be unloaded, one is still on the way.
+function seedHubDemo() {
+  const hub = 'Gurugram Udyog Vihar Hub'
+  ;[['PRS-103', DROP_STAGE.ARRIVED, 22], ['PRS-102', DROP_STAGE.ON_WAY, 0]].forEach(([prsId, stage, minsAgo], k) => {
+    const list = pickups.filter((p) => p.prsId === prsId).slice(0, 2)
+    if (!list.length) return
+    const d = { id: `DRP-${prsId.replace('PRS-', '')}-1`, prsId, hubName: hub, pickupIds: list.map((p) => p.id), stage, startedAt: Date.now() - (minsAgo + 25 + k * 10) * 60000 }
+    list.forEach((p) => {
+      p.status = stage === DROP_STAGE.ARRIVED ? PICKUP_STATUS.REACHED_MINI_HUB : PICKUP_STATUS.PICKED_UP
+      p.actualWeightKg = p.actualWeightKg || p.estWeightKg || 40
+      ensurePacks(p)
+      p.dropId = d.id
+    })
+    if (stage === DROP_STAGE.ARRIVED) { d.arrivedAt = Date.now() - minsAgo * 60000; d.unloadRequestId = `UNL-${d.id.replace('DRP-', '')}` }
+    drops.push(d)
+  })
+}
+seedHubDemo()
 // Kept for the old call sites: scan one specific pickup in.
 export function scanAtMiniHub(id) {
   const p = getPickup(id)

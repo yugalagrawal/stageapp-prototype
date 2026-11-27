@@ -60,7 +60,9 @@ export default function Login() {
     loginAs(r, over?.match ?? match, over?.id ?? identifier.trim())
     setSso(null)
     setSigningIn(true)
-    setTimeout(() => navigate(r !== 'partner' ? '/not-available' : getLanguage() ? '/home' : '/language'), 1700)
+    const who = over?.match ?? match
+    const dest = r === 'partner' ? (getLanguage() ? '/home' : '/language') : r === 'lt' && who?.permissions?.length ? '/lt' : '/not-available'
+    setTimeout(() => navigate(dest), 1700)
   }
 
   function handleSendOtp(e) {

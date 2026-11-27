@@ -25,7 +25,8 @@ export function loginAs(role, identity, identifier) {
     accountRole: isPartner ? identity.accountRole : null,
     driverId: isPartner ? identity.driverId || null : null,
     vehicle: isPartner ? identity.vehicle || null : null,
-    hub: isPartner ? (identity.accountRole === 'driver' ? `${identity.org} · ${identity.vehicle}` : identity.org) : null,
+    permissions: role === 'lt' ? identity.permissions || [] : [],
+    hub: isPartner ? (identity.accountRole === 'driver' ? `${identity.org} · ${identity.vehicle}` : identity.org) : identity.hub || null,
   }
   return session
 }
@@ -33,6 +34,9 @@ export function loginAs(role, identity, identifier) {
 export function isPrimary() {
   return session?.role === 'partner' && session.accountRole === 'primary'
 }
+
+export const isLt = () => session?.role === 'lt'
+export const can = (perm) => !!session?.permissions?.includes(perm)
 
 export function isDriver() {
   return session?.role === 'partner' && session.accountRole === 'driver'
